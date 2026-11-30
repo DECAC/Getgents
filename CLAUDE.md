@@ -1356,7 +1356,7 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   **Étape 7 « Valider » renommée « Résumé »** (30/11, demande de l'éditeur),
   lignes dans cet ordre : Catégorie (figée « Film en images animées » tant que
   l'étape 0 n'existe pas, sans « Modifier » ; la forme dite au brief en
-  détail), Durée (du storyboard, sinon visée au brief), Genre (= la direction
+  détail), Durée (du storyboard, sinon visée au brief), Style (= la direction
   visuelle, ex-« Univers »), Couleurs, Typographie, Musique, Voix,
   Storyboard. Le bouton reste « Valider et lancer la production ».
   **LIVRABLE choisi à l'ÉTAPE 0 (30/11, demande de l'éditeur)** : UN

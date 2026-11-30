@@ -629,7 +629,7 @@ function Recap({
         {/* Le seul livrable construit ; l'étape 0 le fera choisir. La forme dite au brief reste en détail. */}
         {ligne("Catégorie", null, "Film en images animées", fiche.forme.forme ? `Au brief : ${fiche.forme.forme}` : undefined)}
         {ligne("Durée", "storyboard", sb ? `${dureeTotale(sb.scenes)} s` : `≈ ${dureeVisee(fiche.forme.forme)} s`, sb ? undefined : "Visée au brief")}
-        {ligne("Genre", "visuel", nomChoisi("visuel"))}
+        {ligne("Style", "visuel", nomChoisi("visuel"))}
         {ligne("Couleurs", "couleurs", nomChoisi("couleurs"))}
         {ligne("Typographie", "typo", nomChoisi("typo"), etat.choix.typo ? POLICES.find((p) => p.id === etat.choix.typo)?.detail : undefined)}
         {ligne("Musique", "musique", nomChoisi("musique"))}
