@@ -1320,7 +1320,31 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   remarque ; rechargement. Son en OPUS ici (Chromium de l'agent sans AAC) :
   le Mac de l'éditeur a l'AAC (relevé du 27/11). NON vérifié : Supabase
   (envoi des JPEG, `fetch` des images et sons par le montage via adresses
-  signées — CORS du stockage), Mac réel, durée réelle de la reprise. Le premier lot (« atelier du film »,
+  signées — CORS du stockage), Mac réel, durée réelle de la reprise.
+  **Vidéo (30/11, essai puis décision de l'éditeur)** : OpenRouter a une
+  API vidéo ASYNCHRONE (`POST /api/v1/videos` → `polling_url` →
+  `unsigned_urls`, liste `GET /api/v1/videos/models` — la liste principale
+  des modèles les MASQUE : je l'ai d'abord cru vide). Essai image→vidéo
+  sur l'image du four, 6 s, 9:16, sans son : Veo 3.1 Lite 1080×1920,
+  0,30 $, 117 s, 19,7 Mo, vrai mouvement mais DÉRAPAGE en fin de plan
+  (personnage sorti, pelle qui flotte) ; Seedance 2.5 Flash 716×1284,
+  0,91 $, 93 s, très fidèle (SSIM 0,86 contre 0,72) mais presque immobile.
+  Kling 4.0 n'est PAS sur OpenRouter. DÉCISION : famille VEO seulement
+  (rendu homogène) — Veo 3.1 Lite par défaut, Veo 3.1 standard (0,20 $/s
+  sans son, NON essayé) pour une scène « soignée », choisie plan par plan
+  et suggérée par le Publiciste ; toujours SANS son (voix et musique sont
+  les nôtres). Durées imposées 4/6/8 s. Pas encore codé.
+  **LIVRABLE choisi à l'ÉTAPE 0 (30/11, demande de l'éditeur)** : UN
+  livrable par projet, choisi en CARTES avant la première question du brief
+  (« Je ne sais pas encore » laisse le Publiciste proposer), modifiable :
+  (1) film en images animées — construit ; (2) film vidéo (Veo) ;
+  (3) motion design ; (4) présentation animée au clic, livrée en page
+  Getgents (à essayer sur Le Cadeau Français, avec Alfred). Le « petit jeu »
+  (jeu de l'oie, memory, roue de la fortune) est ÉCARTÉ du Publiciste.
+  Maquette : `mockups/recit/publiciste/livrables.html`,
+  https://claude.ai/artifact/Y4bn1FUXGR48hcumLT5M3h — À VALIDER ; non
+  tranché : afficher les livrables pas encore construits (« Bientôt ») ou
+  les cacher. Le premier lot (« atelier du film »,
   `d2819e3`, `bae9877`, annulés par `a8d5489`) : rendu MP4 WebCodecs et route
   de voix Mistral à REPRENDRE de l'historique.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
