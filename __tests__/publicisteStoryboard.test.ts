@@ -1,6 +1,7 @@
 import {
   aRedessiner,
   consigneRevision,
+  messageAvecCroquis,
   differences,
   dureeVisee,
   fusionnerRevision,
@@ -92,5 +93,24 @@ describe("révision : un élément vu seulement sur les croquis", () => {
     expect(c).toMatch(/ne vois PAS les croquis/);
     expect(c).toMatch(/excluant explicitement/);
     expect(c).toMatch(/Ne réponds jamais que tu ne vois pas/);
+  });
+});
+
+describe("révision avec les croquis joints", () => {
+  const sc = (id: string, voit: string, croquis?: string, dessine?: string) => {
+    const x = { voit, vo: "", entend: "", trans: "" };
+    return { id, titre: `T${id}`, duree: 4, ...x, origine: x, ...(croquis ? { croquis, dessine: dessine ?? voit } : {}) };
+  };
+  it("annonce chaque image par son numéro de scène, et saute les scènes sans croquis", () => {
+    const m = messageAvecCroquis("CONSIGNE", [sc("s1", "a", "croquis-s1-x"), sc("s2", "b"), sc("s3", "c", "croquis-s3-x", "ancien")], ["data:image/jpeg;base64,AA", null, "data:image/jpeg;base64,BB"]);
+    expect(m.map((p) => p.type)).toEqual(["text", "text", "image_url", "text", "image_url"]);
+    expect((m[1] as { text: string }).text).toMatch(/scène 1 \(id s1/);
+    expect((m[3] as { text: string }).text).toMatch(/scène 3 .*ancien texte : « ancien »/);
+  });
+  it("la consigne dit de regarder les croquis quand ils sont joints", () => {
+    const c = consigneRevision({ fond: {}, forme: {} } as never, {}, [sc("s1", "a")], "x", true);
+    expect(c).toMatch(/croquis ACTUELS sont joints/);
+    expect(c).not.toMatch(/ne vois PAS les croquis/);
+    expect(c).toMatch(/excluant explicitement/);
   });
 });

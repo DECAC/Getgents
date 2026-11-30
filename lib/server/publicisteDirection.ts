@@ -1,5 +1,5 @@
 import { enTetesOpenRouter, type ContexteLlm } from "@/lib/server/openRouterKey";
-import { validerReponseStoryboard, type Scene } from "@/lib/publicisteStoryboard";
+import { validerReponseStoryboard, type PartieMessage, type Scene } from "@/lib/publicisteStoryboard";
 import { extractLlmMessageText } from "@/lib/server/llmMessageText";
 import { resolveModelId } from "@/lib/allowedModels";
 import { MODELE_CHAT_PAR_DEFAUT } from "@/lib/modeleConversation";
@@ -204,7 +204,7 @@ export async function genererExtraitMusique(ctx: ContexteLlm, prompt: string, mo
 export type ResultatStoryboard = { ok: true; bulle: string[]; scenes: Scene[]; cout: number } | { ok: false; erreur: string; statut: number };
 
 /** Lot 4 : écrire ou réviser le storyboard (un appel, JSON validé, deux essais). */
-export async function ecrireStoryboard(ctx: ContexteLlm, consigne: string, revision: boolean): Promise<ResultatStoryboard> {
+export async function ecrireStoryboard(ctx: ContexteLlm, consigne: string | PartieMessage[], revision: boolean): Promise<ResultatStoryboard> {
   if (!ctx.cle) return { ok: false, erreur: "Aucune clé de modèle disponible.", statut: 503 };
   const modele = ctx.source === "plateforme" ? resolveModelId(MODELE_CHAT_PAR_DEFAUT) : MODELE_CHAT_PAR_DEFAUT;
   let cout = 0;
@@ -231,7 +231,8 @@ export async function ecrireStoryboard(ctx: ContexteLlm, consigne: string, revis
     const data = await res.json();
     cout += Number(data?.usage?.cost ?? 0) || 0;
     const r = validerReponseStoryboard(jsonDuTexte(extractLlmMessageText(data)), revision);
-    journal("storyboard", { revision, essai, ok: !!r, scenes: r?.scenes.length ?? 0, ms: Date.now() - debut, cout: data?.usage?.cost ?? null });
+    const images = Array.isArray(consigne) ? consigne.filter((p) => p.type === "image_url").length : 0;
+    journal("storyboard", { revision, essai, ok: !!r, scenes: r?.scenes.length ?? 0, images, ms: Date.now() - debut, cout: data?.usage?.cost ?? null });
     if (r) return { ok: true, ...r, cout };
   }
   return { ok: false, erreur: "Le storyboard n'a pas pu être écrit. Réessayez.", statut: 502 };

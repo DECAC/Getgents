@@ -196,21 +196,44 @@ export function demandeRevision(scenes: Scene[], commentaire: string): string {
 }
 
 /** Réviser le storyboard d'après les corrections et les remarques de l'auteur. */
-export function consigneRevision(fiche: FichePubliciste, c: ContexteStoryboard, scenes: Scene[], commentaire: string): string {
+export function consigneRevision(fiche: FichePubliciste, c: ContexteStoryboard, scenes: Scene[], commentaire: string, avecCroquis = false): string {
   const actuel = scenes.map((s) => ({ id: s.id, titre: s.titre, duree: s.duree, voit: s.voit, vo: s.vo, entend: s.entend, trans: s.trans }));
   return (
     "Tu es le Publiciste. Tu RÉVISES le storyboard d'après ce que l'auteur demande. Tu écris en français, au vouvoiement. " +
     "Applique ses demandes (ajouter, supprimer, déplacer, rythme, fin) et garde ses corrections de scène telles quelles. " +
     "Garde l'\"id\" de chaque scène conservée (même déplacée ou retouchée) ; une scène NOUVELLE prend un id neuf (\"n1\", \"n2\"…). " +
     "Ne change PAS une scène que rien ne demande de changer : un mot changé = un croquis redessiné. " +
-    "Tu ne vois PAS les croquis : ils sont dessinés d'après \"voit\" ET l'ambiance de l'univers visuel, qui peut y ajouter des éléments absents du texte (monument, décor, objet, personnage). " +
-    "Si l'auteur demande de retirer ou de changer un élément dans des scènes dont le texte ne le mentionne pas, crois-le : réécris le \"voit\" de CES scènes en l'excluant explicitement " +
+    (avecCroquis
+      ? "Les croquis ACTUELS sont joints après cette consigne, chacun annoncé par son numéro de scène : regarde-les. Ils sont dessinés d'après \"voit\" ET l'ambiance de l'univers visuel, qui peut y ajouter des éléments absents du texte (monument, décor, objet, personnage). " +
+        "Si l'auteur parle d'un élément des croquis, repère sur les images les scènes où il apparaît vraiment (même si l'auteur s'est trompé de numéro, et dis-le dans la bulle). Une scène sans croquis joint n'est pas encore dessinée. "
+      : "Tu ne vois PAS les croquis : ils sont dessinés d'après \"voit\" ET l'ambiance de l'univers visuel, qui peut y ajouter des éléments absents du texte (monument, décor, objet, personnage). ") +
+    "Pour retirer ou changer un élément que le texte d'une scène ne mentionne pas, réécris le \"voit\" de CETTE scène en l'excluant explicitement " +
     "(par exemple « …, sans la tour Eiffel ni aucun monument reconnaissable »), c'est ce qui fait redessiner leur croquis. Ne réponds jamais que tu ne vois pas l'élément. " +
     "Dans la bulle, dis en une phrase ce que tu as changé. Tu réponds UNIQUEMENT par un objet JSON valide, sans texte autour.\n\n" +
     contexte(fiche, c) +
     `\n\nSTORYBOARD ACTUEL :\n${JSON.stringify(actuel)}\n\nCE QUE DEMANDE L'AUTEUR :\n${demandeRevision(scenes, commentaire) || "(rien de précis : resserre le récit)"}\n\n` +
     FORMAT.replace('"id": "s1"', '"id": "id existant, ou n1 pour une scène nouvelle"')
   );
+}
+
+/** Une partie du message envoyé au modèle (texte ou image). */
+export type PartieMessage = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+
+/**
+ * Le message de révision avec les croquis joints : chaque image est annoncée
+ * par son numéro et son titre — le modèle doit savoir à quelle scène elle
+ * appartient. Un croquis dessiné sur un texte depuis corrigé le dit.
+ */
+export function messageAvecCroquis(consigne: string, scenes: Scene[], images: (string | null)[]): PartieMessage[] {
+  const parties: PartieMessage[] = [{ type: "text", text: consigne }];
+  scenes.forEach((s, i) => {
+    const url = images[i];
+    if (!url) return;
+    const perime = s.dessine && s.dessine !== s.voit ? ` (dessiné sur l'ancien texte : « ${s.dessine} »)` : "";
+    parties.push({ type: "text", text: `Croquis actuel de la scène ${i + 1} (id ${s.id}, « ${s.titre} »)${perime} :` });
+    parties.push({ type: "image_url", image_url: { url } });
+  });
+  return parties;
 }
 
 /**
