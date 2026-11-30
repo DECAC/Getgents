@@ -15,7 +15,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if ("refus" in a) return a.refus;
   const { id } = await params;
   const prefixe = new URL(req.url).searchParams.get("prefixe") ?? "";
-  if (!idValide(id) || !/^(image|musique-complete)-$/.test(prefixe)) return NextResponse.json({ error: "adresse_invalide" }, { status: 400 });
+  if (!idValide(id) || !/^(image|musique-complete|video)-$/.test(prefixe)) return NextResponse.json({ error: "adresse_invalide" }, { status: 400 });
   const r = await listerFichiers(a.userId, id, prefixe);
   if (!r.ok) return refusPubliciste(r.cause);
   return NextResponse.json({ fichiers: r.fichiers });

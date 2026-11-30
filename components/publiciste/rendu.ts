@@ -30,6 +30,38 @@ type Toile = HTMLCanvasElement | OffscreenCanvas;
 export interface ImageScene {
   image: ImageBitmap;
   fond: HTMLCanvasElement | OffscreenCanvas;
+  /** Film vidéo : le plan filmé de la scène, dessiné à la place de l'image (qui reste son fond). */
+  video?: HTMLVideoElement;
+}
+
+/** Charge un plan filmé (MP4) dans un élément vidéo muet, prêt à être dessiné. */
+export async function preparerVideo(fichier: Blob): Promise<HTMLVideoElement> {
+  const v = document.createElement("video");
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = "auto";
+  v.src = URL.createObjectURL(fichier);
+  await new Promise<void>((ok, ko) => {
+    v.addEventListener("loadeddata", () => ok(), { once: true });
+    v.addEventListener("error", () => ko(new Error("plan illisible")), { once: true });
+  });
+  return v;
+}
+
+/**
+ * Place un plan à l'instant voulu (fabrication du fichier : image par image).
+ * Au-delà de sa fin, il reste sur sa dernière image : une scène allongée pour
+ * sa voix ne montre jamais de noir.
+ */
+export async function caler(v: HTMLVideoElement, t: number): Promise<void> {
+  const cible = Math.max(0, Math.min(t, (v.duration || 0) - 0.04));
+  if (Math.abs(v.currentTime - cible) < 1 / 120) return;
+  await new Promise<void>((ok) => {
+    const fin = () => ok();
+    v.addEventListener("seeked", fin, { once: true });
+    setTimeout(fin, 2000); // un navigateur qui ne répond pas ne bloque pas la fabrication
+    v.currentTime = cible;
+  });
 }
 
 function toile(l: number, h: number): Toile {
@@ -79,7 +111,14 @@ function texteCentre(g: Ctx2D, texte: string, W: number, y: number, taille: numb
 function dessinerScene(g: Ctx2D, scene: SceneFilm, index: number, img: ImageScene | null, alpha: number, zoom: number, W: number, H: number) {
   if (alpha <= 0) return;
   g.globalAlpha = alpha;
-  if (img) {
+  if (img?.video && img.video.readyState >= 2 && img.video.videoWidth) {
+    // Un plan filmé couvre l'écran, sans zoom : la caméra bouge déjà.
+    g.imageSmoothingEnabled = true;
+    couvrir(g, img.fond, W, H);
+    const v = img.video;
+    const s = Math.max(W / v.videoWidth, H / v.videoHeight);
+    g.drawImage(v, (W - v.videoWidth * s) / 2, (H - v.videoHeight * s) / 2, v.videoWidth * s, v.videoHeight * s);
+  } else if (img) {
     g.imageSmoothingEnabled = true;
     couvrir(g, img.fond, W, H);
     const s = Math.min(W / img.image.width, H / img.image.height) * zoom;
@@ -251,6 +290,8 @@ export async function fabriquerMp4(opts: {
   sousTitres: boolean;
   progression: (x: number) => void;
   annule: () => boolean;
+  /** Appelé avant chaque image (film vidéo : caler les plans sur l'instant t). */
+  avantImage?: (t: number) => Promise<void>;
 }): Promise<Blob> {
   const { largeur: W, hauteur: H, cal, caps } = opts;
   if (!caps.video) throw new Error("Ce navigateur ne sait pas encoder la vidéo en H.264.");
@@ -274,6 +315,7 @@ export async function fabriquerMp4(opts: {
       throw new Error("annule");
     }
     if (erreur) throw erreur;
+    if (opts.avantImage) await opts.avantImage(i / FPS);
     dessinerImage(g, W, H, i / FPS, cal, opts.scenes, opts.images, opts.sousTitres);
     const f = new VideoFrame(t as CanvasImageSource, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
     venc.encode(f, { keyFrame: i % (FPS * 2) === 0 });

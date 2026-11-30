@@ -12,7 +12,7 @@ import { EtapeStoryboard } from "./EtapeStoryboard";
 import { EtapeProduction } from "./EtapeProduction";
 import { lignesManquantes } from "./lignesVoix";
 import { coutCroquis, dureeTotale, dureeVisee, sceneModifiee } from "@/lib/publicisteStoryboard";
-import { devisProduction } from "@/lib/publicisteProduction";
+import { devisProduction, devisVideo, dureePlan, prixPlan, qualitesPlans, suggererSoignes, PRIX_SECONDE_VIDEO, type QualitePlan } from "@/lib/publicisteProduction";
 import { ETAPES_DIRECTION, MA_VOIX, POLICES, VOIX_GEMINI, JEUX_VOIX, coutDirection, type EtapeDirection as IdEtapeDirection } from "@/lib/publicisteDirection";
 import {
   ETAPES_PUBLICISTE,
@@ -21,7 +21,12 @@ import {
   FICHE_VIDE,
   RUBRIQUES_FOND,
   RUBRIQUES_FORME,
+  LIVRABLES,
+  contexteLivrable,
+  nomLivrable,
+  premiereQuestion,
   remplissage,
+  type Livrable,
   type EtapePubliciste,
   type EtatProjet,
   type FichePubliciste,
@@ -43,7 +48,6 @@ import {
 type Statut = "chargement" | "pret" | "local" | "non_installe" | "erreur";
 
 /** Première question, posée par l'écran (comme dans la maquette) : la consigne la connaît. */
-export const PREMIERE_QUESTION = "Bonjour. Avant de parler de film ou de page, racontez-moi votre marque. Qu'est-ce que vous vendez, au fond ?";
 
 /** Un projet enregistré (auteur connecté), ou en mémoire seulement (aperçu du créateur : `projetId` nul). */
 function useProjet(projetId: string | null, auRevoir: () => void) {
@@ -238,6 +242,18 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
   }, [ficheDuFil, etat.fiche, modifier]);
   const fiche: FichePubliciste = ficheDuFil ?? etat.fiche;
 
+  // Étape 0 (maquette livrables.html) : sur un projet NEUF, le livrable se choisit en cartes avant le brief.
+  // Un projet d'avant le 30/11 (brief commencé, aucun livrable) est un film en images animées.
+  const [choixLivrable, setChoixLivrable] = useState(false);
+  const filVide = !(filPret ? activeConversation.messages : []).some((m) => m.role === "user");
+  const cartesAuDebut = statut !== "chargement" && etat.etape === "entretien" && etat.livrable === undefined && filVide;
+  const livrable: Livrable | undefined = etat.livrable ?? (cartesAuDebut ? undefined : "film-images");
+  const choisirLivrable = (l: Livrable) => {
+    modifier((e) => ({ ...e, livrable: l }));
+    setChoixLivrable(false);
+    remonter();
+  };
+
   const aller = (id: EtapePubliciste) => {
     modifier((e) => (e.etape === id ? e : { ...e, etape: id }));
     remonter();
@@ -273,7 +289,7 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
     if (e === "voix") return id === MA_VOIX ? "Votre voix" : (VOIX_GEMINI.find((v) => v.id === id)?.nom ?? null);
     return id;
   };
-  const LIBELLES_PIED: Record<string, string> = { visuel: "Univers", typo: "Lettres", couleurs: "Couleurs", musique: "Musique", voix: "Voix" };
+  const LIBELLES_PIED: Record<string, string> = { visuel: "Style", typo: "Typographie", couleurs: "Couleurs", musique: "Musique", voix: "Voix" };
   const etatPied =
     etat.etape === "entretien"
       ? "Fond et forme, avant de produire"
@@ -350,17 +366,21 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
           </p>
         )}
         <section className={styles.vue} aria-live="polite">
-          {etat.etape === "entretien" ? (
+          {choixLivrable || cartesAuDebut ? (
+            <ChoixLivrable courant={etat.livrable} changement={!cartesAuDebut} choisir={choisirLivrable} annuler={cartesAuDebut ? undefined : () => setChoixLivrable(false)} />
+          ) : etat.etape === "entretien" ? (
             <Entretien
               fiche={fiche}
+              livrable={livrable}
+              changerLivrable={() => setChoixLivrable(true)}
               messages={filPret ? activeConversation.messages : []}
-              envoyer={sendMessage}
+              envoyer={(t) => sendMessage(t, `[LIVRABLE]\n${contexteLivrable(livrable)}\n[/LIVRABLE]`)}
               enCours={isThinking}
               statutReflexion={thinkingStatus}
               arreter={stopGeneration}
             />
           ) : etat.etape === "recap" ? (
-            <Recap fiche={fiche} etat={etat} aller={aller} nomChoisi={nomChoisi} modifier={modifier} projetId={projetId} />
+            <Recap fiche={fiche} etat={etat} livrable={livrable} changerLivrable={() => setChoixLivrable(true)} aller={aller} nomChoisi={nomChoisi} modifier={modifier} projetId={projetId} />
           ) : (ETAPES_DIRECTION as readonly string[]).includes(etat.etape) ? (
             <EtapeDirection
               key={etat.etape}
@@ -413,6 +433,63 @@ function Entete({ n, titre, sous }: { n: number; titre: string; sous: string }) 
   );
 }
 
+/**
+ * Étape 0 (maquette livrables.html) : le livrable, en cartes, avant le brief.
+ * Seuls les livrables construits sont proposés (décision du 30/11).
+ */
+function ChoixLivrable({ courant, changement, choisir, annuler }: { courant: Livrable | undefined; changement: boolean; choisir: (l: Livrable) => void; annuler?: () => void }) {
+  const [choisi, setChoisi] = useState<Livrable>(courant && courant !== "indecis" ? courant : "film-images");
+  return (
+    <>
+      <Entete
+        n={0}
+        titre="Qu'aimeriez-vous obtenir ?"
+        sous="Choisissez le livrable de ce projet. Il décide des étapes qui suivent ; vous pourrez en changer pendant le brief."
+      />
+      <Bulle>
+        <p>Un projet donne un seul livrable. Si vous hésitez, commencez le brief sans choisir : je vous proposerai celui qui sert le mieux votre histoire.</p>
+      </Bulle>
+      <div className={styles.livrables} role="radiogroup" aria-label="Livrables">
+        {LIVRABLES.map((l) => (
+          <button key={l.id} type="button" role="radio" aria-checked={choisi === l.id} className={styles.livrable} onClick={() => setChoisi(l.id)}>
+            {choisi === l.id && <span className={styles.badgeChoisi}>Votre choix</span>}
+            {l.id === "film-video" ? (
+              <span className={styles.visu}>
+                <video src="/publiciste/livrable-video.mp4" poster="/publiciste/livrable-video.jpg" muted loop playsInline autoPlay aria-hidden="true" />
+              </span>
+            ) : (
+              <span className={[styles.visu, styles.vZoom].join(" ")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/publiciste/livrable-images.jpg" alt="" />
+              </span>
+            )}
+            <h3>{l.nom}</h3>
+            <p className={styles.desc}>{l.desc}</p>
+            <span className={styles.meta}>
+              {l.meta.map((m) => (
+                <span key={m}>{m}</span>
+              ))}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className={styles.choixPied}>
+        <button type="button" className={[styles.bouton, styles.corail].join(" ")} onClick={() => choisir(choisi)}>
+          {changement ? "Garder ce livrable" : "Commencer le brief"}
+        </button>
+        <button type="button" className={styles.lien} onClick={() => choisir("indecis")}>
+          Je ne sais pas encore
+        </button>
+        {annuler && (
+          <button type="button" className={[styles.bouton, styles.leger].join(" ")} onClick={annuler}>
+            Annuler
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 function Bulle({ children }: { children: React.ReactNode }) {
   return (
     <div className={styles.bulle}>
@@ -426,6 +503,8 @@ function Bulle({ children }: { children: React.ReactNode }) {
 
 function Entretien({
   fiche,
+  livrable,
+  changerLivrable,
   messages,
   envoyer,
   enCours,
@@ -435,6 +514,8 @@ function Entretien({
   fiche: FichePubliciste;
   messages: ReturnType<typeof useEspace>["activeConversation"]["messages"];
   envoyer: (t: string) => void;
+  livrable: Livrable | undefined;
+  changerLivrable: () => void;
   enCours: boolean;
   statutReflexion: string | null;
   arreter: () => void;
@@ -481,7 +562,7 @@ function Entretien({
           </div>
           <div className={[styles.msg, styles.msgP].join(" ")}>
             <span className={styles.qui}>Le Publiciste</span>
-            <div className={styles.corpsM}>{PREMIERE_QUESTION}</div>
+            <div className={styles.corpsM}>{premiereQuestion(livrable)}</div>
           </div>
           {fil.map((m, i) => {
             const derniere = i === fil.length - 1;
@@ -530,6 +611,16 @@ function Entretien({
         </section>
         <aside className={styles.fiche} aria-label="Ce que le Publiciste en retient">
           <h3>Ce que j&apos;en retiens</h3>
+          <div className={styles.livrableFiche}>
+            <div className={styles.l1}>
+              <span className={styles.lab}>Livrable</span>
+              <button type="button" onClick={changerLivrable}>
+                Changer
+              </button>
+            </div>
+            {nomLivrable(livrable) ? <b>{nomLivrable(livrable)}</b> : <b style={{ color: "var(--corail-700)", fontWeight: 500 }}>À proposer par le Publiciste</b>}
+            <span className={styles.note}>{nomLivrable(livrable) ? "Choisi avant le brief" : "Je vous en proposerai un à la fin du brief."}</span>
+          </div>
           {section("Le fond", RUBRIQUES_FOND, fiche.fond)}
           {section(
             "La forme",
@@ -551,6 +642,8 @@ function Entretien({
 function Recap({
   fiche,
   etat,
+  livrable,
+  changerLivrable,
   aller,
   nomChoisi,
   modifier,
@@ -558,14 +651,16 @@ function Recap({
 }: {
   fiche: FichePubliciste;
   etat: EtatProjet;
+  livrable: Livrable | undefined;
+  changerLivrable: () => void;
   aller: (id: EtapePubliciste) => void;
   nomChoisi: (e: string) => string | null;
   modifier: (f: (e: EtatProjet) => EtatProjet) => void;
   projetId: string | null;
 }) {
   const [confirmer, setConfirmer] = useState(false);
-  // `id` absent : la ligne ne se modifie pas d'ici (la catégorie, tant que l'étape 0 n'existe pas).
-  const ligne = (k: string, id: EtapePubliciste | null, val: string | null, detail?: string) => (
+  // `id` : l'étape où l'on modifie, ou une action (le livrable) ; absent, la ligne ne se modifie pas d'ici.
+  const ligne = (k: string, id: EtapePubliciste | (() => void) | null, val: string | null, detail?: string) => (
     <div className={styles.l} key={k}>
       <span className={styles.k}>{k}</span>
       <span className={[styles.v, val ? "" : styles.vVide].join(" ")}>
@@ -573,7 +668,7 @@ function Recap({
         {detail && <small>{detail}</small>}
       </span>
       {id ? (
-        <button type="button" onClick={() => aller(id)}>
+        <button type="button" onClick={() => (typeof id === "function" ? id() : aller(id))}>
           {val ? "Modifier" : "Choisir"}
         </button>
       ) : (
@@ -581,8 +676,13 @@ function Recap({
       )}
     </div>
   );
-  const manque = (["visuel", "typo", "couleurs", "musique", "voix"] as const).filter((k) => !etat.choix[k]).length + (etat.storyboard ? 0 : 1);
   const sb = etat.storyboard;
+  const video = livrable === "film-video";
+  const manque =
+    (["visuel", "typo", "couleurs", "musique", "voix"] as const).filter((k) => !etat.choix[k]).length + (etat.storyboard ? 0 : 1) + (nomLivrable(livrable) ? 0 : 1);
+  const qualites = sb ? qualitesPlans(sb.scenes, etat.qualites) : {};
+  const sugg = sb ? suggererSoignes(sb.scenes) : {};
+  const changerQualite = (id: string, q: QualitePlan) => modifier((e) => ({ ...e, qualites: { ...qualitesPlans(e.storyboard?.scenes ?? [], e.qualites), [id]: q } }));
   const nbMod = sb ? sb.scenes.filter(sceneModifiee).length : 0;
   const resumeSb = sb
     ? [nbMod ? `${nbMod} scène${nbMod > 1 ? "s modifiées" : " modifiée"}` : "", sb.commentaire.trim() ? "une remarque sur l'ensemble" : ""].filter(Boolean).join(" · ") || "Accepté tel quel"
@@ -601,10 +701,18 @@ function Recap({
     }));
   };
   const lancer = () =>
-    modifier((e) => ({ ...e, valide: true, etape: "production", production: e.production ?? { lancee: new Date().toISOString(), images: {}, depense: 0 } }));
+    modifier((e) => ({
+      ...e,
+      valide: true,
+      etape: "production",
+      // Film vidéo : la qualité de chaque plan est figée au lancement (choix de l'auteur, sinon la suggestion).
+      ...(e.livrable === "film-video" && e.storyboard ? { qualites: qualitesPlans(e.storyboard.scenes, e.qualites) } : {}),
+      production: e.production ?? { lancee: new Date().toISOString(), images: {}, depense: 0 },
+    }));
   const voix = (etat.choix.voix as Parameters<typeof lignesManquantes>[1] | undefined) ?? "charon";
   const aDire = sb ? lignesManquantes(etat, voix, sb.scenes).length : 0;
-  const devis = devisProduction(sb?.scenes.length ?? 0, aDire);
+  const devis = video && sb ? devisVideo(sb.scenes, qualites, aDire) : devisProduction(sb?.scenes.length ?? 0, aDire);
+  const devisImages = devisProduction(sb?.scenes.length ?? 0, aDire).reduce((a, d) => a + (d.cout ?? 0), 0);
   const totalDevis = devis.reduce((a, d) => a + (d.cout ?? 0), 0);
   const eur = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
   return (
@@ -617,17 +725,26 @@ function Recap({
           <p>La direction est validée et la production lancée. Vous la suivez à l&apos;étape Production, où vous pouvez refaire une image ou la musique.</p>
         ) : (
           <>
-            <p>
-              Tout est choisi. Si vous validez, je lance la production : <strong>une image finale par scène</strong>, la <strong>musique complète</strong>, la voix, puis le montage en vidéo
-              verticale.
-            </p>
+            {video ? (
+              <p>
+                Vous avez choisi un <strong>film vidéo</strong> : chaque scène devient un vrai plan filmé, qui part de son image finale. Je peins d&apos;abord les images, puis je les fais
+                bouger, puis je monte le film avec la voix et la musique.
+                {Object.keys(sugg).length > 0 &&
+                  ` Je vous propose de soigner ${Object.keys(sugg).length === 1 ? "un plan" : "deux plans"} : ${Object.keys(sugg).length === 1 ? "c'est un gros plan" : "ce sont des gros plans"}, là où la qualité standard se trompe le plus. Changez-le plan par plan si vous voulez.`}
+              </p>
+            ) : (
+              <p>
+                Tout est choisi. Si vous validez, je lance la production : <strong>une image finale par scène</strong>, la <strong>musique complète</strong>, la voix, puis le montage en vidéo
+                verticale.
+              </p>
+            )}
             <p>Vous suivrez tout à l&apos;étape Production, où vous pourrez refaire une image ou la musique sans tout relancer.</p>
           </>
         )}
       </Bulle>
       <div className={styles.recap}>
-        {/* Le seul livrable construit ; l'étape 0 le fera choisir. La forme dite au brief reste en détail. */}
-        {ligne("Catégorie", null, "Film en images animées", fiche.forme.forme ? `Au brief : ${fiche.forme.forme}` : undefined)}
+        {/* Le livrable de l'étape 0 ; la forme dite au brief reste en détail. Plus modifiable une fois la production lancée. */}
+        {ligne("Catégorie", etat.valide ? null : changerLivrable, nomLivrable(livrable), fiche.forme.forme ? `Au brief : ${fiche.forme.forme}` : undefined)}
         {ligne("Durée", "storyboard", sb ? `${dureeTotale(sb.scenes)} s` : `≈ ${dureeVisee(fiche.forme.forme)} s`, sb ? undefined : "Visée au brief")}
         {ligne("Style", "visuel", nomChoisi("visuel"))}
         {ligne("Couleurs", "couleurs", nomChoisi("couleurs"))}
@@ -636,6 +753,84 @@ function Recap({
         {ligne("Voix", "voix", nomChoisi("voix"), etat.choix.voix ? `Jeu : ${etat.voix?.jeu ? JEUX_VOIX.find((j) => j.id === etat.voix?.jeu)?.nom : "à préciser"}` : undefined)}
         {ligne("Storyboard", "storyboard", resumeSb, sb ? `${sb.scenes.length} scènes` : undefined)}
       </div>
+      {video && sb && (
+        <>
+          <div className={styles.qualites}>
+            <div className={styles.qualite}>
+              <b>Standard</b>
+              <span>Vrai mouvement, rapide. Peut dériver en fin de plan : un objet qui flotte, un personnage qui sort du cadre.</span>
+              <span className={styles.mono}>Veo 3.1 Lite · 1080p · {eur(PRIX_SECONDE_VIDEO.std)} la seconde</span>
+            </div>
+            <div className={[styles.qualite, styles.qualiteS].join(" ")}>
+              <b>Soigné</b>
+              <span>Plus fidèle à l&apos;image de départ, mains et visages plus justes. Pour les plans qui portent le film.</span>
+              <span className={styles.mono}>Veo 3.1 · 1080p · {eur(PRIX_SECONDE_VIDEO.soigne)} la seconde</span>
+            </div>
+          </div>
+          <section className={styles.plans} aria-labelledby="t-plans">
+            <div className={styles.plansTete}>
+              <h3 id="t-plans">Les {sb.scenes.length} plans</h3>
+              <span className={styles.note}>
+                {sb.scenes.filter((s) => qualites[s.id] === "std").length} standard · {sb.scenes.filter((s) => qualites[s.id] === "soigne").length} soigné
+                {sb.scenes.filter((s) => qualites[s.id] === "soigne").length > 1 ? "s" : ""}
+              </span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th />
+                  <th>Scène</th>
+                  <th>Durée</th>
+                  <th>Qualité</th>
+                  <th style={{ textAlign: "right" }}>Coût</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sb.scenes.map((s, i) => (
+                  <tr key={s.id} className={qualites[s.id] === "soigne" ? styles.soigne : undefined}>
+                    <td className={styles.n}>{String(i + 1).padStart(2, "0")}</td>
+                    <td className={styles.tt}>
+                      <b>{s.titre}</b>
+                      {sugg[s.id] && (
+                        <span className={styles.sugg}>
+                          <b>Suggéré soigné. </b>
+                          {sugg[s.id]}
+                        </span>
+                      )}
+                    </td>
+                    <td className={styles.cDur}>
+                      <span className={styles.dur}>
+                        {s.duree} s → plan de {dureePlan(s.duree)} s
+                      </span>
+                    </td>
+                    <td className={styles.cQ}>
+                      <span className={styles.seg} role="group" aria-label={`Qualité du plan ${i + 1}`}>
+                        {(["std", "soigne"] as const).map((q) => (
+                          <button
+                            key={q}
+                            type="button"
+                            className={q === "soigne" ? styles.segS : undefined}
+                            aria-pressed={qualites[s.id] === q}
+                            disabled={!!etat.valide}
+                            onClick={() => changerQualite(s.id, q)}
+                          >
+                            {q === "std" ? "Standard" : "Soigné"}
+                          </button>
+                        ))}
+                      </span>
+                    </td>
+                    <td className={styles.prix}>{eur(prixPlan(s.duree, qualites[s.id]))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className={styles.plansPied}>
+              Un plan filmé dure 4, 6 ou 8 secondes : je prends la durée juste au-dessus de la scène, et le montage n&apos;en garde que le début. Sans son : la voix et la musique sont les
+              vôtres.
+            </div>
+          </section>
+        </>
+      )}
       <div className={styles.couts}>
         <Couts etat={etat} />
         {!etat.valide && sb && (
@@ -651,12 +846,15 @@ function Recap({
               <span>Total estimé</span>
               <span>≈ {eur(totalDevis)} + voix</span>
             </div>
+            {video && <span className={styles.note}>Le même film en images animées coûterait ≈ {eur(devisImages)}.</span>}
           </>
         )}
       </div>
       {!etat.valide && sb && (
         <p className={styles.note} style={{ margin: 0, maxWidth: 760 }}>
-          Environ quatre minutes. Ensuite, une image refaite coûte ≈ 0,14 $, la musique ≈ 0,08 $.
+          {video
+            ? "Environ quinze minutes : un plan met deux minutes à se filmer. Ensuite, un plan refait coûte son prix ci-dessus, une image ≈ 0,14 $, la musique ≈ 0,08 $."
+            : "Environ quatre minutes. Ensuite, une image refaite coûte ≈ 0,14 $, la musique ≈ 0,08 $."}
         </p>
       )}
       {etat.valide ? (

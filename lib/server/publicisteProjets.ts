@@ -179,7 +179,7 @@ function memoireFichiers(): Map<string, FichierMemoire> {
   return (g.__publicisteFichiers ??= new Map());
 }
 
-const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "audio/mpeg": "mp3", "audio/wav": "wav" };
+const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "audio/mpeg": "mp3", "audio/wav": "wav", "video/mp4": "mp4" };
 
 /** Range un fichier généré pour ce projet (l'appelant a vérifié que le projet est à `owner`). */
 export async function enregistrerFichier(owner: string, projetId: string, nom: string, type: string, octets: Uint8Array, cout: number): Promise<{ ok: true } | Echec> {

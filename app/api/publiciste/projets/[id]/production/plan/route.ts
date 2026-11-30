@@ -30,7 +30,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const consigne = consignePlanImages(etat.fiche, {
     ...(v ? { univers: { nom: v.nom, desc: v.desc } } : {}),
     ...(pal ? { palette: { nom: pal.nom, couleurs: pal.couleurs.map((c) => `${c.nom} ${c.hex}`) } } : {}),
-  }, scenes);
+  }, scenes, etat.livrable === "film-video");
   const ids = scenes.map((s) => s.id);
   const r = await appelJson(garde.value.ctx, consigne, (b) => validerPlan(b, ids), "plan_images");
   if (!r.ok) return NextResponse.json({ error: "plan_echec", message: r.erreur }, { status: r.statut });

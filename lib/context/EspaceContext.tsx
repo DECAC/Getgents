@@ -293,7 +293,8 @@ interface EspaceContextValue {
   /** Ferme la visionneuse sans toucher à un éventuel artefact ouvert par-dessus. */
   closeDocumentViewer: () => void;
   updateMemory: (text: string) => void;
-  sendMessage: (text: string) => void;
+  /** `cache` : un bloc joint au message POUR LE MODÈLE seulement (ex. le livrable du Publiciste), jamais affiché ni gardé. */
+  sendMessage: (text: string, cache?: string) => void;
   /** « En faire un artefact » : demande l'artefact que le gent a jugé possible. */
   demanderArtefact: () => void;
   /** Envoie une demande composée à partir d'un formulaire jump (voir jumpFormSignal). */
@@ -1024,7 +1025,7 @@ export function EspaceProvider({
   // `sendMessage` est défini avant `confirmArtefactProposal` : il l'atteint
   // par ce relais, tenu à jour à chaque rendu.
   const confirmerRef = useRef<(id: string, d: "add" | "dismiss", auto?: boolean) => void>(() => {});
-  const sendMessage = useCallback((text: string) => {
+  const sendMessage = useCallback((text: string, cache?: string) => {
     if (streamAbortRef.current) return; // une génération est déjà en cours
     const id = currentIdRef.current;
     const userMsg = { role: "user" as const, text: `<p>${text.replace(/</g, "&lt;")}</p>`, t: nowTime() };
@@ -1063,6 +1064,10 @@ export function EspaceProvider({
       ),
       preferenceArtefact(filComplet)
     );
+    if (cache?.trim()) {
+      const k = history.map((m) => m.role).lastIndexOf("user");
+      if (k >= 0) history[k] = { ...history[k], content: `${cache.trim()}\n\n${history[k].content}` };
+    }
 
     // Assemblage partagé avec le chemin « lien de partage » : un même gent
     // doit se comporter à l'identique en Preview et chez un destinataire.

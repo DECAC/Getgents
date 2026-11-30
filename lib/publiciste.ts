@@ -17,6 +17,46 @@ import { validerStoryboard, type Storyboard } from "@/lib/publicisteStoryboard";
 import { validerProduction, type EtatProduction } from "@/lib/publicisteProduction";
 
 export const MARQUEUR_FICHE = "<!--FICHE-->";
+
+/**
+ * Le LIVRABLE du projet, choisi en cartes AVANT le brief (étape 0, maquette
+ * `livrables.html`, décision du 30/11) : un seul par projet, modifiable. Seuls
+ * les livrables CONSTRUITS sont proposés (motion design et présentation au
+ * clic attendent leur lot). « Je ne sais pas encore » = `indecis` : le
+ * Publiciste en propose un à la fin du brief, et le Résumé le fait choisir.
+ */
+export const LIVRABLES = [
+  {
+    id: "film-images",
+    nom: "Film en images animées",
+    desc: "Une image par scène, animée au montage : zoom lent, fondus. Avec voix, musique et sous-titres.",
+    meta: ["Vidéo verticale", "≈ 2 $ par film", "≈ 10 min de fabrication"],
+  },
+  {
+    id: "film-video",
+    nom: "Film vidéo",
+    desc: "De vraies séquences filmées à partir des mêmes images : les personnages bougent, la caméra aussi.",
+    meta: ["Vidéo verticale", "≈ 5 à 8 $ par film", "≈ 15 à 25 min de fabrication"],
+  },
+] as const;
+export type Livrable = (typeof LIVRABLES)[number]["id"] | "indecis";
+export const nomLivrable = (l: Livrable | undefined) => LIVRABLES.find((x) => x.id === l)?.nom ?? null;
+
+/** La première question, posée par l'écran (maquette `livrables.html`, état « Le brief commence »). */
+export function premiereQuestion(l: Livrable | undefined): string {
+  const n = nomLivrable(l);
+  return n
+    ? `Bonjour. Vous voulez un ${n.charAt(0).toLowerCase()}${n.slice(1)} : avant de parler d'images, racontez-moi votre marque. Qu'est-ce que vous vendez, au fond ?`
+    : "Bonjour. Avant de parler de forme, racontez-moi votre marque. Qu'est-ce que vous vendez, au fond ? Je vous proposerai ensuite le livrable qui la sert le mieux.";
+}
+
+/** Ce que le gent apprend du livrable, joint à chaque message du brief (jamais affiché). */
+export function contexteLivrable(l: Livrable | undefined): string {
+  const n = nomLivrable(l);
+  return n
+    ? `Livrable choisi par l'auteur avant le brief : ${n}. Ne redemande pas la forme ; demande seulement où ce sera vu et la durée.`
+    : `Livrable : pas encore choisi. À la fin du brief, propose en une phrase celui qui sert le mieux l'histoire, parmi : ${LIVRABLES.map((x) => `« ${x.nom} » (${x.desc})`).join(" ; ")}.`;
+}
 export const MARQUEUR_FICHE_FIN = "<!--/FICHE-->";
 
 /** Les étapes de la maquette, dans son ordre et avec ses mots. */
@@ -129,7 +169,7 @@ export function consignePubliciste(): string {
   return (
     "RÔLE PUBLICISTE — LE BRIEF : tu mènes le brief (un entretien, une question à la fois) qui ouvre un projet de communication pour la marque de l'utilisateur. " +
     "L'écran a déjà posé la première question, avant le premier message de l'utilisateur : « Racontez-moi votre marque. Qu'est-ce que vous vendez, au fond ? » ; " +
-    "sa première réponse y répond. " +
+    "sa première réponse y répond. Le livrable (film en images animées, film vidéo…) est donné dans un bloc [LIVRABLE]…[/LIVRABLE] joint aux messages de l'utilisateur ; suis-le, et ne mentionne jamais ce bloc. " +
     "Une seule question à la fois, courte et concrète. D'abord le FOND : ce qu'il vend et à qui, le souvenir ou l'émotion au cœur de sa marque " +
     "(cherche l'histoire vraie, un lieu, une odeur, un geste), ce que doit ressentir celui qui verra le résultat, ce qu'il ne faut surtout pas dire, " +
     "et ce qu'on a sous la main (photos, images, une voix). Puis la FORME : où ce sera vu, et la forme pressentie (film court, histoire qu'on fait " +
@@ -165,6 +205,10 @@ export interface EtatProjet {
   depenseVoix?: number;
   /** Lot 4 : le storyboard (scènes, croquis, révision proposée). */
   storyboard?: Storyboard;
+  /** Étape 0 : le livrable choisi avant le brief (absent sur un projet d'avant le 30/11 : film en images animées). */
+  livrable?: Livrable;
+  /** Film vidéo : la qualité de chaque plan, choisie au Résumé (absente = la suggestion du Publiciste). */
+  qualites?: Record<string, "std" | "soigne">;
   /** Lot 4 : la direction est validée par l'auteur — c'est ce clic qui lance la production. */
   valide?: boolean;
   /** Production : images finales, musique complète (le film, lui, reste dans le navigateur). */
@@ -207,6 +251,11 @@ export function validerEtat(brut: unknown): EtatProjet | null {
   const depVoix = typeof o.depenseVoix === "number" && Number.isFinite(o.depenseVoix) && o.depenseVoix >= 0 ? Math.min(o.depenseVoix, 1000) : 0;
   const storyboard = validerStoryboard(o.storyboard);
   const production = validerProduction(o.production);
+  const livrable = o.livrable === "indecis" || LIVRABLES.some((l) => l.id === o.livrable) ? (o.livrable as Livrable) : undefined;
+  const qualites: Record<string, "std" | "soigne"> = {};
+  if (o.qualites && typeof o.qualites === "object") {
+    for (const [id, q] of Object.entries(o.qualites as Record<string, unknown>).slice(0, 30)) if (/^s[a-z0-9]{1,12}$/.test(id) && (q === "std" || q === "soigne")) qualites[id] = q;
+  }
   return {
     etape,
     fiche: validerFiche(o.fiche) ?? FICHE_VIDE,
@@ -218,6 +267,8 @@ export function validerEtat(brut: unknown): EtatProjet | null {
     ...(storyboard ? { storyboard } : {}),
     ...(o.valide === true ? { valide: true } : {}),
     ...(production ? { production } : {}),
+    ...(livrable ? { livrable } : {}),
+    ...(Object.keys(qualites).length ? { qualites } : {}),
   };
 }
 
@@ -246,7 +297,14 @@ export function resumeProjet(etat: EtatProjet): { statut: StatutProjet; index: n
     const p = etat.production;
     const n = etat.storyboard?.scenes.length ?? 0;
     const faites = p ? Object.values(p.images).filter((i) => i.fichier).length : 0;
-    const libelle = !p ? "Validée · production à lancer" : faites < n || !p.musique ? `Production · ${faites} image${faites > 1 ? "s" : ""} sur ${n}` : "Production · film prêt à monter";
+    const plans = p && etat.livrable === "film-video" ? Object.values(p.videos ?? {}).filter((v) => v.fichier).length + (p.figes?.length ?? 0) : n;
+    const libelle = !p
+      ? "Validée · production à lancer"
+      : faites < n || !p.musique
+        ? `Production · ${faites} image${faites > 1 ? "s" : ""} sur ${n}`
+        : plans < n
+          ? `Production · ${plans} plan${plans > 1 ? "s" : ""} filmé${plans > 1 ? "s" : ""} sur ${n}`
+          : "Production · film prêt à monter";
     return { statut: "validee", index: 8, libelle };
   }
   if (etat.etape === "entretien" && !etat.fiche.pret) {
