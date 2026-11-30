@@ -1286,9 +1286,12 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   avec fondu). Piège payé : décrire l'univers « le dessin, puis les vraies
   images » fait mélanger dessin et photo DANS chaque image — la consigne
   doit dire par scène « dessin » OU « photo ». Autre piège : OpenRouter
-  refuse TOUTE image (402) sous 1 $ de solde. Maquette de l'écran
-  (9ᵉ étape « Production », trois états) :
-  `mockups/recit/publiciste/production.html`,
+  refuse TOUTE image (402) sous 1 $ de solde. Découpage (30/11, maquetté) : « Valider » est le SEUL
+  point de décision (récapitulatif, coût déjà engagé, estimation de la
+  production, UN bouton « Valider et lancer la production ») ; « Production »
+  (8ᵉ étape, inaccessible avant validation) ne fait que SUIVRE et RETOUCHER —
+  ni second devis ni second bouton. Maquette (états Valider, en cours, film
+  prêt) : `mockups/recit/publiciste/production.html`,
   https://claude.ai/artifact/Y7XwRtapYdtySRDYMAW3NW — À VALIDER avant le
   code. Le premier lot (« atelier du film »,
   `d2819e3`, `bae9877`, annulés par `a8d5489`) : rendu MP4 WebCodecs et route
