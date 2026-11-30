@@ -65,6 +65,9 @@ export function EtapeStoryboard({
   const sb = etat.storyboard;
   const [enCours, setEnCours] = useState<"ecrire" | "reviser" | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  // La révision répond SOUS le bouton (maquette) : l'auteur est en bas de la page.
+  const [erreurRevision, setErreurRevision] = useState<string | null>(null);
+  const refRevision = useRef<HTMLElement>(null);
   const [dessin, setDessin] = useState<Record<string, boolean>>({});
   const [echecs, setEchecs] = useState<Record<string, string>>({});
   const [vue, setVue] = useState<number | null>(null);
@@ -134,19 +137,29 @@ export function EtapeStoryboard({
     if (!projetId || !sb || enCours) return;
     if (!sb.commentaire.trim() && !sb.scenes.some(sceneModifiee)) return document.getElementById("sb-global")?.focus();
     setEnCours("reviser");
-    setErreur(null);
+    setErreurRevision(null);
     try {
       const j = await appeler({ mode: "reviser", scenes: sb.scenes, commentaire: sb.commentaire });
       const demande = demandeRevision(sb.scenes, sb.commentaire);
       modifier((e) =>
         e.storyboard ? ajouterCout(j.cout)({ ...e, storyboard: { ...e.storyboard, revision: { bulle: j.bulle, scenes: fusionnerRevision(e.storyboard.scenes, j.scenes), demande } } }) : e
       );
+      setVoirRevision(true);
     } catch (e) {
-      setErreur((e as Error).message);
+      setErreurRevision((e as Error).message);
     } finally {
       setEnCours(null);
     }
   };
+
+  // La réponse arrive : on la montre (elle peut tomber sous le bas de l'écran).
+  const [voirRevision, setVoirRevision] = useState(false);
+  useEffect(() => {
+    if (!voirRevision || !refRevision.current) return;
+    setVoirRevision(false);
+    refRevision.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    refRevision.current.querySelector("h3")?.focus({ preventScroll: true });
+  }, [voirRevision]);
 
   const remplacer = () => {
     if (!sb?.revision) return;
@@ -248,6 +261,7 @@ export function EtapeStoryboard({
   const nbModifiees = sb.scenes.filter(sceneModifiee).length;
   const sansCroquis = sb.scenes.filter((s) => !s.croquis && !dessin[s.id]);
   const diff = sb.revision ? differences(sb.scenes, sb.revision.scenes) : null;
+  const nbCroquis = sb.scenes.filter((x) => x.croquis).length;
 
   return (
     <>
@@ -288,44 +302,6 @@ export function EtapeStoryboard({
           </button>
         )}
       </div>
-
-      {sb.revision && diff && (
-        <section className={styles.revision} aria-labelledby="titre-revision">
-          <h3 id="titre-revision">Storyboard révisé : voici ce qui change</h3>
-          {sb.revision.bulle.map((b, i) => (
-            <p key={i} style={{ margin: 0 }}>
-              {b}
-            </p>
-          ))}
-          <ul>
-            {diff.ajoutees.length > 0 && <li>Ajoutée{diff.ajoutees.length > 1 ? "s" : ""} : {diff.ajoutees.map((t) => `« ${t} »`).join(", ")}</li>}
-            {diff.supprimees.length > 0 && <li>Supprimée{diff.supprimees.length > 1 ? "s" : ""} : {diff.supprimees.map((t) => `« ${t} »`).join(", ")}</li>}
-            {diff.modifiees.length > 0 && <li>Retouchée{diff.modifiees.length > 1 ? "s" : ""} : {diff.modifiees.map((t) => `« ${t} »`).join(", ")}</li>}
-            {diff.deplacees && <li>L&apos;ordre des scènes change.</li>}
-            {!diff.ajoutees.length && !diff.supprimees.length && !diff.modifiees.length && !diff.deplacees && <li>Aucun changement de scène.</li>}
-          </ul>
-          <p className={styles.note} style={{ margin: 0 }}>
-            {sb.revision.scenes.length} scènes, {dureeTotale(sb.revision.scenes)} secondes.{" "}
-            {diff.aDessiner ? `${diff.aDessiner} croquis à redessiner (≈ ${euros(diff.aDessiner * COUT_CROQUIS_ESTIME)}).` : "Aucun croquis à redessiner."}
-          </p>
-          <div className={styles.mvActions}>
-            <button type="button" className={[styles.bouton, styles.corail].join(" ")} onClick={remplacer}>
-              Remplacer le storyboard
-            </button>
-            <button type="button" className={[styles.bouton, styles.leger].join(" ")} onClick={() => mettre((b) => ({ ...b, revision: undefined }))}>
-              Garder l&apos;actuel
-            </button>
-          </div>
-        </section>
-      )}
-      {!sb.revision && sb.precedent && (
-        <p className={styles.note} style={{ margin: 0 }}>
-          Storyboard révisé.{" "}
-          <button type="button" className={styles.lien} onClick={() => mettre((b) => (b.precedent ? { ...b, bulle: b.precedent.bulle, scenes: b.precedent.scenes, precedent: undefined } : b))}>
-            Revenir au précédent
-          </button>
-        </p>
-      )}
 
       <section className={styles.sequences} aria-label="Scènes">
         {(() => {
@@ -438,7 +414,7 @@ export function EtapeStoryboard({
           <button type="button" className={styles.bouton} onClick={envoyer} disabled={!projetId || !!enCours}>
             {enCours === "reviser" ? "Le Publiciste révise…" : "Envoyer au Publiciste"}
           </button>
-          {(nbModifiees > 0 || sb.commentaire.trim()) && (
+          {enCours !== "reviser" && (nbModifiees > 0 || sb.commentaire.trim()) && (
             <span className={styles.note}>
               {nbModifiees ? `${nbModifiees} scène${nbModifiees > 1 ? "s modifiées" : " modifiée"}` : ""}
               {nbModifiees && sb.commentaire.trim() ? " · " : ""}
@@ -446,6 +422,62 @@ export function EtapeStoryboard({
             </span>
           )}
         </div>
+        {enCours === "reviser" && (
+          <p className={styles.note} role="status" style={{ margin: 0 }}>
+            {nbCroquis ? `Je regarde ${nbCroquis === 1 ? "le croquis" : `les ${nbCroquis} croquis`} et je révise le storyboard` : "Je révise le storyboard"} : une vingtaine de secondes. Je vous
+            montre ici ce qui change, rien n&apos;est remplacé sans votre accord.
+          </p>
+        )}
+        {erreurRevision && (
+          <p className={styles.alerte} role="status">
+            {erreurRevision}
+          </p>
+        )}
+      {sb.revision && diff && (
+          <section className={styles.revision} aria-labelledby="titre-revision" ref={refRevision}>
+            <h3 id="titre-revision" tabIndex={-1}>Storyboard révisé : voici ce qui change</h3>
+            {sb.revision.bulle.map((b, i) => (
+              <p key={i} style={{ margin: 0 }}>
+                {b}
+              </p>
+            ))}
+            <ul>
+              {diff.ajoutees.length > 0 && <li>Ajoutée{diff.ajoutees.length > 1 ? "s" : ""} : {diff.ajoutees.map((t) => `« ${t} »`).join(", ")}</li>}
+              {diff.supprimees.length > 0 && <li>Supprimée{diff.supprimees.length > 1 ? "s" : ""} : {diff.supprimees.map((t) => `« ${t} »`).join(", ")}</li>}
+              {diff.modifiees.length > 0 && <li>Retouchée{diff.modifiees.length > 1 ? "s" : ""} : {diff.modifiees.map((t) => `« ${t} »`).join(", ")}</li>}
+              {diff.deplacees && <li>L&apos;ordre des scènes change.</li>}
+              {!diff.ajoutees.length && !diff.supprimees.length && !diff.modifiees.length && !diff.deplacees && <li>Aucun changement de scène.</li>}
+            </ul>
+            <p className={styles.note} style={{ margin: 0 }}>
+              {sb.revision.scenes.length} scènes, {dureeTotale(sb.revision.scenes)} secondes.{" "}
+              {diff.aDessiner ? `${diff.aDessiner} croquis à redessiner (≈ ${euros(diff.aDessiner * COUT_CROQUIS_ESTIME)}).` : "Aucun croquis à redessiner."}
+            </p>
+            <div className={styles.mvActions}>
+              {diff.ajoutees.length || diff.supprimees.length || diff.modifiees.length || diff.deplacees ? (
+                <>
+                  <button type="button" className={[styles.bouton, styles.corail].join(" ")} onClick={remplacer}>
+                    Remplacer le storyboard
+                  </button>
+                  <button type="button" className={[styles.bouton, styles.leger].join(" ")} onClick={() => mettre((b) => ({ ...b, revision: undefined }))}>
+                    Garder l&apos;actuel
+                  </button>
+                </>
+              ) : (
+                <button type="button" className={styles.bouton} onClick={() => mettre((b) => ({ ...b, revision: undefined }))}>
+                  Compris
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+        {!sb.revision && sb.precedent && (
+          <p className={styles.note} style={{ margin: 0 }}>
+            Storyboard révisé : les croquis changés se redessinent dans les scènes, plus haut.{" "}
+            <button type="button" className={styles.lien} onClick={() => mettre((b) => (b.precedent ? { ...b, bulle: b.precedent.bulle, scenes: b.precedent.scenes, precedent: undefined } : b))}>
+              Revenir au précédent
+            </button>
+          </p>
+        )}
       </section>
 
       {vue !== null && (

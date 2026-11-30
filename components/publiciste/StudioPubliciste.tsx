@@ -95,16 +95,24 @@ function useProjet(projetId: string | null, auRevoir: () => void) {
     if (persister) lire();
   }, [persister, lire]);
 
-  const ecrire = useCallback(async () => {
+  // Une écriture à la fois : la suivante part avec la version rendue par la
+  // précédente. Deux écritures en vol présentaient la MÊME version — la seconde
+  // tombait en 409, le projet était relu dans l'état de la première, et le
+  // dernier changement (un croquis payé, par exemple) était perdu (vu au test).
+  const enVol = useRef(false);
+  const ecrire = useCallback(async (): Promise<void> => {
+    if (enVol.current) return;
     const e = aEcrire.current;
     if (!e) return;
     aEcrire.current = null;
+    enVol.current = true;
     try {
       const r = await fetch(adresse, apiFetchInit({ method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ etat: e, version: version.current }) }));
       const j = await r.json().catch(() => null);
       if (r.status === 409) {
         setMessage(j?.message ?? "Le projet a changé dans un autre onglet : il a été relu.");
-        return lire();
+        await lire();
+        return;
       }
       if (r.status === 404) return auRevoirRef.current();
       if (!r.ok) {
@@ -116,6 +124,10 @@ function useProjet(projetId: string | null, auRevoir: () => void) {
       setMessage(null);
     } catch {
       setMessage("Enregistrement impossible (réseau). Il sera retenté au prochain changement.");
+    } finally {
+      enVol.current = false;
+      // Ce qui a changé pendant l'écriture part maintenant, sur la version à jour.
+      if (aEcrire.current && !minuteur.current) void ecrire();
     }
   }, [adresse, lire]);
 
@@ -126,7 +138,10 @@ function useProjet(projetId: string | null, auRevoir: () => void) {
         if (persister && charge.current && suivant !== prev) {
           aEcrire.current = suivant;
           if (minuteur.current) window.clearTimeout(minuteur.current);
-          minuteur.current = window.setTimeout(ecrire, 700);
+          minuteur.current = window.setTimeout(() => {
+            minuteur.current = null;
+            void ecrire();
+          }, 700);
         }
         return suivant;
       });
