@@ -408,12 +408,13 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
         <div className={styles.piedIn}>
           <span className={styles.etat}>{etatPied}</span>
           <span className={styles.piedBoutons}>
-            {index > 0 && (
+            {/* Pendant le choix du livrable, ses propres boutons décident : le pied ne fait pas sauter l'étape 0. */}
+            {!(choixLivrable || cartesAuDebut) && index > 0 && (
               <button type="button" className={[styles.bouton, styles.leger].join(" ")} onClick={() => aller(ETAPES_PUBLICISTE[index - 1].id)}>
                 Retour
               </button>
             )}
-            {index < ETAPES_PUBLICISTE.length - 1 && !(etat.etape === "recap" && !etat.valide) && (
+            {!(choixLivrable || cartesAuDebut) && index < ETAPES_PUBLICISTE.length - 1 && !(etat.etape === "recap" && !etat.valide) && (
               <button type="button" className={styles.bouton} onClick={() => aller(ETAPES_PUBLICISTE[index + 1].id)}>
                 {index === 0 ? "Vers la direction artistique" : "Suivant"}
               </button>
@@ -856,7 +857,7 @@ function Recap({
       {!etat.valide && sb && (
         <p className={styles.note} style={{ margin: 0, maxWidth: 760 }}>
           {video
-            ? "Environ quinze minutes : un plan met deux minutes à se filmer. Ensuite, un plan refait coûte son prix ci-dessus, une image ≈ 0,14 $, la musique ≈ 0,08 $."
+            ? "Environ dix minutes : un plan met deux minutes à se filmer, trois à la fois. Ensuite, un plan refait coûte son prix ci-dessus, une image ≈ 0,14 $, la musique ≈ 0,08 $."
             : "Environ quatre minutes. Ensuite, une image refaite coûte ≈ 0,14 $, la musique ≈ 0,08 $."}
         </p>
       )}

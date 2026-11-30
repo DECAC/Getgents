@@ -36,7 +36,7 @@ export const LIVRABLES = [
     id: "film-video",
     nom: "Film vidéo",
     desc: "De vraies séquences filmées à partir des mêmes images : les personnages bougent, la caméra aussi.",
-    meta: ["Vidéo verticale", "≈ 5 à 8 $ par film", "≈ 15 à 25 min de fabrication"],
+    meta: ["Vidéo verticale", "≈ 5 à 8 $ par film", "≈ 10 min de fabrication"],
   },
 ] as const;
 export type Livrable = (typeof LIVRABLES)[number]["id"] | "indecis";
