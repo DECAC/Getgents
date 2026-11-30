@@ -173,7 +173,7 @@ export function EtapeProduction({
     return (
       <>
         <Intro />
-        <div className={styles.aVenir}>La production n&apos;est pas lancée : validez d&apos;abord la direction à l&apos;étape « Valider ».</div>
+        <div className={styles.aVenir}>La production n&apos;est pas lancée : validez d&apos;abord la direction à l&apos;étape « Résumé ».</div>
       </>
     );
   }

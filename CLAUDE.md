@@ -1353,6 +1353,12 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   la scène 1 (108 s, 0,30 $) : dessin à l'encre INTACT, aucune dérive.
   L'ÉTAPE 0 (choix du livrable) sortira AVEC ce lot : seuls les livrables
   construits y figurent (décision du 30/11).
+  **Étape 7 « Valider » renommée « Résumé »** (30/11, demande de l'éditeur),
+  lignes dans cet ordre : Catégorie (figée « Film en images animées » tant que
+  l'étape 0 n'existe pas, sans « Modifier » ; la forme dite au brief en
+  détail), Durée (du storyboard, sinon visée au brief), Genre (= la direction
+  visuelle, ex-« Univers »), Couleurs, Typographie, Musique, Voix,
+  Storyboard. Le bouton reste « Valider et lancer la production ».
   **LIVRABLE choisi à l'ÉTAPE 0 (30/11, demande de l'éditeur)** : UN
   livrable par projet, choisi en CARTES avant la première question du brief
   (« Je ne sais pas encore » laisse le Publiciste proposer), modifiable :

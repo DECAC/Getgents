@@ -11,7 +11,7 @@ import { EtapeVoix } from "./EtapeVoix";
 import { EtapeStoryboard } from "./EtapeStoryboard";
 import { EtapeProduction } from "./EtapeProduction";
 import { lignesManquantes } from "./lignesVoix";
-import { coutCroquis, dureeTotale, sceneModifiee } from "@/lib/publicisteStoryboard";
+import { coutCroquis, dureeTotale, dureeVisee, sceneModifiee } from "@/lib/publicisteStoryboard";
 import { devisProduction } from "@/lib/publicisteProduction";
 import { ETAPES_DIRECTION, MA_VOIX, POLICES, VOIX_GEMINI, JEUX_VOIX, coutDirection, type EtapeDirection as IdEtapeDirection } from "@/lib/publicisteDirection";
 import {
@@ -564,16 +564,21 @@ function Recap({
   projetId: string | null;
 }) {
   const [confirmer, setConfirmer] = useState(false);
-  const ligne = (k: string, id: EtapePubliciste, val: string | null, detail?: string) => (
+  // `id` absent : la ligne ne se modifie pas d'ici (la catégorie, tant que l'étape 0 n'existe pas).
+  const ligne = (k: string, id: EtapePubliciste | null, val: string | null, detail?: string) => (
     <div className={styles.l} key={k}>
       <span className={styles.k}>{k}</span>
       <span className={[styles.v, val ? "" : styles.vVide].join(" ")}>
         {val || "À choisir"}
         {detail && <small>{detail}</small>}
       </span>
-      <button type="button" onClick={() => aller(id)}>
-        {val ? "Modifier" : "Choisir"}
-      </button>
+      {id ? (
+        <button type="button" onClick={() => aller(id)}>
+          {val ? "Modifier" : "Choisir"}
+        </button>
+      ) : (
+        <span />
+      )}
     </div>
   );
   const manque = (["visuel", "typo", "couleurs", "musique", "voix"] as const).filter((k) => !etat.choix[k]).length + (etat.storyboard ? 0 : 1);
@@ -604,7 +609,7 @@ function Recap({
   const eur = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
   return (
     <>
-      <Entete n={7} titre="Valider la direction" sous="Vérifiez vos choix et ce que coûtera la production. Rien n'est fabriqué avant votre accord." />
+      <Entete n={7} titre="Résumé" sous="Vérifiez vos choix et ce que coûtera la production. Rien n'est fabriqué avant votre accord." />
       <Bulle>
         {manque ? (
           <p>{`Il reste ${manque === 1 ? "un choix" : `${manque} choix`} à faire avant de lancer la production.`}</p>
@@ -621,13 +626,15 @@ function Recap({
         )}
       </Bulle>
       <div className={styles.recap}>
-        {ligne("Forme", "entretien", fiche.forme.forme || null, fiche.forme.forme ? (fiche.formeDecidee ? "Décidée au brief" : "Pressentie au brief") : undefined)}
-        {ligne("Univers", "visuel", nomChoisi("visuel"))}
-        {ligne("Lettres", "typo", nomChoisi("typo"), etat.choix.typo ? POLICES.find((p) => p.id === etat.choix.typo)?.detail : undefined)}
+        {/* Le seul livrable construit ; l'étape 0 le fera choisir. La forme dite au brief reste en détail. */}
+        {ligne("Catégorie", null, "Film en images animées", fiche.forme.forme ? `Au brief : ${fiche.forme.forme}` : undefined)}
+        {ligne("Durée", "storyboard", sb ? `${dureeTotale(sb.scenes)} s` : `≈ ${dureeVisee(fiche.forme.forme)} s`, sb ? undefined : "Visée au brief")}
+        {ligne("Genre", "visuel", nomChoisi("visuel"))}
         {ligne("Couleurs", "couleurs", nomChoisi("couleurs"))}
+        {ligne("Typographie", "typo", nomChoisi("typo"), etat.choix.typo ? POLICES.find((p) => p.id === etat.choix.typo)?.detail : undefined)}
         {ligne("Musique", "musique", nomChoisi("musique"))}
         {ligne("Voix", "voix", nomChoisi("voix"), etat.choix.voix ? `Jeu : ${etat.voix?.jeu ? JEUX_VOIX.find((j) => j.id === etat.voix?.jeu)?.nom : "à préciser"}` : undefined)}
-        {ligne("Storyboard", "storyboard", resumeSb, sb ? `${sb.scenes.length} scènes · ${dureeTotale(sb.scenes)} s` : undefined)}
+        {ligne("Storyboard", "storyboard", resumeSb, sb ? `${sb.scenes.length} scènes` : undefined)}
       </div>
       <div className={styles.couts}>
         <Couts etat={etat} />

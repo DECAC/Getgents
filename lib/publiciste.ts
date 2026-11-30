@@ -28,7 +28,7 @@ export const ETAPES_PUBLICISTE = [
   { id: "musique", nom: "Musique" },
   { id: "voix", nom: "Voix" },
   { id: "storyboard", nom: "Storyboard" },
-  { id: "recap", nom: "Valider" },
+  { id: "recap", nom: "Résumé" },
   // Après validation seulement (30/11, maquette production.html) : suivre et retoucher la fabrication du film.
   { id: "production", nom: "Production" },
 ] as const;
