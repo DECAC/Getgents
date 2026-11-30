@@ -1342,7 +1342,17 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   (rendu homogène) — Veo 3.1 Lite par défaut, Veo 3.1 standard (0,20 $/s
   sans son, NON essayé) pour une scène « soignée », choisie plan par plan
   et suggérée par le Publiciste ; toujours SANS son (voix et musique sont
-  les nôtres). Durées imposées 4/6/8 s. Pas encore codé.
+  les nôtres). Durées imposées 4/6/8 s. Pas encore codé. Maquette de la
+  production en vidéo (30/11) : `mockups/recit/publiciste/production-video.html`,
+  https://claude.ai/artifact/HR1ztd1BARsyCgKafPCytM — À VALIDER. Qualité
+  choisie plan par plan À « VALIDER » (Standard = Lite, Soigné = Veo 3.1 ;
+  le Publiciste suggère les gros plans de mains), durée du plan = 4/6/8 juste
+  au-dessus de la scène, le montage en garde le début ; en Production :
+  images de départ, plans filmés (refaire, passer en soigné, « garder
+  l'image » gratuit), son, montage. Un vrai plan Lite de 6 s sur l'image de
+  la scène 1 (108 s, 0,30 $) : dessin à l'encre INTACT, aucune dérive.
+  L'ÉTAPE 0 (choix du livrable) sortira AVEC ce lot : seuls les livrables
+  construits y figurent (décision du 30/11).
   **LIVRABLE choisi à l'ÉTAPE 0 (30/11, demande de l'éditeur)** : UN
   livrable par projet, choisi en CARTES avant la première question du brief
   (« Je ne sais pas encore » laisse le Publiciste proposer), modifiable :

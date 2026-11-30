@@ -1,0 +1,889 @@
+<title>Production vidéo du Publiciste</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=Montserrat:ital,wght@0,400;0,500;0,700;0,800;1,500&family=Playwrite+FR+Trad:wght@300;400&family=Gochi+Hand&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap">
+<style>
+/* Mise en page : un fil de travail en une colonne (bulle du Publiciste, puis les pistes à choisir), sous une barre d'étapes collante.
+   Jetons de l'interface : ceux de Getgents (styles/tokens.css : crème, corail, Sora). Chaque proposition porte sa propre direction.
+   Univers clair assumé : toutes les couleurs sont posées ici, le fond du corps compris. */
+:root {
+  --ink: #2a1f19; --ink-2: #4d4139; --muted: #73665f; --faint: #a2958f;
+  --bg: #fbf3ed; --bg-2: #f6ebe3; --card: #fffdf9; --line: #eadbd3; --line-soft: #f3e9e3;
+  --corail: #e65d76; --corail-700: #c73758; --corail-tint: #ffdee2;
+  --succes: #57a45b; --succes-tint: #d4f1d4;
+  --scene: #fdfbf7; --nuit: #0f0c0a;
+  --r: 18px; --r-s: 12px;
+  --ombre: 0 1px 2px rgba(42,31,25,.05), 0 8px 24px -12px rgba(42,31,25,.14);
+  --f-ui: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --largeur: 1180px;
+  /* charte relevée sur le site de la marque, 27/11 */
+  --marque-bleu: #29377d; --marque-bleu-nuit: #192563; --marque-rouge: #c54538; --marque-gris: #f6f6f6;
+  color-scheme: light;
+}
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--corail); outline-offset: 2px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--card); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.note { font-size: 12.5px; color: var(--muted); }
+.lab { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); display: block; }
+
+/* ── Barre d'étapes ── */
+.barre { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--card) 94%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.barre-in { max-width: var(--largeur); margin: 0 auto; padding-block: 12px 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.ident { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--ink); color: var(--card); font-weight: 700; font-size: 15px; letter-spacing: -.02em; box-shadow: inset 0 -3px 0 var(--corail); }
+.ident b { display: block; font-size: 15px; line-height: 1.2; letter-spacing: -.01em; }
+.ident small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.ident > span:nth-child(2) { min-width: 0; }
+@media (max-width: 520px) { .ident small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+.ident .cout { margin-left: auto; flex: none; display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ident .cout b { display: inline; font-family: var(--f-mono); font-size: 12px; color: var(--ink); font-weight: 500; }
+@media (max-width: 520px) { .cout-l { display: none; } }
+.etapes { display: flex; gap: 2px; overflow-x: auto; padding-block: 10px 0; scrollbar-width: none; margin-inline: -6px; }
+.etapes::-webkit-scrollbar { display: none; }
+.etape-b { flex: none; position: relative; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; border-radius: 10px 10px 0 0;
+  padding: 8px 12px 12px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+.etape-b::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
+.etape-b:hover { color: var(--ink); }
+.etape-b .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--line-soft); color: var(--muted); font-variant-numeric: tabular-nums; }
+.etape-b[aria-current="step"] { color: var(--ink); font-weight: 600; }
+.etape-b[aria-current="step"]::after { background: var(--corail); }
+.etape-b[aria-current="step"] .n { background: var(--ink); color: var(--card); }
+.etape-b.fait .n { background: var(--succes-tint); color: #2f6e33; }
+
+/* ── Fil de l'étape ── */
+main { max-width: var(--largeur); margin: 0 auto; padding-block: 36px 132px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.vue { display: grid; gap: 28px; }
+.intro { display: grid; gap: 6px; max-width: 760px; }
+.intro .mono { letter-spacing: .04em; }
+h2.titre { margin: 0; font-size: clamp(26px, 5.4vw, 38px); line-height: 1.08; letter-spacing: -.03em; font-weight: 700; text-wrap: balance; }
+.sous { margin: 0; color: var(--muted); font-size: 16px; max-width: 62ch; }
+.bulle { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; align-items: start; max-width: 780px; }
+.bulle .txt { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 4px var(--r) var(--r) var(--r); padding: 16px 18px; box-shadow: var(--ombre); }
+.bulle .txt p { margin: 0; }
+.bulle .txt p + p { margin-top: 10px; }
+.bulle .txt strong { font-weight: 600; }
+.section-t { margin: 0; font-size: 17px; letter-spacing: -.01em; }
+
+/* ── Cartes de choix ── */
+.choix { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .choix.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.carte { position: relative; display: grid; gap: 12px; align-content: start; text-align: left; min-width: 0;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; box-shadow: var(--ombre); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.carte:hover { border-color: #d9c4b9; transform: translateY(-1px); }
+.carte.choisie { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(42,31,25,.08), var(--ombre); }
+.carte .badge-reco { position: absolute; top: 20px; left: 20px; z-index: 1; background: var(--corail); color: #fff; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.carte .badge-choisi { position: absolute; top: 20px; right: 20px; z-index: 1; background: var(--ink); color: var(--card); font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; display: none; }
+.carte.choisie .badge-choisi { display: block; }
+.carte img.planche { width: 100%; max-width: 100%; aspect-ratio: 928 / 1152; object-fit: cover; border-radius: 10px; display: block; background: var(--line-soft); }
+.carte h3 { margin: 2px 6px 0; font-size: 18px; letter-spacing: -.015em; }
+.carte .desc { margin: 0 6px; color: var(--ink-2); font-size: 14px; }
+.pour-contre { margin: 0 6px 2px; display: grid; gap: 6px; font-size: 13px; color: var(--muted); padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.pour-contre span { display: grid; grid-template-columns: 14px 1fr; gap: 4px; }
+.pour-contre span::before { font-family: var(--f-mono); font-weight: 500; }
+.pour-contre .p::before { content: "+"; color: var(--succes); }
+.pour-contre .c::before { content: "−"; color: var(--corail-700); }
+.carte .action { margin: 0 6px 6px; justify-self: start; border: 1px solid var(--ink); background: transparent; border-radius: 999px; padding: 8px 16px; font-size: 13.5px; font-weight: 600; }
+.carte.choisie .action { background: var(--ink); color: var(--card); }
+
+.autre { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px dashed #d9c4b9; border-radius: var(--r); padding: 14px 16px; color: var(--muted); font-size: 14px; }
+.autre textarea { flex: 1 1 260px; min-width: 0; min-height: 44px; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-s); padding: 10px 12px; resize: vertical; font-size: 15px; }
+.bouton { border: 0; border-radius: 999px; background: var(--ink); color: var(--card); padding: 11px 20px; font-weight: 600; font-size: 14.5px; }
+.bouton.corail { background: var(--corail); }
+.bouton.corail:hover { background: var(--corail-700); }
+.bouton.leger { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+
+/* Typographie : spécimens */
+.specimen { border-radius: 10px; padding: 20px 18px; display: grid; gap: 12px; min-height: 270px; align-content: start; }
+.specimen .etq { justify-self: start; padding: 6px 12px; border-radius: 3px; transform: rotate(-2deg); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.specimen .h { margin: 0; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; }
+.specimen .b { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.specimen .dev { margin: 0; }
+.specimen .btn { justify-self: start; padding: 9px 16px; border-radius: 999px; font-size: 13px; }
+.spec-marque { background: var(--marque-gris); color: var(--marque-bleu); font-family: "Montserrat", sans-serif; }
+.spec-marque .etq { background: #fff; font-family: "Gochi Hand", "Segoe Print", cursive; font-size: 21px; color: var(--marque-bleu); }
+.spec-marque .h { font-weight: 800; font-size: 25px; color: #000; }
+.spec-marque .dev { font-family: "Gochi Hand", cursive; font-size: 22px; color: var(--marque-rouge); }
+.spec-marque .btn { background: var(--marque-bleu); color: #fff; font-weight: 700; }
+.spec-cahier { color: var(--marque-bleu); font-family: "Montserrat", sans-serif; background-color: #fbfaf5;
+  background-image: linear-gradient(90deg, transparent 0 30px, rgba(197,69,56,.55) 30px 31px, transparent 31px),
+    linear-gradient(rgba(41,55,125,.32) 1px, transparent 1px), linear-gradient(rgba(120,150,210,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(120,150,210,.22) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 32px, 100% 8px, 32px 100%; padding-left: 44px; }
+.spec-cahier .etq { background: #fff; font-family: "Playwrite FR Trad", "Segoe Script", cursive; font-size: 15px; line-height: 1.9; color: var(--marque-bleu); }
+.spec-cahier .h { font-weight: 800; font-size: 24px; color: var(--marque-bleu-nuit); }
+.spec-cahier .dev { font-family: "Playwrite FR Trad", cursive; font-size: 16px; line-height: 2; color: var(--marque-bleu); }
+.spec-cahier .dev u { text-decoration-color: var(--marque-rouge); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.spec-cahier .btn { background: var(--marque-bleu); color: #fff; font-weight: 700; }
+.spec-affiche { background: #efe6d6; color: #24201a; font-family: "Montserrat", sans-serif; }
+.spec-affiche .etq { background: #24201a; color: #efe6d6; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; border-radius: 2px; }
+.spec-affiche .h { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 29px; letter-spacing: -.03em; }
+.spec-affiche .dev { font-family: "Bricolage Grotesque", sans-serif; font-weight: 500; font-size: 18px; color: var(--marque-rouge); }
+.spec-affiche .btn { background: #24201a; color: #efe6d6; font-weight: 700; }
+
+/* Couleurs */
+.nuancier { display: grid; grid-template-columns: repeat(5, 1fr); border-radius: 10px; overflow: hidden; height: 64px; }
+.nuancier span { display: block; }
+.teintes { display: grid; gap: 4px; margin: 0 6px; }
+.teintes div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.teintes code { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+.mini { border-radius: 10px; padding: 18px; display: grid; gap: 10px; justify-items: start; }
+.mini .couv { width: 100%; height: 92px; border-radius: 6px; position: relative; overflow: hidden; }
+.mini .couv i { position: absolute; left: 14px; top: 22px; padding: 6px 10px; font-style: normal; font-size: 13px; transform: rotate(-2deg); border-radius: 2px; }
+.mini .filet { width: 100%; height: 4px; border-radius: 2px; }
+
+/* Lecteur audio */
+.lecteur { display: flex; align-items: center; gap: 12px; margin: 0 6px; min-width: 0; }
+.play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--ink); color: var(--card); display: grid; place-items: center; flex: none; }
+.play:hover { background: var(--corail-700); }
+.play svg { width: 17px; height: 17px; }
+.piste { flex: 1; min-width: 40px; height: 4px; background: var(--line-soft); border-radius: 2px; overflow: hidden; }
+.piste i { display: block; height: 100%; width: 0; background: var(--corail); }
+.duree { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+.musique .ressenti, .ressenti { margin: 0 6px; font-size: 14px; color: var(--ink-2); }
+.demande { margin: 0 6px 2px; padding: 9px 11px; background: var(--line-soft); border-radius: 10px; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+
+/* Voix : un tableau */
+.tableau-voix { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--ombre); overflow: hidden; }
+.tableau-voix table { width: 100%; border-collapse: collapse; }
+.tableau-voix th { text-align: left; font-family: var(--f-mono); font-weight: 500; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 12px 14px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
+.tableau-voix td { padding: 12px 14px; border-top: 1px solid var(--line-soft); vertical-align: middle; }
+.tableau-voix tbody tr:first-child td { border-top: 0; }
+.tableau-voix tr.groupe-voix th { color: var(--ink-2); background: var(--line-soft); border-top: 1px solid var(--line); border-bottom: 0; padding: 8px 14px; }
+.tableau-voix tbody tr.groupe-voix:first-child th { border-top: 0; }
+.tableau-voix tr.choisie td { background: #fff6f3; }
+.tableau-voix tr.choisie td:first-child { box-shadow: inset 3px 0 0 var(--corail); }
+.tableau-voix tr.ecartee td { color: var(--faint); }
+.tableau-voix tr.ecartee .lecteur, .tableau-voix tr.ecartee .v-nom b { opacity: .5; }
+.v-nom b { display: block; font-size: 15.5px; letter-spacing: -.01em; }
+.v-nom span { font-size: 12.5px; color: var(--muted); }
+.v-genre { display: inline-block; font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--line-soft); color: var(--ink-2); }
+.v-timbre { font-size: 13.5px; color: var(--ink-2); }
+.tableau-voix .lecteur { margin: 0; }
+.tableau-voix .play { width: 36px; height: 36px; }
+.tableau-voix .play svg { width: 14px; height: 14px; }
+.v-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.mini-b { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; white-space: nowrap; }
+.mini-b:hover { border-color: #d9c4b9; }
+.mini-b[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.mini-b.non[aria-pressed="true"] { background: var(--corail-tint); color: var(--corail-700); border-color: var(--corail-tint); }
+@media (max-width: 760px) {
+  .tableau-voix thead { display: none; }
+  .tableau-voix tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 14px; border-top: 1px solid var(--line-soft); }
+  .tableau-voix tbody tr:first-child { border-top: 0; }
+  .tableau-voix tr.groupe-voix { display: block; padding: 0; }
+  .tableau-voix tr.groupe-voix th { display: block; }
+  .tableau-voix td { padding: 0; border: 0; min-width: 0; }
+  .tableau-voix td.c-timbre, .tableau-voix td.c-extrait, .tableau-voix td.c-actions { grid-column: 1 / -1; }
+  .tableau-voix tr.choisie { background: #fff6f3; box-shadow: inset 3px 0 0 var(--corail); }
+  .tableau-voix tr.choisie td, .tableau-voix tr.choisie td:first-child { background: none; box-shadow: none; }
+  .v-actions { justify-content: flex-start; }
+}
+.jeux { display: flex; gap: 8px; flex-wrap: wrap; }
+.jeux .mini-b { padding: 8px 14px; font-size: 13.5px; }
+
+/* Ma voix */
+.ma-voix { display: grid; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--ombre); padding: 20px; }
+.ma-voix.choisie { border-color: var(--corail); box-shadow: 0 0 0 3px rgba(230,93,118,.12), var(--ombre); }
+.mv-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.mv-tete h3 { margin: 4px 0 0; font-size: 22px; letter-spacing: -.02em; }
+.mv-statut { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--line-soft); color: var(--muted); white-space: nowrap; }
+.mv-statut.ok { background: var(--succes-tint); color: #2f6e33; }
+.mv-intro { margin: 0; max-width: 64ch; color: var(--ink-2); }
+.mv-rappel { margin: 0; padding: 10px 12px; border-radius: var(--r-s); background: var(--bg); font-size: 13.5px; color: var(--ink-2); max-width: 72ch; }
+.mv-etapes { margin: 0; padding-left: 22px; display: grid; gap: 18px; }
+.mv-etapes li { display: grid; gap: 8px; padding-left: 4px; }
+.mv-etapes li::marker { font-weight: 700; color: var(--corail-700); }
+.mv-texte { margin: 0; padding: 14px 16px; border-left: 3px solid var(--corail); background: var(--bg); border-radius: 0 var(--r-s) var(--r-s) 0; font-size: 16px; line-height: 1.6; max-width: 70ch; }
+.mv-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mv-actions label.bouton { cursor: pointer; display: inline-flex; align-items: center; }
+.mv-ech { display: grid; gap: 4px; max-width: 420px; }
+.mv-ech:empty { display: none; }
+.mv-ech audio { width: 100%; }
+.mv-nom { font-size: 12.5px; color: var(--muted); }
+.mv-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; max-width: 64ch; cursor: pointer; }
+.mv-consent input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--corail-700); flex: none; }
+.mv-resultat { display: grid; gap: 8px; padding: 12px 14px; background: var(--succes-tint); border-radius: var(--r-s); max-width: 70ch; }
+
+/* Storyboard : une scène par carte, le croquis en grand */
+.sb-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--ombre); }
+.sb-tete .note { max-width: 56ch; }
+.sequences { display: grid; gap: 20px; }
+.seq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: calc(var(--r) + 4px); box-shadow: var(--ombre); overflow: hidden; }
+@media (min-width: 820px) { .seq { grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); } }
+.seq.modifiee { border-color: #e9b9a9; }
+.seq-image { position: relative; display: grid; place-items: center; padding: 18px; background: var(--scene); border-bottom: 1px solid var(--line-soft); }
+@media (min-width: 820px) { .seq-image { border-bottom: 0; border-right: 1px solid var(--line-soft); padding: 22px; } }
+.seq-image button { display: block; border: 0; padding: 0; background: none; cursor: zoom-in; width: 100%; max-width: 360px; border-radius: 10px; }
+.seq-image img { width: 100%; max-width: 100%; aspect-ratio: 9 / 16; object-fit: cover; display: block; border-radius: 10px; background: #fff; box-shadow: 0 1px 2px rgba(42,31,25,.08), 0 12px 30px -16px rgba(42,31,25,.35); }
+.seq-image .agrandir { position: absolute; right: 30px; bottom: 30px; padding: 5px 10px; border-radius: 999px; background: rgba(42,31,25,.72); color: #fff; font-size: 11.5px; pointer-events: none; }
+.seq-corps { display: grid; gap: 18px; align-content: start; padding: 22px 22px 20px; min-width: 0; }
+.seq-titre { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.seq-titre .num { font-size: 40px; line-height: .9; font-weight: 700; letter-spacing: -.04em; color: var(--corail); font-variant-numeric: tabular-nums; }
+.seq-titre h3 { margin: 0; font-size: 21px; letter-spacing: -.02em; }
+.seq-titre .temps { margin-left: auto; font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); padding: 4px 10px; border-radius: 999px; background: var(--line-soft); white-space: nowrap; }
+.champ { display: grid; gap: 4px; }
+.seq textarea, .global textarea { display: block; width: calc(100% + 16px); margin: 0 -8px; border: 1px solid transparent; border-radius: 9px; background: transparent; padding: 6px 8px;
+  font-size: 15px; line-height: 1.5; resize: none; overflow: hidden; transition: border-color .15s, background .15s; }
+.seq textarea:hover { border-color: var(--line); background: #fff; }
+.seq textarea:focus { border-color: var(--ink); background: #fff; outline: none; }
+.champ-vo { padding: 14px 16px; border-radius: var(--r-s); background: var(--bg); border-left: 3px solid var(--corail); }
+.champ-vo textarea.vo { font-size: 18px; font-style: italic; line-height: 1.45; color: var(--ink); }
+.seq-2col { display: grid; gap: 14px 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) { .seq-2col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.seq textarea.court { font-size: 14px; color: var(--ink-2); }
+.seq-etat { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--corail-700); font-weight: 600; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.seq-etat button { border: 0; background: none; padding: 0; color: var(--muted); font-size: 12.5px; text-decoration: underline; text-underline-offset: 2px; }
+.global { display: grid; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; box-shadow: var(--ombre); }
+.global h3 { margin: 0; font-size: 18px; letter-spacing: -.015em; }
+.global textarea { margin: 0; width: 100%; min-height: 104px; border-color: var(--line); background: #fff; resize: vertical; overflow: auto; }
+.global textarea:focus { border-color: var(--ink); outline: none; }
+.puces { display: flex; gap: 6px; flex-wrap: wrap; }
+.global .reponse { background: var(--line-soft); border-radius: var(--r-s); padding: 12px 14px; font-size: 14px; }
+
+/* Visionneuse d'un croquis */
+#visionneuse { position: fixed; inset: 0; z-index: 40; background: rgba(15,12,10,.92); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); color: #f3ece6; }
+#visionneuse .v-haut, #visionneuse .v-bas { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#visionneuse img { justify-self: center; align-self: center; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; background: #fff; }
+#visionneuse button { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(255,255,255,.14); color: #fff; font-size: 13px; }
+#visionneuse .v-legende { font-size: 14px; text-align: center; flex: 1; min-width: 0; }
+
+/* Animatique */
+#animatique { position: fixed; inset: 0; z-index: 30; background: var(--nuit); display: grid; place-items: center; }
+#animatique canvas { width: 100%; height: 100%; display: block; }
+.an-haut { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #f3ece6; font-size: 12.5px; }
+.an-haut .mono { color: #cfc4bc; }
+.an-haut button { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(255,255,255,.14); color: #fff; font-size: 13px; }
+.an-st { position: absolute; left: 0; right: 0; bottom: calc(50px + env(safe-area-inset-bottom, 0px)); text-align: center; padding-inline: 24px; color: #fff; font-size: clamp(16px, 4.4vw, 20px); text-shadow: 0 1px 3px #000, 0 0 14px rgba(0,0,0,.7); text-wrap: balance; min-height: 1.4em; }
+.an-fil { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.12); }
+.an-fil i { display: block; height: 100%; width: 0; background: var(--corail); }
+
+/* Récapitulatif */
+.recap { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; max-width: 780px; box-shadow: var(--ombre); }
+.recap .l { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line-soft); }
+.recap .l:first-child { border-top: 0; }
+.recap .l .k { font-size: 12.5px; color: var(--muted); }
+.recap .l .v { font-weight: 600; min-width: 0; }
+.recap .l .v small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.recap .l .v.vide { color: var(--corail-700); font-weight: 500; }
+.recap .l button { border: 0; background: none; color: var(--corail-700); font-size: 13px; font-weight: 600; padding: 4px; }
+.couts { display: grid; gap: 7px; max-width: 780px; background: var(--bg-2); border-radius: var(--r); padding: 16px 18px; font-size: 14px; }
+.couts div { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.couts div span:last-child { white-space: nowrap; }
+.couts div span:first-child { min-width: 0; }
+.couts .tot { border-top: 1px solid var(--line); padding-top: 7px; font-weight: 600; }
+.valide { max-width: 780px; background: var(--succes-tint); border-radius: var(--r); padding: 14px 16px; font-size: 14.5px; }
+
+/* Entretien */
+.entretien { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 980px) { .entretien { grid-template-columns: minmax(0, 1fr) 360px; } }
+.fil-e { display: grid; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: calc(var(--r) + 4px); box-shadow: var(--ombre); padding: 20px; min-width: 0; }
+.fil-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); }
+.fil-tete .note { margin: 0; }
+.msg { display: grid; gap: 4px; max-width: 86%; min-width: 0; }
+.msg .qui { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+.msg .corps-m { padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: var(--bg); font-size: 15px; }
+.msg.a { justify-self: end; }
+.msg.a .qui { text-align: right; }
+.msg.a .corps-m { background: var(--ink); color: var(--card); border-radius: 16px 4px 16px 16px; }
+.msg.p .corps-m { display: grid; gap: 8px; }
+.ecouter { justify-self: start; display: inline-flex; align-items: center; gap: 8px; border: 0; background: var(--card); border-radius: 999px; padding: 5px 12px 5px 6px; font-size: 12.5px; color: var(--ink-2); box-shadow: 0 0 0 1px var(--line) inset; }
+.ecouter i { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--card); display: grid; place-items: center; font-style: normal; }
+.ecouter i svg { width: 10px; height: 10px; }
+.ecouter[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--corail) inset; color: var(--corail-700); }
+.ecouter[aria-pressed="true"] i { background: var(--corail); }
+.composer { display: flex; gap: 8px; align-items: flex-end; padding-top: 14px; border-top: 1px solid var(--line-soft); flex-wrap: wrap; }
+.composer textarea { flex: 1 1 220px; min-width: 0; min-height: 46px; border: 1px solid var(--line); border-radius: var(--r-s); padding: 11px 12px; resize: none; font-size: 15px; background: #fff; }
+.composer textarea:focus { border-color: var(--ink); outline: none; }
+.parler { display: inline-flex; align-items: center; gap: 8px; }
+.parler svg { width: 16px; height: 16px; }
+.fiche { display: grid; gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--ombre); overflow: hidden; }
+@media (min-width: 980px) { .fiche { position: sticky; top: 132px; } }
+.fiche h3 { margin: 0; padding: 14px 16px 10px; font-size: 16px; letter-spacing: -.01em; }
+.fiche .sec { display: grid; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--line-soft); }
+.fiche .sec-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fiche dl { margin: 0; display: grid; gap: 10px; }
+.fiche dl div { display: grid; gap: 1px; }
+.fiche dt { font-size: 12px; color: var(--muted); }
+.fiche dd { margin: 0; font-size: 14px; }
+.certitude { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #fdf1d6; color: #7a5300; white-space: nowrap; }
+.certitude.ok { background: var(--succes-tint); color: #2f6e33; }
+.fiche .pied-f { padding: 12px 16px; background: var(--bg-2); font-size: 12.5px; color: var(--muted); }
+
+/* Mode voix */
+#vocal { position: fixed; inset: 0; z-index: 40; background: #1b1411; color: #f6ede6; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 16px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+#vocal .v-haut, #vocal .v-bas { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+#vocal button { border: 0; border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,.12); color: #fff; font-size: 13.5px; }
+#vocal .centre { display: grid; place-items: center; align-content: center; gap: 28px; text-align: center; min-height: 0; }
+.orbe { width: 168px; height: 168px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #ff9aab, var(--corail) 46%, #8f2440 100%); box-shadow: 0 0 0 0 rgba(230,93,118,.35); transition: transform .12s; }
+.orbe.ecoute { background: radial-gradient(circle at 38% 34%, #fff, #e9dfd8 50%, #a99a90 100%); }
+@media (prefers-reduced-motion: no-preference) { .orbe.parle { animation: souffle 1.6s ease-in-out infinite; } .orbe.ecoute { animation: souffle 2.6s ease-in-out infinite; } }
+@keyframes souffle { 0%, 100% { box-shadow: 0 0 0 0 rgba(230,93,118,.30); } 50% { box-shadow: 0 0 0 26px rgba(230,93,118,0); } }
+#vocal .etat-v { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #cbbcb2; }
+#vocal .phrase { max-width: 34ch; font-size: clamp(19px, 4.6vw, 26px); line-height: 1.35; letter-spacing: -.01em; text-wrap: balance; min-height: 3em; }
+#vocal .phrase.alfred { color: #e8dcd3; font-style: italic; }
+#vocal .note-v { font-size: 12.5px; color: #b5a69c; max-width: 52ch; }
+
+/* Brief */
+.brief { max-width: 780px; display: grid; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: var(--ombre); }
+.brief div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; padding: 13px 16px; border-top: 1px solid var(--line-soft); font-size: 14.5px; }
+.brief div:first-child { border-top: 0; }
+.brief dt { color: var(--muted); font-size: 12.5px; padding-top: 2px; }
+.brief blockquote { margin: 0; font-style: italic; }
+
+.pied { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+.pied-in { max-width: var(--largeur); margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.pied .etat { font-size: 13px; color: var(--muted); min-width: 0; }
+@media (max-width: 460px) { .brief div, .recap .l { grid-template-columns: minmax(0, 1fr); gap: 2px; } .recap .l button { justify-self: start; padding-left: 0; } main { padding-top: 24px; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } .carte:hover { transform: none; } }
+/* ── Production (maquette du 30/11) : après « Valider », une neuvième étape. Quatre chantiers dans l'ordre où ils se font :
+   images finales, son, montage, film. Mêmes jetons que les étapes. */
+.demo { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 10px 14px; border: 1px dashed var(--line); border-radius: var(--r-s); background: var(--bg-2); font-size: 13px; }
+.demo b { font-weight: 600; margin-right: 4px; }
+.demo button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; }
+.demo button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.bloc { display: grid; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--ombre); padding: 20px; min-width: 0; }
+.bloc-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
+.bloc-tete h3 { margin: 0; font-size: 19px; letter-spacing: -.015em; display: flex; align-items: baseline; gap: 10px; }
+.bloc-tete h3 .num { font-family: var(--f-mono); font-size: 12px; color: var(--faint); font-weight: 500; }
+.puce-etat { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--line-soft); color: var(--muted); white-space: nowrap; }
+.puce-etat.ok { background: var(--succes-tint); color: #2f6e33; }
+.puce-etat.cours { background: var(--attente-tint, #fdf1d6); color: #7a5300; }
+.devis { display: grid; gap: 7px; font-size: 14px; max-width: 640px; }
+.devis div { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.devis div span:first-child { min-width: 0; }
+.devis div span:last-child { white-space: nowrap; }
+.devis .tot { border-top: 1px solid var(--line); padding-top: 7px; font-weight: 600; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.avance { height: 6px; border-radius: 3px; background: var(--line-soft); overflow: hidden; }
+.avance i { display: block; height: 100%; background: var(--corail); transition: width .4s; }
+.images { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.img-scene { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.img-scene .cadre { position: relative; aspect-ratio: 9 / 16; max-width: 100%; border-radius: 10px; overflow: hidden; background: var(--line-soft); border: 1px solid var(--line); }
+.img-scene .cadre img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.img-scene .cadre img.croquis { opacity: .35; filter: grayscale(1); }
+.img-scene .cadre .etat { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 4px 8px; border-radius: 999px; background: rgba(42,31,25,.78); color: #fff; font-size: 11.5px; text-align: center; }
+.img-scene .cadre button.voir { position: absolute; inset: 0; border: 0; background: none; cursor: zoom-in; }
+.img-scene .t { display: flex; gap: 6px; align-items: baseline; font-size: 13px; min-width: 0; }
+.img-scene .t b { font-family: var(--f-mono); font-size: 11px; color: var(--faint); font-weight: 500; }
+.img-scene .t span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.img-scene .refaire { justify-self: start; border: 0; background: none; padding: 0; color: var(--corail-700); font-size: 12.5px; font-weight: 600; }
+.refaire-zone { display: grid; gap: 6px; }
+.refaire-zone textarea { width: 100%; min-height: 64px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; font: inherit; font-size: 13px; resize: vertical; background: #fff; }
+.son { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .son { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.son .piste-son { display: grid; gap: 8px; padding: 14px; border-radius: var(--r-s); background: var(--bg); min-width: 0; }
+.son .piste-son h4 { margin: 0; font-size: 15px; }
+.montage { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 860px) { .montage { grid-template-columns: 300px minmax(0, 1fr); } }
+.ecran { position: relative; aspect-ratio: 9 / 16; width: 100%; max-width: 300px; border-radius: 14px; overflow: hidden; background: #0f0c0a; }
+.ecran canvas { width: 100%; height: 100%; display: block; }
+.ecran .st { position: absolute; left: 10px; right: 10px; bottom: 26px; margin: 0; text-align: center; color: #fff; font-size: 13.5px; text-shadow: 0 1px 3px #000, 0 0 12px rgba(0,0,0,.7); text-wrap: balance; min-height: 1.3em; }
+.ecran .fil { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.12); }
+.ecran .fil i { display: block; height: 100%; width: 0; background: var(--corail); }
+.ecran .jouer { position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(255,253,249,.92); color: var(--ink); display: grid; place-items: center; }
+.ecran .jouer svg { width: 22px; height: 22px; margin-left: 3px; }
+.fiche-film { display: grid; gap: 12px; min-width: 0; }
+.fiche-film dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; font-size: 14px; }
+.fiche-film dt { color: var(--muted); }
+.fiche-film dd { margin: 0; font-variant-numeric: tabular-nums; }
+.pret { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--r-s); background: var(--succes-tint); font-size: 14.5px; }
+.verrou { opacity: .5; pointer-events: none; }
+#visionneuse-p { position: fixed; inset: 0; z-index: 40; background: rgba(15,12,10,.92); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); color: #f3ece6; }
+#visionneuse-p .h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#visionneuse-p .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 0; }
+#visionneuse-p figure { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; min-height: 0; }
+#visionneuse-p figcaption { font-size: 12.5px; color: #cfc4bc; text-align: center; }
+#visionneuse-p img { justify-self: center; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; background: #fff; min-height: 0; }
+#visionneuse-p button { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(255,255,255,.14); color: #fff; font-size: 13px; }
+</style>
+<style>
+/* ── Production en VIDÉO (maquette du 30/11) : chaque scène devient un plan filmé par Veo, à partir de son image finale.
+   Ajouts à la maquette de production : le tableau des plans (qualité choisie plan par plan, suggérée par le Publiciste)
+   et le bloc « Plans filmés ». Mêmes jetons. */
+.plans { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--ombre); overflow: hidden; max-width: 880px; }
+.plans-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; padding: 16px 18px 12px; }
+.plans-tete h3 { margin: 0; font-size: 18px; letter-spacing: -.015em; }
+.plans table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.plans th { text-align: left; font-family: var(--f-mono); font-weight: 500; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 10px 14px; background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.plans td { padding: 11px 14px; border-top: 1px solid var(--line-soft); vertical-align: middle; }
+.plans tbody tr:first-child td { border-top: 0; }
+.plans .n { font-family: var(--f-mono); font-size: 11.5px; color: var(--faint); width: 28px; }
+.plans .tt b { display: block; font-weight: 600; }
+.plans .tt small { display: block; color: var(--muted); font-size: 12.5px; }
+.plans .sugg { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); max-width: 46ch; }
+.plans .sugg b { display: inline; font-size: 12px; color: var(--corail-700); font-weight: 600; }
+.plans .dur { font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.plans .prix { font-family: var(--f-mono); font-size: 12.5px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.plans tr.soigne td { background: #fff6f3; }
+.plans tr.soigne td:first-child { box-shadow: inset 3px 0 0 var(--corail); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--bg); }
+.seg button { border: 0; background: none; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.seg button.s[aria-pressed="true"] { background: var(--corail-700); }
+@media (max-width: 700px) {
+  .plans thead { display: none; }
+  .plans tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px 10px; padding: 12px 14px; border-top: 1px solid var(--line-soft); }
+  .plans tbody tr:first-child { border-top: 0; }
+  .plans td { padding: 0; border: 0; min-width: 0; }
+  .plans td.c-dur { grid-column: 2; }
+  .plans td.c-q { grid-column: 2 / -1; }
+  .plans tr.soigne { background: #fff6f3; box-shadow: inset 3px 0 0 var(--corail); }
+  .plans tr.soigne td, .plans tr.soigne td:first-child { background: none; box-shadow: none; }
+}
+.plans-pied { padding: 12px 18px; background: var(--bg-2); font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); }
+.qualites { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); max-width: 880px; }
+@media (min-width: 760px) { .qualites { grid-template-columns: 1fr 1fr; } }
+.qualite { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--r-s); background: var(--card); border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); }
+.qualite b { font-size: 15px; color: var(--ink); }
+.qualite.s { border-color: #efc2c9; }
+.qualite .mono { font-size: 11px; }
+/* Plans filmés : une carte par scène */
+.plan-scene { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.plan-scene .cadre { position: relative; aspect-ratio: 9 / 16; max-width: 100%; border-radius: 10px; overflow: hidden; background: #0f0c0a; border: 1px solid var(--line); }
+.plan-scene .cadre img, .plan-scene .cadre video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.plan-scene .cadre img.attente { opacity: .35; filter: grayscale(1); }
+.plan-scene .cadre .etat { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 4px 8px; border-radius: 999px; background: rgba(42,31,25,.78); color: #fff; font-size: 11.5px; text-align: center; }
+.plan-scene .cadre .q { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(255,253,249,.92); color: var(--ink); }
+.plan-scene .cadre .q.s { background: var(--corail-700); color: #fff; }
+.plan-scene .cadre .lire { position: absolute; inset: 0; margin: auto; width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(255,253,249,.9); color: var(--ink); display: grid; place-items: center; }
+.plan-scene .cadre .lire svg { width: 16px; height: 16px; margin-left: 2px; }
+.plan-scene .cadre .filme { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.18); }
+.plan-scene .cadre .filme i { display: block; height: 100%; background: var(--corail); }
+.plan-scene .t { display: flex; gap: 6px; align-items: baseline; font-size: 13px; min-width: 0; }
+.plan-scene .t b { font-family: var(--f-mono); font-size: 11px; color: var(--faint); font-weight: 500; }
+.plan-scene .t span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-scene .garde { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.plan-scene .liens { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.plan-scene .liens button { border: 0; background: none; padding: 0; color: var(--corail-700); font-size: 12.5px; font-weight: 600; text-align: left; }
+.plan-scene .liens button.disc { color: var(--muted); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+</style>
+<header class="barre">
+  <div class="barre-in">
+    <div class="ident">
+      <span class="avatar" aria-hidden="true">P</span>
+      <span><b>Le Publiciste</b><small>Projet « Le premier couteau » · Le Cadeau Français</small></span>
+      <span class="cout" title="Ce qu'a coûté le projet, direction artistique et production, hors voix"><span class="cout-l">Projet</span><b id="cout-haut">0,92 $</b><span>+ voix</span></span>
+    </div>
+    <nav class="etapes" aria-label="Étapes">
+      <button class="etape-b fait" type="button"><span class="n">✓</span>Le brief</button>
+      <button class="etape-b fait" type="button"><span class="n">✓</span>Direction visuelle</button>
+      <button class="etape-b fait" type="button"><span class="n">✓</span>Typographie</button>
+      <button class="etape-b fait" type="button"><span class="n">✓</span>Couleurs</button>
+      <button class="etape-b fait" type="button"><span class="n">✓</span>Musique</button>
+      <button class="etape-b fait" type="button"><span class="n">✓</span>Voix</button>
+      <button class="etape-b fait" type="button"><span class="n">✓</span>Storyboard</button>
+      <button class="etape-b" type="button" id="nav-valider"><span class="n">7</span>Valider</button>
+      <button class="etape-b" type="button" id="nav-prod"><span class="n">8</span>Production</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="vue" aria-live="polite">
+    <div class="demo" role="group" aria-label="État montré par la maquette"><b>Maquette, état :</b>
+      <button type="button" data-etat="valider" aria-pressed="true">Valider</button>
+      <button type="button" data-etat="cours" aria-pressed="false">Production en cours</button>
+      <button type="button" data-etat="pret" aria-pressed="false">Film prêt</button>
+    </div>
+
+    <div id="vue-valider" class="vue">
+    <div class="intro">
+      <span class="mono">Étape 7 sur 8</span>
+      <h2 class="titre">Valider la direction</h2>
+      <p class="sous">Vérifiez vos choix, la qualité de chaque plan et ce que coûtera la production. Rien n'est filmé avant votre accord.</p>
+    </div>
+    <div class="bulle"><span class="avatar" aria-hidden="true">P</span><div class="txt">
+      <p>Vous avez choisi un <strong>film vidéo</strong> : chaque scène devient un vrai plan filmé, qui part de son image finale. Je peins d'abord les 11 images, puis je les fais bouger, puis je monte le film avec la voix de Charon et la musique.</p>
+      <p>Je vous propose de soigner <strong>deux plans</strong> : la main qui reçoit le couteau, et le geste de l'artisan. Ce sont des gros plans de mains, là où la qualité standard se trompe le plus. Pour le reste, la qualité standard suffit. Changez-le plan par plan si vous voulez.</p>
+    </div></div>
+    <div class="recap">
+      <div class="l"><span class="k">Livrable</span><span class="v">Film vidéo<small>Plans filmés à partir des images finales</small></span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Forme</span><span class="v">Film d'une minute<small>Pressentie au brief</small></span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Univers</span><span class="v">Cahier d'écolier, encre bleue</span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Lettres</span><span class="v">Montserrat et écriture d'écolier<small>Montserrat · Playwrite FR Trad</small></span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Couleurs</span><span class="v">Encre bleue et kraft</span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Musique</span><span class="v">Le souvenir qui serre le cœur</span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Voix</span><span class="v">Charon<small>Jeu : Confiée à l'oreille</small></span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Storyboard</span><span class="v">Accepté tel quel<small>11 scènes · 72 s</small></span><button type="button">Modifier</button></div>
+    </div>
+
+    <div class="qualites">
+      <div class="qualite"><b>Standard</b><span>Vrai mouvement, rapide. Peut dériver en fin de plan : un objet qui flotte, un personnage qui sort du cadre.</span><span class="mono">Veo 3.1 Lite · 1080p · 0,05 $ la seconde</span></div>
+      <div class="qualite s"><b>Soigné</b><span>Plus fidèle à l'image de départ, mains et visages plus justes. Pour les plans qui portent le film.</span><span class="mono">Veo 3.1 · 1080p · 0,20 $ la seconde</span></div>
+    </div>
+
+    <section class="plans" aria-labelledby="t-plans">
+      <div class="plans-tete"><h3 id="t-plans">Les 11 plans</h3><span class="note" id="plans-resume"></span></div>
+      <table>
+        <thead><tr><th></th><th>Scène</th><th>Durée</th><th>Qualité</th><th style="text-align:right">Coût</th></tr></thead>
+        <tbody id="plans-lignes"></tbody>
+      </table>
+      <div class="plans-pied">Un plan filmé dure 4, 6 ou 8 secondes : je prends la durée juste au-dessus de la scène, et le montage n'en garde que le début. Sans son : la voix et la musique sont les vôtres.</div>
+    </section>
+
+    <div class="couts" id="devis"></div>
+    <p class="note" style="margin:0;max-width:760px">Environ quinze minutes : un plan met deux minutes à se filmer. Ensuite, un plan refait coûte son prix ci-dessus, une image ≈ 0,14 $, la musique ≈ 0,08 $.</p>
+    <div class="actions">
+      <button class="bouton corail" type="button" id="lancer">Valider et lancer la production</button>
+      <button class="bouton leger" type="button">Tout recommencer</button>
+    </div>
+    </div>
+
+    <div id="vue-prod" class="vue">
+    <div class="intro">
+      <span class="mono">Étape 8 sur 8</span>
+      <h2 class="titre">Production</h2>
+      <p class="sous">Le film se fabrique. Suivez l'avancement, revoyez chaque image et chaque plan, refaites ce qui ne vous va pas, puis récupérez la vidéo.</p>
+    </div>
+
+    <div class="bulle"><span class="avatar" aria-hidden="true">P</span><div class="txt" id="bulle"></div></div>
+
+    <section class="bloc" aria-labelledby="t-images">
+      <div class="bloc-tete"><h3 id="t-images"><span class="num">1</span>Images de départ</h3><span class="puce-etat" id="p-images"></span></div>
+      <div class="avance" id="av-images"><i style="width:0"></i></div>
+      <p class="note" style="margin:0">L'image finale de chaque scène, dans l'univers « Cahier d'écolier, encre bleue ». C'est la première image de son plan : refaites-la avant qu'il soit filmé, c'est moins cher.</p>
+      <div class="images" id="images"></div>
+    </section>
+
+    <section class="bloc" aria-labelledby="t-plans-f">
+      <div class="bloc-tete"><h3 id="t-plans-f"><span class="num">2</span>Plans filmés</h3><span class="puce-etat" id="p-plans"></span></div>
+      <div class="avance" id="av-plans"><i style="width:0"></i></div>
+      <p class="note" style="margin:0">Chaque image s'anime en un plan de 4 à 8 s. Touchez un plan pour le regarder. S'il dérive, refaites-le avec un mot sur ce qui cloche, passez-le en soigné, ou gardez l'image animée comme dans le film d'images.</p>
+      <div class="images" id="plans-films"></div>
+    </section>
+
+    <section class="bloc" aria-labelledby="t-son">
+      <div class="bloc-tete"><h3 id="t-son"><span class="num">3</span>Le son</h3><span class="puce-etat" id="p-son"></span></div>
+      <div class="son">
+        <div class="piste-son"><span class="lab">Musique complète</span><h4>Le souvenir qui serre le cœur</h4><div id="lect-mus"></div>
+          <p class="note" style="margin:0" id="note-mus"></p></div>
+        <div class="piste-son"><span class="lab">Voix</span><h4>Charon · jeu « Confiée à l'oreille »</h4><div id="lect-voix"></div>
+          <p class="note" style="margin:0">Les 9 répliques du storyboard, déjà dites pour l'animatique.</p></div>
+      </div>
+    </section>
+
+    <section class="bloc" aria-labelledby="t-montage">
+      <div class="bloc-tete"><h3 id="t-montage"><span class="num">4</span>Montage et vidéo</h3><span class="puce-etat" id="p-montage"></span></div>
+      <div class="montage">
+        <div class="ecran" id="ecran"><canvas id="toile" aria-hidden="true"></canvas><video id="ecran-video" muted playsinline preload="auto" hidden style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><p class="st" id="st"></p><div class="fil"><i id="fil"></i></div>
+          <button class="jouer" type="button" id="jouer" aria-label="Regarder le film"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>
+        <div class="fiche-film">
+          <dl>
+            <dt>Format</dt><dd>Vertical 9:16, 1080 × 1920, 30 images/s</dd>
+            <dt>Durée</dt><dd>72 s, 11 plans</dd>
+            <dt>Vidéo</dt><dd>MP4, H.264 et son AAC : accepté par LinkedIn, Instagram, WhatsApp</dd>
+            <dt>Poids</dt><dd>≈ 60 Mo</dd>
+            <dt>Où</dt><dd>Monté dans votre navigateur, gardé sur votre appareil.</dd>
+          </dl>
+          <div id="zone-mp4"></div>
+          <p class="note" style="margin:0">Sous-titres incrustés : le film se comprend sans le son.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="couts" id="couts-prod"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="pied">
+  <div class="pied-in">
+    <span class="etat" id="etat-pied"></span>
+    <span style="display:flex;gap:8px"><button class="bouton leger" type="button">Retour</button></span>
+  </div>
+</footer>
+
+<div id="visionneuse-p" hidden role="dialog" aria-modal="true" aria-label="Plan filmé et image de départ">
+  <div class="h"><span class="mono" id="vp-num" style="color:#cfc4bc"></span><button type="button" id="vp-fermer">Fermer</button></div>
+  <div class="duo">
+    <figure><figcaption>Image de départ</figcaption><img id="vp-image" alt=""></figure>
+    <figure><figcaption>Plan filmé</figcaption><video id="vp-video" controls playsinline muted loop style="justify-self:center;max-width:100%;max-height:100%;border-radius:10px;min-height:0;background:#000"></video><img id="vp-video-img" alt="" hidden></figure>
+  </div>
+  <div class="h"><button type="button" id="vp-prec">‹ Précédent</button><span id="vp-leg" style="font-size:14px;text-align:center;flex:1"></span><button type="button" id="vp-suiv">Suivant ›</button></div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = (s) => document.querySelector(s);
+const h = (tag, attrs = {}, ...enfants) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "html") e.innerHTML = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of enfants.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+};
+const PLANS = [
+  { t: [0, 7.4], titre: "L'atelier, un été" }, { t: [7.4, 15.2], titre: "Le premier couteau", sugg: "Gros plan de mains : la qualité standard déforme les doigts." },
+  { t: [15.2, 19], titre: "La branche" }, { t: [19, 23.6], titre: "La cabane" }, { t: [23.6, 30.8], titre: "La petite voiture" },
+  { t: [30.8, 38], titre: "Les mains grandissent" }, { t: [38, 46], titre: "Le geste de l'artisan", sugg: "Le cœur du film : le geste doit rester juste du début à la fin." },
+  { t: [46, 54], titre: "L'écrin" }, { t: [54, 60.6], titre: "La transmission" }, { t: [60.6, 67], titre: "Le retour au dessin" }, { t: [67, 72], titre: "Votre coffret" },
+];
+const LIGNES = [
+  [1.8, "J'avais huit ans. C'était l'été, dans l'atelier.", 3.61], [7.8, "Mon oncle m'a tendu mon premier couteau.", 2.73],
+  [18.5, "Avec, j'ai construit une cabane.", 2.41], [24.0, "Et une petite voiture en bois, qui roulait… à peu près.", 3.92],
+  [34.5, "Il y a des objets qu'on n'oublie pas.", 2.14], [38.5, "Ils sont faits par des mains patientes, ici, en France.", 4.41],
+  [48.3, "Cette année, mon entreprise m'en a offert un.", 3.07], [56.5, "Je crois que je sais à qui je vais le donner.", 2.42], [62.0, "Offrez un cadeau qui a une histoire.", 3.02],
+];
+const PRIX = { std: 0.05, soigne: 0.20 };
+const PRIX_IMAGE = 0.137;
+const duree = (p) => p.t[1] - p.t[0];
+const dureePlan = (p) => [4, 6, 8].find((d) => d >= duree(p) - 0.05) ?? 8;
+// Qualité choisie plan par plan ; le Publiciste suggère les plans marqués « sugg ».
+const qualite = PLANS.map((p) => (p.sugg ? "soigne" : "std"));
+const prixPlan = (i) => dureePlan(PLANS[i]) * PRIX[qualite[i]];
+// Images finales RÉELLES (Gemini 3 Pro Image 2K, 30/11) : scènes 1, 6 et 8. Un plan RÉEL (Veo 3.1 Lite, 6 s, 30/11) : scène 1.
+const FINALES = { 0: "medias/final-01.jpg", 5: "medias/final-06.jpg", 7: "medias/final-08.jpg" };
+const PLAN_REEL = { 0: "medias/plan-01-veo-lite.mp4" };
+const croquis = (i) => `medias/p${String(i + 1).padStart(2, "0")}.webp`;
+const image = (i) => FINALES[i] || croquis(i);
+const ICONE = { play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>', pause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>' };
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const eur = (x) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
+const sec = (x) => x.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " s";
+
+let ETAT = "valider";
+const fige = new Set(); // plans remplacés par l'image animée
+const audio = new Audio(); let bouton = null, barre = null, dureeL = null;
+function lecteur(src, libelle) {
+  const b = h("button", { class: "play", type: "button", "aria-label": "Écouter " + libelle, html: ICONE.play });
+  const br = h("i"), d = h("span", { class: "duree" }, "▶");
+  b.addEventListener("click", () => {
+    arreterFilm();
+    if (bouton === b && !audio.paused) return audio.pause();
+    if (bouton !== b) { if (bouton) { bouton.innerHTML = ICONE.play; barre.style.width = "0"; } audio.src = src; bouton = b; barre = br; dureeL = d; }
+    audio.play().catch(() => { d.textContent = "erreur"; });
+  });
+  return h("div", { class: "lecteur", style: "margin:0" }, b, h("span", { class: "piste" }, br), d);
+}
+audio.addEventListener("play", () => bouton && (bouton.innerHTML = ICONE.pause));
+audio.addEventListener("pause", () => bouton && (bouton.innerHTML = ICONE.play));
+audio.addEventListener("timeupdate", () => { if (barre && audio.duration) { barre.style.width = (audio.currentTime / audio.duration * 100) + "%"; dureeL.textContent = fmt(audio.duration - audio.currentTime); } });
+
+/* ── Valider : le tableau des plans et le devis, recalculés à chaque changement de qualité ── */
+function rendreValider() {
+  $("#plans-lignes").replaceChildren(...PLANS.map((p, i) => {
+    const seg = h("span", { class: "seg", role: "group", "aria-label": `Qualité du plan ${i + 1}` },
+      h("button", { type: "button", "aria-pressed": String(qualite[i] === "std"), onclick: () => { qualite[i] = "std"; rendreValider(); } }, "Standard"),
+      h("button", { type: "button", class: "s", "aria-pressed": String(qualite[i] === "soigne"), onclick: () => { qualite[i] = "soigne"; rendreValider(); } }, "Soigné"));
+    return h("tr", { class: qualite[i] === "soigne" ? "soigne" : "" },
+      h("td", { class: "n" }, String(i + 1).padStart(2, "0")),
+      h("td", { class: "tt" }, h("b", {}, p.titre), p.sugg ? h("span", { class: "sugg" }, h("b", {}, "Suggéré soigné. "), p.sugg) : null),
+      h("td", { class: "c-dur" }, h("span", { class: "dur" }, `${sec(duree(p))} → plan de ${dureePlan(p)} s`)),
+      h("td", { class: "c-q" }, seg),
+      h("td", { class: "prix" }, eur(prixPlan(i))));
+  }));
+  const nS = qualite.filter((q) => q === "soigne").length;
+  $("#plans-resume").textContent = `${11 - nS} standard · ${nS} soigné${nS > 1 ? "s" : ""}`;
+  const sStd = PLANS.reduce((a, p, i) => a + (qualite[i] === "std" ? dureePlan(p) : 0), 0), sSoi = PLANS.reduce((a, p, i) => a + (qualite[i] === "soigne" ? dureePlan(p) : 0), 0);
+  const lignes = [
+    ["11 images de départ (Gemini 3 Pro Image, 2K)", 11 * PRIX_IMAGE],
+    [`${11 - nS} plans standard, ${sStd} s filmées (Veo 3.1 Lite)`, sStd * PRIX.std],
+    [`${nS} plan${nS > 1 ? "s" : ""} soigné${nS > 1 ? "s" : ""}, ${sSoi} s filmées (Veo 3.1)`, sSoi * PRIX.soigne],
+    ["Musique complète (Lyria 3 Pro)", 0.08],
+  ];
+  const total = lignes.reduce((a, [, x]) => a + x, 0);
+  $("#devis").replaceChildren(
+    h("b", { style: "font-size:13px" }, "Déjà engagé : la direction artistique"),
+    h("div", {}, h("span", {}, "Planches, extraits de musique, storyboard et croquis"), h("span", {}, eur(0.92))),
+    h("div", {}, h("span", {}, "Voix (facturées par Google)"), h("span", {}, "non relevé")),
+    h("b", { style: "font-size:13px;margin-top:10px" }, "Ce que va coûter la production"),
+    ...lignes.map(([n, x]) => h("div", {}, h("span", {}, n), h("span", {}, "≈ " + eur(x)))),
+    h("div", {}, h("span", {}, "Voix : les 9 répliques de Charon, déjà dites"), h("span", {}, "déjà faites")),
+    h("div", {}, h("span", {}, "Montage et vidéo MP4, dans votre navigateur"), h("span", {}, "0,00 $")),
+    h("div", { class: "tot" }, h("span", {}, "Total estimé"), h("span", {}, "≈ " + eur(total) + " + voix")),
+    h("span", { class: "note" }, `Le même film en images animées coûterait ≈ ${eur(11 * PRIX_IMAGE + 0.08)}.`));
+}
+
+/* ── Production ── */
+const BULLES = {
+  cours: ["Les images de départ sont presque toutes là. Regardez-les maintenant : une image refaite avant d'être filmée coûte 0,14 $, un plan refait coûte son prix entier.",
+          "Les plans se filment au fur et à mesure que leur image est prête, trois à la fois. Les deux plans soignés prennent un peu plus de temps."],
+  pret: ["Les 11 plans sont filmés. J'en ai regardé chaque fin : le plan 5 dérivait (la voiture sortait du cadre), le montage n'en garde que les 7,2 premières secondes.",
+         "Un plan ne vous va pas ? Refaites-le, passez-le en soigné, ou gardez l'image animée à sa place : le film se remonte tout seul."],
+};
+function etatImage(i) { if (ETAT === "valider") return "attente"; if (ETAT === "pret") return "faite"; return i < 9 ? "faite" : "cours"; }
+function etatPlan(i) {
+  if (ETAT === "valider") return "attente"; if (ETAT === "pret") return "fait";
+  if (i < 3 || i === 5) return "fait"; if ([3, 4, 6].includes(i)) return "cours"; return "attente";
+}
+function rendre() {
+  document.querySelectorAll(".demo button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.etat === ETAT)));
+  const enValider = ETAT === "valider";
+  $("#vue-valider").hidden = !enValider; $("#vue-prod").hidden = enValider;
+  $("#nav-valider").setAttribute("aria-current", enValider ? "step" : "false");
+  $("#nav-prod").setAttribute("aria-current", enValider ? "false" : "step");
+  $("#nav-valider").classList.toggle("fait", !enValider); $("#nav-valider .n").textContent = enValider ? "7" : "✓";
+  $("#nav-prod").classList.toggle("verrou", enValider);
+  scrollTo(0, 0);
+  rendreValider();
+  if (enValider) { $("#cout-haut").textContent = eur(0.92); $("#etat-pied").textContent = "Tout est choisi"; dessinerRepos(); return; }
+  $("#bulle").replaceChildren(...BULLES[ETAT].map((t) => h("p", { html: t })));
+  // Images
+  const imgF = PLANS.filter((_, i) => etatImage(i) === "faite").length;
+  $("#p-images").textContent = imgF === 11 ? "11 sur 11" : `${imgF} sur 11 · 2 en cours`;
+  $("#p-images").className = "puce-etat" + (imgF === 11 ? " ok" : " cours");
+  $("#av-images").hidden = imgF === 11; $("#av-images i").style.width = (imgF / 11 * 100) + "%";
+  $("#images").replaceChildren(...PLANS.map((p, i) => carteImage(p, i)));
+  // Plans
+  const plF = PLANS.filter((_, i) => etatPlan(i) === "fait").length;
+  $("#p-plans").textContent = plF === 11 ? "11 sur 11" : `${plF} sur 11 · 3 en cours`;
+  $("#p-plans").className = "puce-etat" + (plF === 11 ? " ok" : " cours");
+  $("#av-plans").hidden = plF === 11; $("#av-plans i").style.width = (plF / 11 * 100) + "%";
+  $("#plans-films").replaceChildren(...PLANS.map((p, i) => cartePlan(p, i)));
+  // Son
+  $("#p-son").textContent = "Prêt"; $("#p-son").className = "puce-etat ok";
+  $("#lect-mus").replaceChildren(lecteur("medias/mus-complete.mp3", "la musique complète"));
+  $("#note-mus").textContent = "Coupée à la durée du film, avec un fondu de fin. Maquette : morceau composé le 30/11 pour mesurer Lyria 3 Pro.";
+  $("#lect-voix").replaceChildren(lecteur("medias/voix-charon.mp3", "le texte entier, voix de Charon"));
+  // Montage
+  const pret = ETAT === "pret";
+  $("#p-montage").textContent = pret ? "Prêt" : "En attente des plans"; $("#p-montage").className = "puce-etat" + (pret ? " ok" : "");
+  $("#ecran").classList.toggle("verrou", !pret); $("#jouer").hidden = !pret;
+  $("#zone-mp4").replaceChildren(pret ? zoneMp4() : h("p", { class: "note", style: "margin:0" }, "Le montage commence quand les 11 plans sont filmés."));
+  dessinerRepos();
+  // Coûts
+  const plansFaits = PLANS.map((_, i) => i).filter((i) => etatPlan(i) === "fait");
+  const c = [[`${imgF} images de départ`, imgF * PRIX_IMAGE], [`${plansFaits.length} plans filmés`, plansFaits.reduce((a, i) => a + prixPlan(i), 0)], ["Musique complète", 0.08]];
+  const tot = 0.92 + c.reduce((a, [, x]) => a + x, 0);
+  $("#couts-prod").replaceChildren(h("b", { style: "font-size:13px" }, "Ce que coûte le projet (déjà engagé)"),
+    h("div", {}, h("span", {}, "Direction artistique"), h("span", {}, eur(0.92))),
+    ...c.map(([n, x]) => h("div", {}, h("span", {}, "Production · " + n), h("span", {}, eur(x)))),
+    h("div", {}, h("span", {}, "Voix (facturées par Google)"), h("span", {}, "non relevé")),
+    h("div", { class: "tot" }, h("span", {}, "Total hors voix"), h("span", {}, eur(tot))));
+  $("#cout-haut").textContent = eur(tot);
+  $("#etat-pied").textContent = pret ? "Film prêt · 72 s" : `Production en cours : ${plF} plans sur 11`;
+}
+function carteImage(p, i) {
+  const e = etatImage(i), reelle = FINALES[i];
+  const cadre = h("div", { class: "cadre" }, h("img", { src: e === "faite" ? image(i) : croquis(i), alt: `Scène ${i + 1} : ${p.titre}`, class: e === "faite" ? "" : "croquis", loading: "lazy" }));
+  if (e === "cours") cadre.append(h("span", { class: "etat" }, "Je peins…"));
+  if (e === "faite" && !reelle) cadre.append(h("span", { class: "etat" }, "Croquis (maquette)"));
+  const carte = h("div", { class: "img-scene" }, cadre, h("div", { class: "t" }, h("b", {}, String(i + 1).padStart(2, "0")), h("span", {}, p.titre)));
+  if (e === "faite") {
+    const filme = etatPlan(i) !== "attente";
+    const zone = h("div", { class: "refaire-zone", hidden: true },
+      h("textarea", { id: `refaire-img-${i}`, placeholder: "Ce qui ne va pas : la lumière, un objet, le cadrage…" }),
+      filme ? h("span", { class: "note" }, `Le plan, déjà filmé, sera refait aussi (≈ ${eur(prixPlan(i))}).`) : null,
+      h("div", { class: "actions" }, h("button", { class: "bouton", type: "button", style: "padding:7px 14px;font-size:13px", onclick: (ev) => { ev.currentTarget.textContent = "Dans le gent : refaite"; } },
+        `Refaire (≈ ${eur(PRIX_IMAGE + (filme ? prixPlan(i) : 0))})`)));
+    carte.append(h("button", { class: "refaire", type: "button", onclick: () => { zone.hidden = !zone.hidden; } }, "Refaire cette image"), zone);
+  }
+  return carte;
+}
+function cartePlan(p, i) {
+  const e = etatPlan(i), s = qualite[i] === "soigne", f = fige.has(i);
+  const cadre = h("div", { class: "cadre" });
+  if (e === "fait" && PLAN_REEL[i] && !f) cadre.append(h("video", { src: PLAN_REEL[i], poster: image(i), muted: true, playsinline: true, loop: true, preload: "metadata", "aria-label": `Plan ${i + 1} : ${p.titre}` }));
+  else cadre.append(h("img", { src: etatImage(i) === "faite" ? image(i) : croquis(i), alt: `Plan ${i + 1} : ${p.titre}`, class: e === "fait" ? "" : "attente", loading: "lazy" }));
+  cadre.append(h("span", { class: "q" + (s && !f ? " s" : "") }, f ? "Image animée" : s ? "Soigné" : "Standard"));
+  if (e === "attente") cadre.append(h("span", { class: "etat" }, "Attend son image"));
+  if (e === "cours") cadre.append(h("span", { class: "etat" }, s ? "Je filme… ≈ 3 min" : "Je filme… ≈ 2 min"), h("span", { class: "filme" }, h("i", { style: `width:${[3, 4, 6].indexOf(i) * 30 + 25}%` })));
+  if (e === "fait" && !PLAN_REEL[i] && !f) cadre.append(h("span", { class: "etat" }, "Plan (maquette)"));
+  if (e === "fait") cadre.append(h("button", { class: "lire", type: "button", "aria-label": `Regarder le plan ${i + 1}`, html: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>', onclick: () => ouvrir(i) }));
+  const carte = h("div", { class: "plan-scene" }, cadre,
+    h("div", { class: "t" }, h("b", {}, String(i + 1).padStart(2, "0")), h("span", {}, p.titre)),
+    h("span", { class: "garde" }, f ? `image · ${sec(duree(p))}` : `${dureePlan(p)} s · gardé ${sec(duree(p))}`));
+  if (e === "fait") {
+    const zone = h("div", { class: "refaire-zone", hidden: true },
+      h("textarea", { id: `refaire-plan-${i}`, placeholder: "Ce qui cloche : un geste, un objet qui flotte, la fin du plan…" }),
+      h("div", { class: "actions" }, h("button", { class: "bouton", type: "button", style: "padding:7px 14px;font-size:13px", onclick: (ev) => { ev.currentTarget.textContent = "Dans le gent : refait"; } }, `Refaire (≈ ${eur(prixPlan(i))})`)));
+    const liens = h("div", { class: "liens" });
+    if (f) liens.append(h("button", { type: "button", onclick: () => { fige.delete(i); rendre(); } }, "Revenir au plan filmé"));
+    else {
+      liens.append(h("button", { type: "button", onclick: () => { zone.hidden = !zone.hidden; } }, "Refaire ce plan"));
+      if (!s) liens.append(h("button", { type: "button", onclick: () => { qualite[i] = "soigne"; rendre(); } }, `En soigné (≈ ${eur(dureePlan(p) * PRIX.soigne)})`));
+      liens.append(h("button", { class: "disc", type: "button", onclick: () => { fige.add(i); rendre(); } }, "Garder l'image (gratuit)"));
+    }
+    carte.append(liens, zone);
+  }
+  return carte;
+}
+function zoneMp4() {
+  const z = h("div", { class: "actions" });
+  const b = h("button", { class: "bouton corail", type: "button" }, "Fabriquer la vidéo MP4");
+  b.addEventListener("click", () => {
+    arreterFilm();
+    const av = h("div", { class: "avance", style: "flex:1;min-width:160px" }, h("i", { style: "width:0" })), t = h("span", { class: "note" }, "Image 0 sur 2 160");
+    z.replaceChildren(av, t);
+    let k = 0; const fin = 2160;
+    const pas = () => { k = Math.min(fin, k + 54); av.firstChild.style.width = (k / fin * 100) + "%"; t.textContent = `Image ${k.toLocaleString("fr-FR")} sur ${fin.toLocaleString("fr-FR")}`;
+      if (k < fin) setTimeout(pas, 60); else z.replaceChildren(h("div", { class: "pret" }, h("b", {}, "Votre film est prêt : le-premier-couteau-9x16.mp4 · 58 Mo"),
+        h("span", {}, "Dans le gent, il se télécharge ici, ou part dans la feuille de partage sur iPhone. Maquette : aucun fichier n'est fabriqué."),
+        h("div", { class: "actions" }, h("button", { class: "bouton", type: "button" }, "Télécharger le film"), h("button", { class: "bouton leger", type: "button", onclick: () => z.replaceChildren(...zoneMp4().childNodes) }, "Refaire la vidéo")))); };
+    pas();
+  });
+  z.append(b, h("span", { class: "note" }, "Une minute environ sur un Mac."));
+  return z;
+}
+/* Aperçu du film : le plan réel pour la scène 1, les images pour les autres (maquette), voix et sous-titres. */
+const toile = $("#toile"), g = toile.getContext("2d"), ecranVideo = $("#ecran-video"); const imgs = {}; let film = null;
+const charger = (src) => imgs[src] || (imgs[src] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }));
+async function dessinerRepos() {
+  const r = toile.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); toile.width = r.width * d; toile.height = r.height * d;
+  const im = await charger(ETAT === "pret" ? image(0) : croquis(0)); g.fillStyle = "#0f0c0a"; g.fillRect(0, 0, toile.width, toile.height);
+  if (im) { g.globalAlpha = ETAT === "pret" ? 1 : .35; couvrir(im, 1); g.globalAlpha = 1; }
+  ecranVideo.hidden = true; $("#st").textContent = ""; $("#fil").style.width = "0";
+}
+function couvrir(im, zoom) { const W = toile.width, H = toile.height, s = Math.max(W / im.width, H / im.height) * zoom; g.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s); }
+async function jouerFilm() {
+  audio.pause(); const ims = await Promise.all(PLANS.map((_, i) => charger(image(i))));
+  const v = new Audio("medias/voix-charon.mp3"), m = new Audio("medias/mus-complete.mp3"); m.volume = .35;
+  film = { v, m, raf: 0, scene: -1 }; $("#jouer").hidden = true;
+  await Promise.all([v.play().catch(() => {}), m.play().catch(() => {})]);
+  const t0 = performance.now();
+  const boucle = () => {
+    if (!film) return; const t = (performance.now() - t0) / 1000;
+    const i = Math.max(0, PLANS.findIndex((p) => t >= p.t[0] && t < p.t[1])), p = PLANS[i], k = (t - p.t[0]) / (p.t[1] - p.t[0]);
+    const video = PLAN_REEL[i] && !fige.has(i);
+    if (i !== film.scene) { film.scene = i; ecranVideo.hidden = !video; if (video) { ecranVideo.src = PLAN_REEL[i]; ecranVideo.currentTime = 0; ecranVideo.play().catch(() => {}); } else ecranVideo.pause(); }
+    if (!video) {
+      g.fillStyle = "#0f0c0a"; g.fillRect(0, 0, toile.width, toile.height);
+      if (i > 0 && t - p.t[0] < .5 && ims[i - 1]) couvrir(ims[i - 1], 1.05);
+      if (ims[i]) { g.globalAlpha = i === 0 ? 1 : Math.min(1, (t - p.t[0]) / .5); couvrir(ims[i], 1 + .05 * k); g.globalAlpha = 1; }
+    }
+    const l = LIGNES.find(([d, , du]) => t >= d && t < d + du + .4); $("#st").textContent = l ? l[1] : "";
+    $("#fil").style.width = Math.min(100, t / 72 * 100) + "%";
+    m.volume = l ? .18 : .35;
+    if (t >= 72) return arreterFilm();
+    film.raf = requestAnimationFrame(boucle);
+  };
+  boucle();
+}
+function arreterFilm() { if (!film) return; cancelAnimationFrame(film.raf); film.v.pause(); film.m.pause(); ecranVideo.pause(); film = null; if (ETAT === "pret") $("#jouer").hidden = false; dessinerRepos(); }
+$("#jouer").addEventListener("click", jouerFilm);
+$("#ecran").addEventListener("click", (e) => { if (film && e.target !== $("#jouer")) arreterFilm(); });
+/* Visionneuse : le plan filmé à côté de son image de départ. */
+let vi = -1;
+function ouvrir(i) {
+  vi = (i + 11) % 11; arreterFilm();
+  $("#vp-image").src = image(vi); $("#vp-image").alt = `Image de départ de la scène ${vi + 1}`;
+  const reel = PLAN_REEL[vi] && !fige.has(vi), vv = $("#vp-video"), vimg = $("#vp-video-img");
+  vv.hidden = !reel; vimg.hidden = reel;
+  if (reel) { vv.src = PLAN_REEL[vi]; vv.play().catch(() => {}); } else { vv.pause(); vv.removeAttribute("src"); vimg.src = image(vi); vimg.alt = `Plan ${vi + 1}`; }
+  $("#vp-num").textContent = `Plan ${vi + 1} sur 11 · ${fige.has(vi) ? "image animée" : qualite[vi] === "soigne" ? "soigné" : "standard"}${reel ? " · plan réel, Veo 3.1 Lite, 6 s" : " · maquette : pas de plan réel pour cette scène"}`;
+  $("#vp-leg").textContent = PLANS[vi].titre;
+  $("#visionneuse-p").hidden = false; $("#vp-fermer").focus();
+}
+const fermer = () => { vi = -1; $("#vp-video").pause(); $("#visionneuse-p").hidden = true; };
+$("#vp-fermer").addEventListener("click", fermer); $("#vp-prec").addEventListener("click", () => ouvrir(vi - 1)); $("#vp-suiv").addEventListener("click", () => ouvrir(vi + 1));
+addEventListener("keydown", (e) => { if (vi < 0) { if (e.key === "Escape") arreterFilm(); return; } if (e.key === "Escape") fermer(); else if (e.key === "ArrowLeft") ouvrir(vi - 1); else if (e.key === "ArrowRight") ouvrir(vi + 1); });
+document.querySelectorAll(".demo button").forEach((b) => b.addEventListener("click", () => { arreterFilm(); audio.pause(); ETAT = b.dataset.etat; rendre(); }));
+$("#lancer").addEventListener("click", () => { ETAT = "cours"; rendre(); });
+addEventListener("resize", () => { if (!film) dessinerRepos(); });
+rendre();
+})();
+</script>
