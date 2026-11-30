@@ -1236,6 +1236,11 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   D'ESSAI modifiable (le texte du film n'existe qu'au storyboard) ;
   « Texte entier » est grisé jusqu'au lot 4. CSP : `media-src` nomme
   l'origine Supabase (sons servis par adresse signée, comme les planches).
+  **Écritures du projet SÉRIALISÉES (30/11)** : deux écritures en vol
+  présentaient la même version, la seconde tombait en 409 et le projet était
+  RELU dans l'état de la première — le dernier changement (un croquis payé)
+  perdu. Vu au test pendant l'arrivée des croquis ; une écriture attend
+  désormais la réponse de la précédente (`enVol`, `StudioPubliciste`).
   **Deux défauts du lot 1 corrigés en passant** : le projet était RELU à
   chaque rendu du parent (`auRevoir` recréé → `lire` recréé), et au
   rechargement la fiche du fil partait au serveur AVANT la première
@@ -1250,7 +1255,11 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   `dureeVisee`) ; croquis `gemini-3.1-flash-lite-image` en 9:16 (mesuré :
   3-5 s, 0,034 $, JPEG), trois à la fois. Corrections directes par scène
   (« Modifiée », « Revenir au texte d'origine », champ `origine`). « Vos
-  remarques sur l'ensemble » → RÉVISION par le modèle, montrée en
+  remarques sur l'ensemble » → RÉVISION par le modèle, qui REGARDE les
+  croquis actuels (joints en data URL, annoncés par numéro de scène ; vécu :
+  « retire la tour Eiffel » → « je ne la vois pas », elle venait de l'ambiance
+  de l'univers, absente du texte), réponse SOUS le bouton (elle s'affichait en
+  haut de page, hors de vue), montrée en
   DIFFÉRENCES (ajoutées / supprimées / retouchées / ordre, croquis à
   redessiner et leur coût) AVANT « Remplacer » — la promesse de la maquette,
   seul écran ajouté ; « Revenir au précédent » ensuite. Une scène nouvelle
