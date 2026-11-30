@@ -87,7 +87,7 @@ export async function proposerPistes(
 export type ResultatPlanche = { ok: true; octets: Uint8Array; type: string; cout: number } | { ok: false; erreur: string; statut: number };
 
 /** Une planche d'ambiance, au format de la maquette (928×1152). */
-export async function genererPlanche(ctx: ContexteLlm, prompt: string, modele = MODELE_PLANCHE, format = FORMAT_PLANCHE): Promise<ResultatPlanche> {
+export async function genererPlanche(ctx: ContexteLlm, prompt: string, modele = MODELE_PLANCHE, format = FORMAT_PLANCHE, taille?: string): Promise<ResultatPlanche> {
   if (!ctx.cle) return { ok: false, erreur: "Aucune clé de modèle disponible.", statut: 503 };
   const debut = Date.now();
   let res: Response;
@@ -99,11 +99,11 @@ export async function genererPlanche(ctx: ContexteLlm, prompt: string, modele = 
         model: modele,
         messages: [{ role: "user", content: prompt }],
         modalities: ["image", "text"],
-        image_config: { aspect_ratio: format },
+        image_config: { aspect_ratio: format, ...(taille ? { image_size: taille } : {}) },
         usage: { include: true },
       }),
       cache: "no-store",
-      signal: AbortSignal.timeout(150_000),
+      signal: AbortSignal.timeout(170_000),
     });
   } catch (e) {
     journal("planche_echec", { cause: (e as Error).name, ms: Date.now() - debut });
@@ -119,9 +119,12 @@ export async function genererPlanche(ctx: ContexteLlm, prompt: string, modele = 
   const url: string | undefined = msg?.images?.[0]?.image_url?.url;
   const cout = Number(data?.usage?.cost ?? 0) || 0;
   journal("planche", { modele, ok: !!url, ms: Date.now() - debut, cout });
-  const m = url?.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/);
-  if (!m) return { ok: false, erreur: "Le modèle n'a renvoyé aucune image. Réessayez.", statut: 502 };
-  return { ok: true, octets: Uint8Array.from(Buffer.from(m[2], "base64")), type: m[1], cout };
+  // Pas d'expression régulière sur le tout : une image 2K encodée fait ~10 Mo de texte, et `(.+)$` y
+  // dépassait la pile (vu le 30/11 : neuf images payées, aucune rangée). On lit l'en-tête, puis on coupe.
+  const virgule = url ? url.indexOf(",") : -1;
+  const type = virgule > 0 ? /^data:(image\/(?:png|jpeg|webp));base64$/.exec(url!.slice(0, virgule))?.[1] : undefined;
+  if (!type) return { ok: false, erreur: "Le modèle n'a renvoyé aucune image. Réessayez.", statut: 502 };
+  return { ok: true, octets: Uint8Array.from(Buffer.from(url!.slice(virgule + 1), "base64")), type, cout };
 }
 
 export type ResultatExtrait = { ok: true; octets: Uint8Array; cout: number } | { ok: false; erreur: string; statut: number };
@@ -132,7 +135,7 @@ export type ResultatExtrait = { ok: true; octets: Uint8Array; cout: number } | {
  * et le coût dans le dernier morceau (`usage.cost`). Mesuré le 27/11 : ~0,04 $,
  * MP3 de 30 s, une vingtaine de secondes.
  */
-export async function genererExtraitMusique(ctx: ContexteLlm, prompt: string): Promise<ResultatExtrait> {
+export async function genererExtraitMusique(ctx: ContexteLlm, prompt: string, modele = MODELE_MUSIQUE): Promise<ResultatExtrait> {
   if (!ctx.cle) return { ok: false, erreur: "Aucune clé de modèle disponible.", statut: 503 };
   const debut = Date.now();
   let res: Response;
@@ -141,7 +144,7 @@ export async function genererExtraitMusique(ctx: ContexteLlm, prompt: string): P
       method: "POST",
       headers: enTetesOpenRouter(ctx.cle),
       body: JSON.stringify({
-        model: MODELE_MUSIQUE,
+        model: modele,
         messages: [{ role: "user", content: prompt }],
         modalities: ["audio", "text"],
         audio: { format: "mp3" },
@@ -193,7 +196,7 @@ export async function genererExtraitMusique(ctx: ContexteLlm, prompt: string): P
   const octets = separes
     ? Uint8Array.from(Buffer.concat(morceaux.map((m) => Buffer.from(m, "base64"))))
     : Uint8Array.from(Buffer.from(morceaux.join(""), "base64"));
-  journal("musique", { ok: octets.length > 1000, ms: Date.now() - debut, cout, octets: octets.length });
+  journal("musique", { modele, ok: octets.length > 1000, ms: Date.now() - debut, cout, octets: octets.length });
   if (octets.length < 1000) return { ok: false, erreur: "Le compositeur n'a renvoyé aucun son. Réessayez.", statut: 502 };
   return { ok: true, octets, cout };
 }
@@ -232,4 +235,40 @@ export async function ecrireStoryboard(ctx: ContexteLlm, consigne: string, revis
     if (r) return { ok: true, ...r, cout };
   }
   return { ok: false, erreur: "Le storyboard n'a pas pu être écrit. Réessayez.", statut: 502 };
+}
+
+export type ResultatJson<T> = { ok: true; valeur: T; cout: number } | { ok: false; erreur: string; statut: number };
+
+/** Un appel de texte qui doit rendre un JSON valide (deux essais), payé par le contexte de l'auteur. */
+export async function appelJson<T>(ctx: ContexteLlm, consigne: string, valider: (brut: unknown) => T | null, evenement: string): Promise<ResultatJson<T>> {
+  if (!ctx.cle) return { ok: false, erreur: "Aucune clé de modèle disponible.", statut: 503 };
+  const modele = ctx.source === "plateforme" ? resolveModelId(MODELE_CHAT_PAR_DEFAUT) : MODELE_CHAT_PAR_DEFAUT;
+  let cout = 0;
+  for (let essai = 1; essai <= 2; essai++) {
+    const debut = Date.now();
+    let res: Response;
+    try {
+      res = await fetch(OPENROUTER_API, {
+        method: "POST",
+        headers: enTetesOpenRouter(ctx.cle),
+        body: JSON.stringify({ model: modele, messages: [{ role: "user", content: consigne }], max_tokens: 8_000, usage: { include: true } }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(150_000),
+      });
+    } catch (e) {
+      journal(`${evenement}_echec`, { essai, cause: (e as Error).name });
+      continue;
+    }
+    if (!res.ok) {
+      const corps = (await res.text().catch(() => "")).slice(0, 160);
+      journal(`${evenement}_refus`, { essai, statut: res.status, corps });
+      return { ok: false, erreur: `Le modèle a refusé la demande (réf. ${res.status}).`, statut: res.status === 402 || res.status === 403 ? 503 : 502 };
+    }
+    const data = await res.json();
+    cout += Number(data?.usage?.cost ?? 0) || 0;
+    const v = valider(jsonDuTexte(extractLlmMessageText(data)));
+    journal(evenement, { essai, ok: !!v, ms: Date.now() - debut, cout: data?.usage?.cost ?? null });
+    if (v) return { ok: true, valeur: v, cout };
+  }
+  return { ok: false, erreur: "La réponse du modèle était inutilisable. Réessayez.", statut: 502 };
 }

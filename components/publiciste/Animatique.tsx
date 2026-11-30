@@ -208,7 +208,22 @@ export function Animatique({
 }
 
 /** La visionneuse de la maquette : un croquis en grand, précédente / suivante, Échap. */
-export function Visionneuse({ scenes, src, index, aller, fermer }: { scenes: Scene[]; src: (i: number) => string | null; index: number; aller: (i: number) => void; fermer: () => void }) {
+export function Visionneuse({
+  scenes,
+  src,
+  index,
+  aller,
+  fermer,
+  double,
+}: {
+  scenes: Scene[];
+  src: (i: number) => string | null;
+  index: number;
+  aller: (i: number) => void;
+  fermer: () => void;
+  /** Production : le croquis À CÔTÉ de l'image finale. */
+  double?: { croquis: string | null; finale: string | null };
+}) {
   const n = scenes.length;
   useEffect(() => {
     const touche = (e: KeyboardEvent) => {
@@ -239,8 +254,25 @@ export function Visionneuse({ scenes, src, index, aller, fermer }: { scenes: Sce
           Fermer
         </button>
       </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url ? <img src={url} alt={`Croquis de la scène ${index + 1} : ${s.titre}`} /> : <span />}
+      {double ? (
+        <div className={styles.duo}>
+          <figure>
+            <figcaption>Croquis du storyboard</figcaption>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {double.croquis ? <img src={double.croquis} alt={`Croquis de la scène ${index + 1}`} /> : <span />}
+          </figure>
+          <figure>
+            <figcaption>Image finale</figcaption>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {double.finale ? <img src={double.finale} alt={`Image finale de la scène ${index + 1}`} /> : <span>Pas encore faite.</span>}
+          </figure>
+        </div>
+      ) : url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt={`Croquis de la scène ${index + 1} : ${s.titre}`} />
+      ) : (
+        <span />
+      )}
       <div className={styles.vHaut}>
         <button type="button" aria-label="Scène précédente" onClick={() => aller((index - 1 + n) % n)}>
           ‹ Précédente

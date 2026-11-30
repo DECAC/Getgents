@@ -288,14 +288,3 @@ export function minutage(scenes: Pick<Scene, "duree" | "vo">[], dureesVoix: (num
     return r;
   });
 }
-
-/** Estimation de la PRODUCTION (maquette : « Estimation de la production ») — des ordres de grandeur, pas un devis. */
-export function devisProduction(nbScenes: number): { libelle: string; cout: number | null }[] {
-  const images = Math.max(1, Math.round(nbScenes * 1.5));
-  return [
-    { libelle: `Images finales (≈ ${images} dessins et photos, avec retouches)`, cout: Math.round(images * 0.16 * 100) / 100 },
-    { libelle: "Voix retenue, prises supplémentaires", cout: 0.15 },
-    { libelle: "Musique en morceau complet (2 essais)", cout: 0.16 },
-    { libelle: "Sons réels (banque ou génération)", cout: null },
-  ];
-}

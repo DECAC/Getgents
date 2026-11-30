@@ -286,3 +286,21 @@ export async function supprimerMaVoix(owner: string): Promise<{ ok: true } | Ech
   if (error) return echec("ma_voix_suppression_echouee", error);
   return { ok: true };
 }
+
+/** Les fichiers d'un projet dont le nom commence par `prefixe` (nom et coût) — pour reprendre ce qui est déjà payé. */
+export async function listerFichiers(owner: string, projetId: string, prefixe: string): Promise<{ ok: true; fichiers: { nom: string; cout: number }[] } | Echec> {
+  const projet = await lireProjet(owner, projetId);
+  if (!projet.ok) return projet;
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const fichiers: { nom: string; cout: number }[] = [];
+    for (const [cle, f] of memoireFichiers()) {
+      const nom = cle.slice(projetId.length + 1);
+      if (f.projet === projetId && nom.startsWith(prefixe)) fichiers.push({ nom, cout: f.cout });
+    }
+    return { ok: true, fichiers };
+  }
+  const { data, error } = await sb.from("publiciste_fichiers").select("nom, cout").eq("projet_id", projetId).like("nom", `${prefixe}%`).limit(200);
+  if (error) return echec("fichiers_liste_echouee", error);
+  return { ok: true, fichiers: (data ?? []).map((l) => ({ nom: l.nom as string, cout: Number(l.cout ?? 0) })) };
+}

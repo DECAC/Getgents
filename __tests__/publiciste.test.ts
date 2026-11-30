@@ -48,7 +48,7 @@ describe("Publiciste : fiche de l'entretien", () => {
 
 describe("Publiciste : état du projet", () => {
   it("suit les huit étapes de la maquette, dans son ordre", () => {
-    expect(ETAPES_PUBLICISTE.map((e) => e.id)).toEqual(["entretien", "visuel", "typo", "couleurs", "musique", "voix", "storyboard", "recap"]);
+    expect(ETAPES_PUBLICISTE.map((e) => e.id)).toEqual(["entretien", "visuel", "typo", "couleurs", "musique", "voix", "storyboard", "recap", "production"]);
   });
 
   it("valide un état venu du navigateur : étape connue, choix bornés", () => {
@@ -79,7 +79,7 @@ describe("Publiciste : « Vos projets »", () => {
     expect(resumeProjet(ETAT_VIDE)).toEqual({ statut: "entretien", index: 0, libelle: "Le brief · à commencer" });
     const enCours = { ...ETAT_VIDE, fiche: fiche({ fond: { vend: "a", coeur: "b" }, forme: { ou: "c" } }) };
     expect(resumeProjet(enCours).libelle).toBe("Le brief · fiche remplie à 3 sur 9");
-    expect(resumeProjet({ ...ETAT_VIDE, etape: "storyboard" })).toMatchObject({ statut: "direction", index: 6, libelle: "Étape 6 sur 7 · Storyboard" });
+    expect(resumeProjet({ ...ETAT_VIDE, etape: "storyboard" })).toMatchObject({ statut: "direction", index: 6, libelle: "Étape 6 sur 8 · Storyboard" });
     const tout = { visuel: "a", typo: "b", couleurs: "c", musique: "d", voix: "e", storyboard: "f" };
     // Validée seulement quand l'auteur a cliqué « Valider » (lot 4), pas quand tout est choisi.
     expect(resumeProjet({ ...ETAT_VIDE, etape: "recap", choix: tout }).statut).toBe("direction");

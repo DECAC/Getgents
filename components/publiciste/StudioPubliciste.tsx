@@ -9,7 +9,10 @@ import { ListeProjets } from "./ListeProjets";
 import { EtapeDirection } from "./EtapeDirection";
 import { EtapeVoix } from "./EtapeVoix";
 import { EtapeStoryboard } from "./EtapeStoryboard";
-import { coutCroquis, devisProduction, dureeTotale, sceneModifiee } from "@/lib/publicisteStoryboard";
+import { EtapeProduction } from "./EtapeProduction";
+import { lignesManquantes } from "./lignesVoix";
+import { coutCroquis, dureeTotale, sceneModifiee } from "@/lib/publicisteStoryboard";
+import { devisProduction } from "@/lib/publicisteProduction";
 import { ETAPES_DIRECTION, MA_VOIX, POLICES, VOIX_GEMINI, JEUX_VOIX, coutDirection, type EtapeDirection as IdEtapeDirection } from "@/lib/publicisteDirection";
 import {
   ETAPES_PUBLICISTE,
@@ -230,7 +233,9 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
       ? fiche.pret || etat.etape !== "entretien"
       : id === "recap"
         ? !!etat.valide
-        : id === "storyboard"
+        : id === "production"
+          ? false
+          : id === "storyboard"
           ? !!etat.storyboard && (etat.etape === "recap" || !!etat.valide)
           : !!etat.choix[id as keyof EtatProjet["choix"]];
 
@@ -258,8 +263,14 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
     etat.etape === "entretien"
       ? "Fond et forme, avant de produire"
       : etat.etape === "recap"
-        ? ""
-        : etat.etape === "storyboard"
+        ? etat.valide
+          ? "Direction validée"
+          : ""
+        : etat.etape === "production"
+          ? etat.production
+            ? `${Object.values(etat.production.images).filter((i) => i.fichier).length} image(s) sur ${etat.storyboard?.scenes.length ?? 0}`
+            : ""
+          : etat.etape === "storyboard"
           ? etat.storyboard
             ? `${etat.storyboard.scenes.length} scènes · ${dureeTotale(etat.storyboard.scenes)} s`
             : "Pas encore écrit"
@@ -292,8 +303,8 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
               <b>Le Publiciste</b>
               <small>{sousTitreProjet}</small>
             </span>
-            <span className={styles.cout} title="Coût de la direction artistique déjà engagé, hors voix (facturation Google et Mistral non relevée)">
-              <span className={styles.coutL}>Direction artistique</span>
+            <span className={styles.cout} title="Coût du projet déjà engagé (direction artistique et production), hors voix (facturation Google et Mistral non relevée)">
+              <span className={styles.coutL}>{etat.production ? "Projet" : "Direction artistique"}</span>
               <b>{coutTotal(etat).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $</b>
               <span>+ voix</span>
             </span>
@@ -303,8 +314,10 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
               <button
                 key={e.id}
                 type="button"
-                className={[styles.etapeB, fait(e.id) ? styles.fait : ""].join(" ")}
+                className={[styles.etapeB, fait(e.id) ? styles.fait : "", e.id === "production" && !etat.valide ? styles.etapeVerrou : ""].join(" ")}
                 aria-current={etat.etape === e.id ? "step" : undefined}
+                disabled={e.id === "production" && !etat.valide}
+                title={e.id === "production" && !etat.valide ? "Après « Valider et lancer la production »" : undefined}
                 onClick={() => aller(e.id)}
               >
                 <span className={styles.n}>{fait(e.id) && etat.etape !== e.id ? "✓" : String(i)}</span>
@@ -344,6 +357,8 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
               fiche={fiche}
               allerEntretien={() => aller("entretien")}
             />
+          ) : etat.etape === "production" ? (
+            <EtapeProduction projetId={projetId} etat={etat} modifier={modifier} fiche={fiche} coutDirection={coutDirectionSeule(etat)} />
           ) : etat.etape === "storyboard" ? (
             <EtapeStoryboard numero={index} projetId={projetId} etat={etat} modifier={modifier} fiche={fiche} allerEntretien={() => aller("entretien")} />
           ) : etat.etape === "voix" ? (
@@ -361,7 +376,7 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
                 Retour
               </button>
             )}
-            {index < ETAPES_PUBLICISTE.length - 1 && (
+            {index < ETAPES_PUBLICISTE.length - 1 && !(etat.etape === "recap" && !etat.valide) && (
               <button type="button" className={styles.bouton} onClick={() => aller(ETAPES_PUBLICISTE[index + 1].id)}>
                 {index === 0 ? "Vers la direction artistique" : "Suivant"}
               </button>
@@ -376,7 +391,7 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
 function Entete({ n, titre, sous }: { n: number; titre: string; sous: string }) {
   return (
     <div className={styles.intro}>
-      <span className={styles.mono}>{n ? `Étape ${n} sur 7` : "Avant de commencer"}</span>
+      <span className={styles.mono}>{n ? `Étape ${n} sur 8` : "Avant de commencer"}</span>
       <h2 className={styles.titre}>{titre}</h2>
       <p className={styles.sous}>{sous}</p>
     </div>
@@ -554,17 +569,41 @@ function Recap({
     : null;
   const recommencer = () => {
     setConfirmer(false);
-    modifier((e) => ({ ...e, etape: "visuel", choix: {}, direction: {}, storyboard: undefined, valide: undefined, voix: e.voix ? { ...e.voix, extraits: {}, lignes: undefined, ecartees: [], jeu: undefined } : undefined }));
+    modifier((e) => ({
+      ...e,
+      etape: "visuel",
+      choix: {},
+      direction: {},
+      storyboard: undefined,
+      valide: undefined,
+      production: undefined,
+      voix: e.voix ? { ...e.voix, extraits: {}, lignes: undefined, ecartees: [], jeu: undefined } : undefined,
+    }));
   };
+  const lancer = () =>
+    modifier((e) => ({ ...e, valide: true, etape: "production", production: e.production ?? { lancee: new Date().toISOString(), images: {}, depense: 0 } }));
+  const voix = (etat.choix.voix as Parameters<typeof lignesManquantes>[1] | undefined) ?? "charon";
+  const aDire = sb ? lignesManquantes(etat, voix, sb.scenes).length : 0;
+  const devis = devisProduction(sb?.scenes.length ?? 0, aDire);
+  const totalDevis = devis.reduce((a, d) => a + (d.cout ?? 0), 0);
+  const eur = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
   return (
     <>
-      <Entete n={7} titre="Valider la direction" sous="Vérifiez vos choix. La production ne démarre qu'après votre accord." />
+      <Entete n={7} titre="Valider la direction" sous="Vérifiez vos choix et ce que coûtera la production. Rien n'est fabriqué avant votre accord." />
       <Bulle>
-        <p>
-          {manque
-            ? `Il reste ${manque === 1 ? "un choix" : `${manque} choix`} à faire avant de lancer la production.`
-            : "Tout est choisi. Si vous validez, je produis les images finales, la voix et la musique complètes sur cette base, puis je vous montre le film."}
-        </p>
+        {manque ? (
+          <p>{`Il reste ${manque === 1 ? "un choix" : `${manque} choix`} à faire avant de lancer la production.`}</p>
+        ) : etat.valide ? (
+          <p>La direction est validée et la production lancée. Vous la suivez à l&apos;étape Production, où vous pouvez refaire une image ou la musique.</p>
+        ) : (
+          <>
+            <p>
+              Tout est choisi. Si vous validez, je lance la production : <strong>une image finale par scène</strong>, la <strong>musique complète</strong>, la voix, puis le montage en vidéo
+              verticale.
+            </p>
+            <p>Vous suivrez tout à l&apos;étape Production, où vous pourrez refaire une image ou la musique sans tout relancer.</p>
+          </>
+        )}
       </Bulle>
       <div className={styles.recap}>
         {ligne("Forme", "entretien", fiche.forme.forme || null, fiche.forme.forme ? (fiche.formeDecidee ? "Décidée au brief" : "Pressentie au brief") : undefined)}
@@ -575,10 +614,34 @@ function Recap({
         {ligne("Voix", "voix", nomChoisi("voix"), etat.choix.voix ? `Jeu : ${etat.voix?.jeu ? JEUX_VOIX.find((j) => j.id === etat.voix?.jeu)?.nom : "à préciser"}` : undefined)}
         {ligne("Storyboard", "storyboard", resumeSb, sb ? `${sb.scenes.length} scènes · ${dureeTotale(sb.scenes)} s` : undefined)}
       </div>
-      <Couts etat={etat} />
+      <div className={styles.couts}>
+        <Couts etat={etat} />
+        {!etat.valide && sb && (
+          <>
+            <b style={{ marginTop: 10 }}>Ce que va coûter la production</b>
+            {devis.map((d) => (
+              <div key={d.libelle}>
+                <span>{d.libelle}</span>
+                <span>{d.cout === null ? d.note : d.cout === 0 ? eur(0) : `≈ ${eur(d.cout)}`}</span>
+              </div>
+            ))}
+            <div className={styles.tot}>
+              <span>Total estimé</span>
+              <span>≈ {eur(totalDevis)} + voix</span>
+            </div>
+          </>
+        )}
+      </div>
+      {!etat.valide && sb && (
+        <p className={styles.note} style={{ margin: 0, maxWidth: 760 }}>
+          Environ quatre minutes. Ensuite, une image refaite coûte ≈ 0,14 $, la musique ≈ 0,08 $.
+        </p>
+      )}
       {etat.valide ? (
-        <div className={styles.valide}>
-          <b>Direction validée. </b>La production n&apos;est pas encore branchée dans le gent : elle arrive au lot suivant. Vos choix sont gardés dans ce projet.
+        <div className={styles.actionsRecap}>
+          <button type="button" className={[styles.bouton, styles.corail].join(" ")} onClick={() => aller("production")}>
+            Suivre la production
+          </button>
         </div>
       ) : confirmer ? (
         <div className={styles.confirmer} role="alert">
@@ -592,7 +655,7 @@ function Recap({
         </div>
       ) : (
         <div className={styles.actionsRecap}>
-          <button type="button" className={[styles.bouton, styles.corail].join(" ")} disabled={manque > 0 || !projetId} onClick={() => modifier((e) => ({ ...e, valide: true }))}>
+          <button type="button" className={[styles.bouton, styles.corail].join(" ")} disabled={manque > 0 || !projetId} onClick={lancer}>
             Valider et lancer la production
           </button>
           <button type="button" className={[styles.bouton, styles.leger].join(" ")} onClick={() => setConfirmer(true)} disabled={!projetId}>
@@ -604,8 +667,10 @@ function Recap({
   );
 }
 
+
 /** Ce qu'a coûté la direction artistique, mesuré, puis l'estimation de la production — comme le bloc de la maquette. */
-const coutTotal = (etat: EtatProjet) => Math.round((coutDirection(etat.direction, etat.depenseTexte).total + coutCroquis(etat.storyboard)) * 100) / 100;
+const coutDirectionSeule = (etat: EtatProjet) => Math.round((coutDirection(etat.direction, etat.depenseTexte).total + coutCroquis(etat.storyboard)) * 100) / 100;
+const coutTotal = (etat: EtatProjet) => Math.round((coutDirectionSeule(etat) + (etat.production?.depense ?? 0)) * 100) / 100;
 
 function Couts({ etat }: { etat: EtatProjet }) {
   const c = coutDirection(etat.direction, etat.depenseTexte);
@@ -613,12 +678,10 @@ function Couts({ etat }: { etat: EtatProjet }) {
   const nm = (etat.direction?.musique?.musique ?? []).filter((p) => p.cout !== undefined).length;
   const nc = (etat.storyboard?.scenes ?? []).filter((s) => s.coutCroquis !== undefined).length;
   const total = coutTotal(etat);
-  const devis = devisProduction(etat.storyboard?.scenes.length ?? 10);
-  const totalProd = devis.reduce((a, d) => a + (d.cout ?? 0), 0);
   const eur = (x: number) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
   return (
-    <div className={styles.couts}>
-      <b>Ce que coûte la direction artistique (déjà engagé)</b>
+    <>
+      <b>Déjà engagé{etat.production ? "" : " : la direction artistique"}</b>
       {total === 0 ? (
         <div>
           <span>Rien n&apos;a encore été généré pour ce projet.</span>
@@ -650,6 +713,12 @@ function Couts({ etat }: { etat: EtatProjet }) {
               <span>{eur(coutCroquis(etat.storyboard))}</span>
             </div>
           )}
+          {etat.production && (
+            <div>
+              <span>Production (images, musique, retouches)</span>
+              <span>{eur(etat.production.depense)}</span>
+            </div>
+          )}
           <div>
             <span>Voix (facturées par Google et Mistral)</span>
             <span>non relevé</span>
@@ -660,17 +729,6 @@ function Couts({ etat }: { etat: EtatProjet }) {
           </div>
         </>
       )}
-      <b style={{ marginTop: 10 }}>Estimation de la production</b>
-      {devis.map((d) => (
-        <div key={d.libelle}>
-          <span>{d.libelle}</span>
-          <span>{d.cout ? `≈ ${eur(d.cout)}` : "à décider"}</span>
-        </div>
-      ))}
-      <div className={styles.tot}>
-        <span>Total estimé</span>
-        <span>≈ {eur(totalProd)}</span>
-      </div>
-    </div>
+    </>
   );
 }

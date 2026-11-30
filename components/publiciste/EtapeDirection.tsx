@@ -167,7 +167,7 @@ export function EtapeDirection({
   return (
     <>
       <div className={styles.intro}>
-        <span className={styles.mono}>Étape {numero} sur 7</span>
+        <span className={styles.mono}>Étape {numero} sur 8</span>
         <h2 className={styles.titre}>{t.titre}</h2>
         <p className={styles.sous}>{t.sous}</p>
       </div>

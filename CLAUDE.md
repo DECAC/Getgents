@@ -1292,8 +1292,35 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   (8ᵉ étape, inaccessible avant validation) ne fait que SUIVRE et RETOUCHER —
   ni second devis ni second bouton. Maquette (états Valider, en cours, film
   prêt) : `mockups/recit/publiciste/production.html`,
-  https://claude.ai/artifact/Y7XwRtapYdtySRDYMAW3NW — À VALIDER avant le
-  code. Le premier lot (« atelier du film »,
+  https://claude.ai/artifact/Y7XwRtapYdtySRDYMAW3NW, VALIDÉE puis CODÉE
+  (30/11 ; `lib/publicisteProduction.ts`, `lib/filmRendu.ts`,
+  `EtapeProduction`, `rendu.ts`, routes `projets/<id>/production/plan`,
+  `/image`, `/musique`, `GET /fichiers`). « Valider et lancer » pose `valide`,
+  passe à l'étape `production` (inaccessible avant, `validerEtat` la ramène
+  à `recap`) et crée `production` ; l'écran Production produit ce qui manque
+  à son ouverture (un clic a déjà décidé) : PLAN des images (un appel
+  Sonnet : « dessin » OU « photo » par scène + une BIBLE commune —
+  personnages, lieux, technique — pour qu'on les reconnaisse d'une image à
+  l'autre ; ~38 s, ~0,05 $), puis images trois par trois (~27 s, 0,14 $
+  chacune), musique complète et répliques en parallèle. Images converties en
+  JPEG par `sharp` (dépendance DÉCLARÉE, embarquée : vérifié dans le
+  `.nft.json`). Piège payé (30/11) : `url.match(/^data:…;base64,(.+)$/)` sur
+  une image 2K (~10 Mo de texte) DÉPASSE LA PILE — neuf images payées,
+  aucune rangée, 500 sans un mot ; on lit l'en-tête puis on coupe.
+  **Reprise** : un onglet fermé en cours laisse des fichiers rangés et payés
+  que le projet ignore ; à l'ouverture, `GET /fichiers?prefixe=` +
+  `fichiersAReprendre` les réinscrit (le plus récent par scène) au lieu de
+  les repayer — vérifié : 0 génération relancée. Montage repris du lot 1
+  (`calendrier`, `dessinerImage`, `fabriquerMp4`, WebCodecs + `mp4-muxer`
+  redéclaré), images réduites à 1080 px en mémoire, musique coupée avec
+  fondu (boucle seulement si plus courte), limiteur au mélange, gain de voix
+  ×1,8 pour « Ma voix » (Voxtral rend plus bas). Vérifié en local (vrais
+  modèles) : 9 images en 80 s, MP4 1080×1920 30 i/s de 33 s en 23 s (21 Mo),
+  −18,1 LUFS, crête −2,1 dBTP, sous-titres incrustés ; image refaite avec
+  remarque ; rechargement. Son en OPUS ici (Chromium de l'agent sans AAC) :
+  le Mac de l'éditeur a l'AAC (relevé du 27/11). NON vérifié : Supabase
+  (envoi des JPEG, `fetch` des images et sons par le montage via adresses
+  signées — CORS du stockage), Mac réel, durée réelle de la reprise. Le premier lot (« atelier du film »,
   `d2819e3`, `bae9877`, annulés par `a8d5489`) : rendu MP4 WebCodecs et route
   de voix Mistral à REPRENDRE de l'historique.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut

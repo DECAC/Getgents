@@ -14,6 +14,7 @@
  */
 import { ETAPES_DIRECTION, validerProposition, validerVoix, type EtapeDirection, type EtatVoix, type Proposition } from "@/lib/publicisteDirection";
 import { validerStoryboard, type Storyboard } from "@/lib/publicisteStoryboard";
+import { validerProduction, type EtatProduction } from "@/lib/publicisteProduction";
 
 export const MARQUEUR_FICHE = "<!--FICHE-->";
 export const MARQUEUR_FICHE_FIN = "<!--/FICHE-->";
@@ -28,6 +29,8 @@ export const ETAPES_PUBLICISTE = [
   { id: "voix", nom: "Voix" },
   { id: "storyboard", nom: "Storyboard" },
   { id: "recap", nom: "Valider" },
+  // Après validation seulement (30/11, maquette production.html) : suivre et retoucher la fabrication du film.
+  { id: "production", nom: "Production" },
 ] as const;
 export type EtapePubliciste = (typeof ETAPES_PUBLICISTE)[number]["id"];
 
@@ -151,7 +154,7 @@ export interface EtatProjet {
   etape: EtapePubliciste;
   fiche: FichePubliciste;
   /** Choix de l'auteur, étape par étape (identifiants des pistes). */
-  choix: Partial<Record<Exclude<EtapePubliciste, "entretien" | "recap">, string>>;
+  choix: Partial<Record<Exclude<EtapePubliciste, "entretien" | "recap" | "production">, string>>;
   /** Lot 2 : la proposition en cours de chaque étape de direction (trois pistes). */
   direction?: Partial<Record<EtapeDirection, Proposition>>;
   /** Coût cumulé des appels de TEXTE (pistes) ; les fichiers ont le leur. */
@@ -162,8 +165,10 @@ export interface EtatProjet {
   depenseVoix?: number;
   /** Lot 4 : le storyboard (scènes, croquis, révision proposée). */
   storyboard?: Storyboard;
-  /** Lot 4 : la direction est validée par l'auteur (la production n'est pas encore branchée). */
+  /** Lot 4 : la direction est validée par l'auteur — c'est ce clic qui lance la production. */
   valide?: boolean;
+  /** Production : images finales, musique complète (le film, lui, reste dans le navigateur). */
+  production?: EtatProduction;
 }
 
 export const ETAT_VIDE: EtatProjet = { etape: "entretien", fiche: FICHE_VIDE, choix: {} };
@@ -178,11 +183,12 @@ export function validerEtat(brut: unknown): EtatProjet | null {
     return null;
   }
   const o = brut as Record<string, unknown>;
-  const etape = ETAPES_PUBLICISTE.some((e) => e.id === o.etape) ? (o.etape as EtapePubliciste) : "entretien";
+  let etape = ETAPES_PUBLICISTE.some((e) => e.id === o.etape) ? (o.etape as EtapePubliciste) : "entretien";
+  if (etape === "production" && o.valide !== true) etape = "recap";
   const choix: EtatProjet["choix"] = {};
   if (o.choix && typeof o.choix === "object") {
     for (const e of ETAPES_PUBLICISTE) {
-      if (e.id === "entretien" || e.id === "recap") continue;
+      if (e.id === "entretien" || e.id === "recap" || e.id === "production") continue;
       const v = texte((o.choix as Record<string, unknown>)[e.id], 60);
       if (v) choix[e.id] = v;
     }
@@ -200,6 +206,7 @@ export function validerEtat(brut: unknown): EtatProjet | null {
   const voix = validerVoix(o.voix);
   const depVoix = typeof o.depenseVoix === "number" && Number.isFinite(o.depenseVoix) && o.depenseVoix >= 0 ? Math.min(o.depenseVoix, 1000) : 0;
   const storyboard = validerStoryboard(o.storyboard);
+  const production = validerProduction(o.production);
   return {
     etape,
     fiche: validerFiche(o.fiche) ?? FICHE_VIDE,
@@ -210,6 +217,7 @@ export function validerEtat(brut: unknown): EtatProjet | null {
     depenseVoix: depVoix,
     ...(storyboard ? { storyboard } : {}),
     ...(o.valide === true ? { valide: true } : {}),
+    ...(production ? { production } : {}),
   };
 }
 
@@ -234,12 +242,18 @@ export function validerNom(brut: unknown): string | null {
 /** Ce que montre une carte de « Vos projets » : statut, étape en cours, avancement. */
 export function resumeProjet(etat: EtatProjet): { statut: StatutProjet; index: number; libelle: string } {
   const index = Math.max(0, ETAPES_PUBLICISTE.findIndex((e) => e.id === etat.etape));
-  if (etat.valide) return { statut: "validee", index: 7, libelle: "Validée · prête pour la production" };
+  if (etat.valide) {
+    const p = etat.production;
+    const n = etat.storyboard?.scenes.length ?? 0;
+    const faites = p ? Object.values(p.images).filter((i) => i.fichier).length : 0;
+    const libelle = !p ? "Validée · production à lancer" : faites < n || !p.musique ? `Production · ${faites} image${faites > 1 ? "s" : ""} sur ${n}` : "Production · film prêt à monter";
+    return { statut: "validee", index: 8, libelle };
+  }
   if (etat.etape === "entretien" && !etat.fiche.pret) {
     const { remplies, total } = remplissage(etat.fiche);
     return { statut: "entretien", index: 0, libelle: remplies ? `Le brief · fiche remplie à ${remplies} sur ${total}` : "Le brief · à commencer" };
   }
-  return { statut: "direction", index, libelle: index ? `Étape ${index} sur 7 · ${ETAPES_PUBLICISTE[index].nom}` : "Le brief · terminé" };
+  return { statut: "direction", index, libelle: index ? `Étape ${index} sur 8 · ${ETAPES_PUBLICISTE[index].nom}` : "Le brief · terminé" };
 }
 
 /** Le fil de conversation de l'entretien d'un projet, dans l'espace du gent. */

@@ -1,6 +1,5 @@
 import {
   aRedessiner,
-  devisProduction,
   differences,
   dureeVisee,
   fusionnerRevision,
@@ -81,8 +80,4 @@ describe("Publiciste, lot 4 : storyboard", () => {
     expect(promptCroquis("Un four", "Atelier chaud")).toMatch(/crayon graphite.*aucun texte.*Ambiance du film : Atelier chaud.*Scène : Un four/);
   });
 
-  it("estime la production d'après le nombre de scènes", () => {
-    expect(devisProduction(10)[0].libelle).toMatch(/≈ 15 dessins/);
-    expect(devisProduction(10)[3].cout).toBeNull();
-  });
 });

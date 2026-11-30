@@ -266,7 +266,7 @@ export function EtapeVoix({
   return (
     <>
       <div className={styles.intro}>
-        <span className={styles.mono}>Étape {numero} sur 7</span>
+        <span className={styles.mono}>Étape {numero} sur 8</span>
         <h2 className={styles.titre}>Voix</h2>
         <p className={styles.sous}>Six voix lisent le même texte : trois voix d&apos;homme, trois voix de femme. Et la vôtre, recomposée, si vous le souhaitez.</p>
       </div>

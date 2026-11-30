@@ -196,7 +196,7 @@ export function EtapeStoryboard({
 
   const intro = (
     <div className={styles.intro}>
-      <span className={styles.mono}>Étape {numero} sur 7</span>
+      <span className={styles.mono}>Étape {numero} sur 8</span>
       <h2 className={styles.titre}>Storyboard</h2>
       <p className={styles.sous}>
         {sb ? `${sb.scenes.length} scènes, ${dureeTotale(sb.scenes)} secondes. ` : ""}Les croquis sont volontairement grossiers : on juge le récit, pas le dessin.
