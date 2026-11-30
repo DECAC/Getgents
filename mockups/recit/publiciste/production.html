@@ -422,8 +422,8 @@ h2.titre { margin: 0; font-size: clamp(26px, 5.4vw, 38px); line-height: 1.08; le
       <button class="etape-b fait" type="button"><span class="n">✓</span>Musique</button>
       <button class="etape-b fait" type="button"><span class="n">✓</span>Voix</button>
       <button class="etape-b fait" type="button"><span class="n">✓</span>Storyboard</button>
-      <button class="etape-b fait" type="button"><span class="n">✓</span>Valider</button>
-      <button class="etape-b" type="button" aria-current="step"><span class="n">8</span>Production</button>
+      <button class="etape-b" type="button" id="nav-valider"><span class="n">7</span>Valider</button>
+      <button class="etape-b" type="button" id="nav-prod"><span class="n">8</span>Production</button>
     </nav>
   </div>
 </header>
@@ -431,31 +431,59 @@ h2.titre { margin: 0; font-size: clamp(26px, 5.4vw, 38px); line-height: 1.08; le
 <main>
   <section class="vue" aria-live="polite">
     <div class="demo" role="group" aria-label="État montré par la maquette"><b>Maquette, état :</b>
-      <button type="button" data-etat="avant" aria-pressed="true">Avant de lancer</button>
-      <button type="button" data-etat="cours" aria-pressed="false">En cours</button>
+      <button type="button" data-etat="valider" aria-pressed="true">Valider</button>
+      <button type="button" data-etat="cours" aria-pressed="false">Production en cours</button>
       <button type="button" data-etat="pret" aria-pressed="false">Film prêt</button>
     </div>
 
+    <div id="vue-valider" class="vue">
     <div class="intro">
-      <span class="mono">Après validation</span>
+      <span class="mono">Étape 7 sur 8</span>
+      <h2 class="titre">Valider la direction</h2>
+      <p class="sous">Vérifiez vos choix et ce que coûtera la production. Rien n'est fabriqué avant votre accord.</p>
+    </div>
+    <div class="bulle"><span class="avatar" aria-hidden="true">P</span><div class="txt">
+      <p>Tout est choisi. Si vous validez, je lance la production : <strong>une image finale par scène</strong>, la <strong>musique complète</strong>, la voix de Charon, puis le montage en vidéo verticale.</p>
+      <p>Vous suivrez tout à l'étape Production, où vous pourrez refaire une image ou la musique sans tout relancer.</p>
+    </div></div>
+    <div class="recap">
+      <div class="l"><span class="k">Forme</span><span class="v">Film d'une minute<small>Pressentie à l'entretien</small></span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Univers</span><span class="v">Cahier d'écolier, encre bleue</span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Lettres</span><span class="v">Montserrat et écriture d'écolier<small>Montserrat · Playwrite FR Trad</small></span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Couleurs</span><span class="v">Encre bleue et kraft</span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Musique</span><span class="v">Le souvenir qui serre le cœur</span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Voix</span><span class="v">Charon<small>Jeu : Confiée à l'oreille</small></span><button type="button">Modifier</button></div>
+      <div class="l"><span class="k">Storyboard</span><span class="v">Accepté tel quel<small>11 scènes · 72 s</small></span><button type="button">Modifier</button></div>
+    </div>
+    <div class="couts">
+      <b style="font-size:13px">Déjà engagé : la direction artistique</b>
+      <div><span>3 planches d'ambiance</span><span>0,42 $</span></div>
+      <div><span>3 extraits de musique</span><span>0,12 $</span></div>
+      <div><span>Storyboard, 11 croquis</span><span>0,38 $</span></div>
+      <div><span>Voix (facturées par Google)</span><span>non relevé</span></div>
+      <div class="tot"><span>Total hors voix</span><span>0,92 $</span></div>
+      <b style="font-size:13px;margin-top:10px">Ce que va coûter la production</b>
+      <div><span>11 images finales (Gemini 3 Pro Image, 2K)</span><span>≈ 1,51 $</span></div>
+      <div><span>Musique complète (Lyria 3 Pro)</span><span>≈ 0,08 $</span></div>
+      <div><span>Voix : les 9 répliques de Charon, déjà dites pour l'animatique</span><span>déjà faites</span></div>
+      <div><span>Montage et vidéo MP4, dans votre navigateur</span><span>0,00 $</span></div>
+      <div class="tot"><span>Total estimé</span><span>≈ 1,59 $ + voix</span></div>
+    </div>
+    <p class="note" style="margin:0;max-width:760px">Environ quatre minutes. Ensuite, une image refaite coûte ≈ 0,14 $, la musique ≈ 0,08 $.</p>
+    <div class="actions">
+      <button class="bouton corail" type="button" id="lancer">Valider et lancer la production</button>
+      <button class="bouton leger" type="button">Tout recommencer</button>
+    </div>
+    </div>
+
+    <div id="vue-prod" class="vue">
+    <div class="intro">
+      <span class="mono">Étape 8 sur 8</span>
       <h2 class="titre">Production</h2>
-      <p class="sous">Le film, fabriqué à partir de vos choix : les images finales, la musique complète, la voix retenue, puis le montage en vidéo verticale.</p>
+      <p class="sous">Le film se fabrique. Suivez l'avancement, revoyez chaque image, refaites ce qui ne vous va pas, puis récupérez la vidéo.</p>
     </div>
 
     <div class="bulle"><span class="avatar" aria-hidden="true">P</span><div class="txt" id="bulle"></div></div>
-
-    <section class="bloc" id="bloc-devis" aria-labelledby="t-devis">
-      <div class="bloc-tete"><h3 id="t-devis">Ce que va coûter la production</h3><span class="puce-etat" id="p-devis">Estimation</span></div>
-      <div class="devis">
-        <div><span>11 images finales (Gemini 3 Pro Image, 2K)</span><span>≈ 1,51 $</span></div>
-        <div><span>Musique complète, « Le souvenir qui serre le cœur » (Lyria 3 Pro)</span><span>≈ 0,08 $</span></div>
-        <div><span>Voix : les 9 répliques de Charon, déjà dites pour l'animatique</span><span>déjà faites</span></div>
-        <div><span>Montage et vidéo MP4, dans votre navigateur</span><span>0,00 $</span></div>
-        <div class="tot"><span>Total estimé</span><span>≈ 1,59 $ + voix</span></div>
-      </div>
-      <p class="note" style="margin:0">Environ quatre minutes. Rien n'est généré avant votre clic. Ensuite, vous pourrez refaire une image seule (≈ 0,14 $) ou la musique (≈ 0,08 $) sans tout relancer.</p>
-      <div class="actions" id="actions-devis"><button class="bouton corail" type="button" id="lancer">Lancer la production</button></div>
-    </section>
 
     <section class="bloc" id="bloc-images" aria-labelledby="t-images">
       <div class="bloc-tete"><h3 id="t-images"><span class="num">1</span>Images finales</h3><span class="puce-etat" id="p-images"></span></div>
@@ -495,6 +523,7 @@ h2.titre { margin: 0; font-size: clamp(26px, 5.4vw, 38px); line-height: 1.08; le
     </section>
 
     <div class="couts" id="couts-prod"></div>
+    </div>
   </section>
 </main>
 
@@ -547,7 +576,7 @@ const ICONE = { play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const eur = (x) => x.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $";
 
-let ETAT = "avant";
+let ETAT = "valider";
 const audio = new Audio(); let bouton = null, barre = null, duree = null;
 function lecteur(src, libelle) {
   const b = h("button", { class: "play", type: "button", "aria-label": "Écouter " + libelle, html: ICONE.play });
@@ -565,7 +594,7 @@ audio.addEventListener("pause", () => bouton && (bouton.innerHTML = ICONE.play))
 audio.addEventListener("timeupdate", () => { if (barre && audio.duration) { barre.style.width = (audio.currentTime / audio.duration * 100) + "%"; duree.textContent = fmt(audio.duration - audio.currentTime); } });
 
 const BULLES = {
-  avant: ["La direction est validée. Je produis maintenant le film : <strong>une image finale par scène</strong>, la <strong>musique complète</strong> sur la piste choisie, et la voix de Charon, déjà prête.",
+  valider: ["La direction est validée. Je produis maintenant le film : <strong>une image finale par scène</strong>, la <strong>musique complète</strong> sur la piste choisie, et la voix de Charon, déjà prête.",
           "Puis je monte le tout dans votre navigateur, en vidéo verticale. Voici ce que ça coûtera ; rien ne part avant votre clic."],
   cours: ["Les images arrivent trois par trois. Regardez-les dès qu'elles sont là : si l'une ne vous va pas, refaites-la seule, avec un mot sur ce qui cloche.",
           "La musique complète est prête. Le montage commencera quand toutes les images seront faites."],
@@ -573,28 +602,32 @@ const BULLES = {
          "Une image ou la musique ne vous va pas ? Refaites-la : seul ce morceau est régénéré, et le film se remonte tout seul."],
 };
 function etatImage(i) {
-  if (ETAT === "avant") return "attente";
+  if (ETAT === "valider") return "attente";
   if (ETAT === "pret") return "faite";
   return [0, 1, 2, 3, 5, 7].includes(i) ? "faite" : [4, 6, 8].includes(i) ? "cours" : "attente";
 }
 function rendre() {
   document.querySelectorAll(".demo button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.etat === ETAT)));
   $("#bulle").replaceChildren(...BULLES[ETAT].map((t) => h("p", { html: t })));
-  // Devis
-  $("#p-devis").textContent = ETAT === "avant" ? "Estimation" : "Lancée";
-  $("#p-devis").className = "puce-etat" + (ETAT === "avant" ? "" : " ok");
-  $("#actions-devis").hidden = ETAT !== "avant";
+  const enValider = ETAT === "valider";
+  $("#vue-valider").hidden = !enValider; $("#vue-prod").hidden = enValider;
+  $("#nav-valider").setAttribute("aria-current", enValider ? "step" : "false");
+  $("#nav-prod").setAttribute("aria-current", enValider ? "false" : "step");
+  $("#nav-valider").classList.toggle("fait", !enValider);
+  $("#nav-valider .n").textContent = enValider ? "7" : "✓";
+  $("#nav-prod").classList.toggle("verrou", enValider);
+  scrollTo(0, 0);
   // Images
   const faites = PLANS.filter((_, i) => etatImage(i) === "faite").length;
-  $("#p-images").textContent = ETAT === "avant" ? "Pas commencées" : faites === PLANS.length ? "11 sur 11" : `${faites} sur 11 · 3 en cours`;
+  $("#p-images").textContent = ETAT === "valider" ? "Pas commencées" : faites === PLANS.length ? "11 sur 11" : `${faites} sur 11 · 3 en cours`;
   $("#p-images").className = "puce-etat" + (faites === PLANS.length ? " ok" : ETAT === "cours" ? " cours" : "");
   $("#av-images").hidden = ETAT !== "cours"; $("#av-images i").style.width = (faites / 11 * 100) + "%";
   $("#images").replaceChildren(...PLANS.map((p, i) => carteImage(p, i)));
   // Son
-  $("#p-son").textContent = ETAT === "avant" ? "Pas commencé" : "Prêt"; $("#p-son").className = "puce-etat" + (ETAT === "avant" ? "" : " ok");
-  $("#lect-mus").replaceChildren(ETAT === "avant" ? h("span", { class: "note" }, "Composée au lancement, d'après la piste choisie (extrait de 30 s).") : lecteur("medias/mus-complete.mp3", "la musique complète"));
-  $("#note-mus").textContent = ETAT === "avant" ? "" : "Morceau de 71 s, coupé à la durée du film avec un fondu de fin. Maquette : morceau d'un autre projet, composé le 30/11 pour mesurer Lyria 3 Pro.";
-  $("#refaire-mus").hidden = ETAT === "avant";
+  $("#p-son").textContent = ETAT === "valider" ? "Pas commencé" : "Prêt"; $("#p-son").className = "puce-etat" + (ETAT === "valider" ? "" : " ok");
+  $("#lect-mus").replaceChildren(ETAT === "valider" ? h("span", { class: "note" }, "Composée au lancement, d'après la piste choisie (extrait de 30 s).") : lecteur("medias/mus-complete.mp3", "la musique complète"));
+  $("#note-mus").textContent = ETAT === "valider" ? "" : "Morceau de 71 s, coupé à la durée du film avec un fondu de fin. Maquette : morceau d'un autre projet, composé le 30/11 pour mesurer Lyria 3 Pro.";
+  $("#refaire-mus").hidden = ETAT === "valider";
   $("#lect-voix").replaceChildren(lecteur("medias/voix-charon.mp3", "le texte entier, voix de Charon"));
   // Montage
   const pret = ETAT === "pret";
@@ -603,20 +636,20 @@ function rendre() {
   $("#zone-mp4").replaceChildren(pret ? zoneMp4() : h("p", { class: "note", style: "margin:0" }, "Le montage commence quand les 11 images sont faites."));
   dessinerRepos();
   // Coûts
-  const c = ETAT === "avant" ? null : ETAT === "cours" ? [["6 images finales", 0.83], ["Musique complète", 0.08]] : [["11 images finales", 1.51], ["Musique complète", 0.08], ["1 image refaite (scène 4)", 0.14]];
+  const c = ETAT === "valider" ? null : ETAT === "cours" ? [["6 images finales", 0.83], ["Musique complète", 0.08]] : [["11 images finales", 1.51], ["Musique complète", 0.08], ["1 image refaite (scène 4)", 0.14]];
   $("#couts-prod").replaceChildren(h("b", { style: "font-size:13px" }, "Ce que coûte le projet (déjà engagé)"),
     h("div", {}, h("span", {}, "Direction artistique"), h("span", {}, eur(0.92))),
     ...(c || []).map(([n, x]) => h("div", {}, h("span", {}, "Production · " + n), h("span", {}, eur(x)))),
     h("div", {}, h("span", {}, "Voix (facturées par Google)"), h("span", {}, "non relevé")),
     h("div", { class: "tot" }, h("span", {}, "Total hors voix"), h("span", {}, eur(0.92 + (c || []).reduce((a, [, x]) => a + x, 0)))));
   $("#cout-haut").textContent = eur(0.92 + (c || []).reduce((a, [, x]) => a + x, 0));
-  $("#etat-pied").textContent = ETAT === "avant" ? "Rien n'est encore produit" : ETAT === "cours" ? "Production en cours : 6 images sur 11" : "Film prêt · 72 s";
+  $("#etat-pied").textContent = ETAT === "valider" ? "Tout est choisi" : ETAT === "cours" ? "Production en cours : 6 images sur 11" : "Film prêt · 72 s";
 }
 function carteImage(p, i) {
   const e = etatImage(i);
   const reelle = e === "faite" && finale(i);
   const cadre = h("div", { class: "cadre" }, h("img", { src: reelle ? finale(i) : croquis(i), alt: `Scène ${i + 1} : ${p.titre}`, class: e === "faite" ? "" : "croquis", loading: "lazy" }));
-  if (e === "attente") cadre.append(h("span", { class: "etat" }, ETAT === "avant" ? "Croquis" : "En attente"));
+  if (e === "attente") cadre.append(h("span", { class: "etat" }, ETAT === "valider" ? "Croquis" : "En attente"));
   if (e === "cours") cadre.append(h("span", { class: "etat" }, "Je peins…"));
   if (e === "faite" && !reelle) cadre.append(h("span", { class: "etat" }, "Croquis (maquette)"));
   if (e === "faite") cadre.append(h("button", { class: "voir", type: "button", "aria-label": `Comparer l'image et le croquis de la scène ${i + 1}`, onclick: () => ouvrir(i) }));
