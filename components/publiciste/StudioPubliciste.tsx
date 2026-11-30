@@ -12,7 +12,7 @@ import { EtapeStoryboard } from "./EtapeStoryboard";
 import { EtapeProduction } from "./EtapeProduction";
 import { lignesManquantes } from "./lignesVoix";
 import { coutCroquis, dureeTotale, dureeVisee, sceneModifiee } from "@/lib/publicisteStoryboard";
-import { devisProduction, devisVideo, dureePlan, prixPlan, qualitesPlans, suggererSoignes, PRIX_SECONDE_VIDEO, type QualitePlan } from "@/lib/publicisteProduction";
+import { devisProduction, devisVideo, dureePlan, planPret, prixPlan, qualitesPlans, suggererSoignes, PRIX_SECONDE_VIDEO, type QualitePlan } from "@/lib/publicisteProduction";
 import { ETAPES_DIRECTION, MA_VOIX, POLICES, VOIX_GEMINI, JEUX_VOIX, coutDirection, type EtapeDirection as IdEtapeDirection } from "@/lib/publicisteDirection";
 import {
   ETAPES_PUBLICISTE,
@@ -299,7 +299,9 @@ function Projet({ projetId, apercuDe, retourListe }: { projetId: string | null; 
           : ""
         : etat.etape === "production"
           ? etat.production
-            ? `${Object.values(etat.production.images).filter((i) => i.fichier).length} image(s) sur ${etat.storyboard?.scenes.length ?? 0}`
+            ? livrable === "film-video"
+              ? `${(etat.storyboard?.scenes ?? []).filter((s) => planPret(etat.production!, s.id) || etat.production!.figes?.includes(s.id)).length} plan(s) sur ${etat.storyboard?.scenes.length ?? 0}`
+              : `${Object.values(etat.production.images).filter((i) => i.fichier).length} image(s) sur ${etat.storyboard?.scenes.length ?? 0}`
             : ""
           : etat.etape === "storyboard"
           ? etat.storyboard
@@ -730,6 +732,7 @@ function Recap({
                 Vous avez choisi un <strong>film vidéo</strong> : chaque scène devient un vrai plan filmé, qui part de son image finale. Je peins d&apos;abord les images, puis je les fais
                 bouger, puis je monte le film avec la voix et la musique.
                 {Object.keys(sugg).length > 0 &&
+                  !etat.qualites &&
                   ` Je vous propose de soigner ${Object.keys(sugg).length === 1 ? "un plan" : "deux plans"} : ${Object.keys(sugg).length === 1 ? "c'est un gros plan" : "ce sont des gros plans"}, là où la qualité standard se trompe le plus. Changez-le plan par plan si vous voulez.`}
               </p>
             ) : (

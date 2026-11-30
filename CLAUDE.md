@@ -1353,6 +1353,37 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   la scène 1 (108 s, 0,30 $) : dessin à l'encre INTACT, aucune dérive.
   L'ÉTAPE 0 (choix du livrable) sortira AVEC ce lot : seuls les livrables
   construits y figurent (décision du 30/11).
+  **FILM VIDÉO et ÉTAPE 0 CODÉS (30/11, maquettes validées)** —
+  `lib/publicisteProduction.ts` (durées, prix, `suggererSoignes`,
+  `planAFilmer`, `planPret`, `devisVideo`, `promptPlanVideo`),
+  `lib/server/publicisteVideo.ts`, route `projets/<id>/production/video`
+  (POST confie le plan, GET l'interroge), migration 042 À PASSER AVANT (seau :
+  `video/mp4`, 50 Mo — des plans de 4 s pèsent jusqu'à 18 Mo, ~36 Mb/s ;
+  l'ancienne limite de 20 Mo en aurait refusé). Étape 0 : `LIVRABLES` (les
+  deux CONSTRUITS seulement), cartes avant le brief sur un projet NEUF
+  (`etat.livrable`), « Changer » dans la fiche, « Modifier » au Résumé tant
+  que rien n'est lancé ; un projet d'avant (brief commencé, sans livrable)
+  est un film en images. Le gent reçoit le livrable par un bloc
+  `[LIVRABLE]` joint au message POUR LE MODÈLE seulement
+  (`sendMessage(texte, cache)`) : le prompt système vient de l'espace, qui
+  ne connaît pas le projet. Plans : Veo confié dès que l'image est prête,
+  3 en cours au plus, la PAGE interroge toutes les 10 s (le `job` est gardé
+  dans le projet : un onglet fermé reprend) ; une image refaite fait
+  refilmer son plan ; « Garder l'image » (`figes`) gratuit. Le plan des
+  images écrit un « mouvement » par scène ; le prompt tient le cadre
+  jusqu'au bout (dérive vue à l'essai). Soignés SUGGÉRÉS sans modèle (mains,
+  visages) ; la qualité soignée n'a JAMAIS tourné (décision de l'éditeur).
+  **Piège payé : un plan Veo n'a qu'UNE image clé** (144 images) — fabriquer
+  le MP4 en SAUTANT à chaque image redécodait tout le plan : 26 s de film en
+  5 min 34. Les plans sont JOUÉS pendant la fabrication (`avancer`) : 28 s.
+  Second piège : deux chargements simultanés du montage (fin de production
+  + clic) faisaient échouer des plans (`ERR_CACHE_WRITE_FAILURE`) — un seul
+  chargement, hors cache, avec une seconde tentative. Essai réel (local,
+  mémoire, VRAIS modèles, 30/11) : 8 scènes, 8 images + 8 plans Lite de 4 s
+  en 6 min 34 (0,20 $ le plan), aperçu, MP4 1080×1920 de 26,6 s avec les
+  plans qui bougent, « Garder l'image », rechargement, téléphone. NON
+  vérifié : Supabase (plans de 10-20 Mo servis par adresse signée), Mac réel,
+  qualité soignée.
   **Étape 7 « Valider » renommée « Résumé »** (30/11, demande de l'éditeur),
   lignes dans cet ordre : Catégorie (figée « Film en images animées » tant que
   l'étape 0 n'existe pas, sans « Modifier » ; la forme dite au brief en

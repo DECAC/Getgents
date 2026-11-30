@@ -49,7 +49,39 @@ export async function preparerVideo(fichier: Blob): Promise<HTMLVideoElement> {
 }
 
 /**
- * Place un plan à l'instant voulu (fabrication du fichier : image par image).
+ * Amène un plan à l'instant voulu pendant la fabrication, en le JOUANT. Un
+ * plan Veo n'a qu'une image clé (144 images, mesuré le 30/11) : un saut
+ * redécode tout depuis le début, et sauter à chaque image prenait 0,4 s par
+ * image (26 s de film en 5 min 30). Joué, il avance au rythme du décodage.
+ * En avance sur l'instant voulu (encodage plus lent que la lecture), on le
+ * met en pause : il attend la fabrication. Au-delà de sa fin, il reste sur sa
+ * dernière image.
+ */
+export async function avancer(v: HTMLVideoElement, t: number): Promise<void> {
+  const cible = Math.max(0, Math.min(t, (v.duration || 0) - 0.04));
+  const demi = 1 / 60;
+  if (v.ended || v.currentTime >= cible - demi) {
+    if (!v.paused && v.currentTime > cible + 0.15) v.pause();
+    return;
+  }
+  if (v.currentTime > cible + 0.5 || cible - v.currentTime > 2) {
+    // Très loin (première image d'une scène déjà jouée) : un saut, exceptionnel.
+    await caler(v, cible);
+    return;
+  }
+  if (v.paused) void v.play().catch(() => {});
+  const limite = performance.now() + 3000;
+  while (v.currentTime < cible - demi && !v.ended && performance.now() < limite) {
+    await new Promise<void>((ok) => {
+      const rvfc = (v as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number }).requestVideoFrameCallback;
+      if (rvfc) rvfc.call(v, () => ok());
+      else setTimeout(ok, 10);
+    });
+  }
+}
+
+/**
+ * Place un plan à l'instant voulu par un SAUT (lent sur un plan Veo : voir `avancer`).
  * Au-delà de sa fin, il reste sur sa dernière image : une scène allongée pour
  * sa voix ne montre jamais de noir.
  */

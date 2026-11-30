@@ -6,7 +6,7 @@ import { apiFetchInit } from "@/lib/apiFetch";
 import { Lecteur } from "./Lecteur";
 import { Visionneuse } from "./Animatique";
 import { arreterLecture, enchainer, lignesManquantes, preparerLignes, urlFichier } from "./lignesVoix";
-import { brancherSon, caler, capacites, dessinerImage, fabriquerMp4, mixer, preparerImage, preparerVideo, type ImageScene } from "./rendu";
+import { avancer, brancherSon, caler, capacites, dessinerImage, fabriquerMp4, mixer, preparerImage, preparerVideo, type ImageScene } from "./rendu";
 import { calendrier, sceneA, nomFichierFilm, FORMAT_VERTICAL, GAIN_VOIX_GEMINI, GAIN_VOIX_MISTRAL, type Calendrier, type SceneFilm } from "@/lib/filmRendu";
 import type { EtatProjet, FichePubliciste } from "@/lib/publiciste";
 import { MA_VOIX, VOIX_GEMINI, JEUX_VOIX, type IdVoix } from "@/lib/publicisteDirection";
@@ -837,15 +837,34 @@ function Montage({ projetId, etat, scenes, pret, voix, titre, video }: { projetI
     if (film) URL.revokeObjectURL(film.url);
   }, [film]);
 
+  // Un seul chargement à la fois : à la fin de la production, l'écran et un clic « Regarder » en lançaient deux,
+  // et le cache du navigateur refusait des plans (ERR_CACHE_WRITE_FAILURE, vu à l'essai du 30/11).
+  const enCharge = useRef<{ cle: string; p: Promise<typeof charge> } | null>(null);
   const charger = async () => {
     if (!projetId) return null;
     if (charge && charge.cle === cle) return charge;
+    if (enCharge.current?.cle === cle) return enCharge.current.p;
+    const p2 = chargerVraiment();
+    enCharge.current = { cle, p: p2 };
+    return p2.finally(() => {
+      if (enCharge.current?.p === p2) enCharge.current = null;
+    });
+  };
+  const chargerVraiment = async () => {
+    if (!projetId) return null;
     setEtatMontage("Je rassemble les images, la voix et la musique…");
     const decode = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    // Hors cache (des plans de 10 à 20 Mo le saturent), et une seconde tentative.
     const blob = async (nom: string) => {
-      const r = await fetch(urlFichier(projetId, nom));
-      if (!r.ok) throw new Error(`fichier ${r.status}`);
-      return r.blob();
+      for (let essai = 1; ; essai++) {
+        try {
+          const r = await fetch(urlFichier(projetId, nom), { cache: "no-store" });
+          if (!r.ok) throw new Error(`fichier ${r.status}`);
+          return await r.blob();
+        } catch (e) {
+          if (essai >= 2) throw e;
+        }
+      }
     };
     const audio = async (nom: string | undefined) => (nom ? decode.decodeAudioData(await (await blob(nom)).arrayBuffer()) : undefined);
     try {
@@ -935,16 +954,16 @@ function Montage({ projetId, etat, scenes, pret, voix, titre, video }: { projetI
       const caps = await capacites(largeur, hauteur);
       if (!caps.video) throw new Error("Ce navigateur ne sait pas fabriquer de vidéo H.264. Essayez Chrome ou Safari récents, sur ordinateur.");
       const son = await mixer(c.cal, c.voix, c.musique, 1, gainVoix);
-      c.images.forEach((im) => im?.video?.pause());
-      // Film vidéo : avant chaque image, la scène courante (et la précédente pendant le fondu) est calée sur l'instant voulu.
+      // Film vidéo : chaque plan repart de son début, puis est JOUÉ au rythme de la fabrication (`avancer`).
+      await Promise.all(c.images.map((im) => (im?.video ? (im.video.pause(), caler(im.video, 0)) : undefined)));
       const avantImage = c.images.some((im) => im?.video)
         ? async (t: number) => {
             const i = sceneA(c.cal, t);
             const sc = c.cal.scenes;
-            const vi = c.images[i]?.video;
-            if (vi) await caler(vi, t - sc[i].debut);
             const vp = i > 0 ? c.images[i - 1]?.video : undefined;
-            if (vp && t - sc[i].debut < 0.8) await caler(vp, t - sc[i - 1].debut);
+            if (vp && !vp.paused) vp.pause(); // la scène précédente reste sur l'image où elle s'est arrêtée, sous le fondu
+            const vi = c.images[i]?.video;
+            if (vi) await avancer(vi, t - sc[i].debut);
           }
         : undefined;
       const blob = await fabriquerMp4({ largeur, hauteur, cal: c.cal, scenes: scenesFilm, images: c.images, son, caps, sousTitres: true, progression: setProgres, annule: () => annule.current, avantImage });
