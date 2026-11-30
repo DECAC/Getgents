@@ -1274,7 +1274,23 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   musique, visionneuse, texte entier, récapitulatif, rechargement,
   téléphone. NON vérifié : Supabase (croquis et sons servis par adresse
   signée : `fetch` de l'animatique vers le stockage exige ses en-têtes CORS).
-  Lot suivant : la PRODUCTION (rien de décidé). Le premier lot (« atelier du film »,
+  **PRODUCTION (30/11, décisions de l'éditeur)** : d'abord un film MP4
+  9:16 (1080×1920), rendu dans le NAVIGATEUR (WebCodecs, méthode C de
+  l'essai du 27/11), gardé sur l'appareil ; images finales
+  `gemini-3-pro-image` en `image_size: "2K"` (1536×2752, MÊME prix que le
+  1K : 0,137 $, ~23 s ; PNG de 7,6 Mo → à convertir en JPEG dans le
+  navigateur avant rangement), choisi après comparaison avec le Pro 1K et
+  le Flash (0,07 $, 768×1376, rendu plus « IA ») ; musique complète
+  `google/lyria-3-pro-preview` (mesuré : 0,08 $, 17 s ; durée NON
+  maîtrisée — ~50 s demandées, 71,7 s rendues ; coupée à la durée du film
+  avec fondu). Piège payé : décrire l'univers « le dessin, puis les vraies
+  images » fait mélanger dessin et photo DANS chaque image — la consigne
+  doit dire par scène « dessin » OU « photo ». Autre piège : OpenRouter
+  refuse TOUTE image (402) sous 1 $ de solde. Maquette de l'écran
+  (9ᵉ étape « Production », trois états) :
+  `mockups/recit/publiciste/production.html`,
+  https://claude.ai/artifact/Y7XwRtapYdtySRDYMAW3NW — À VALIDER avant le
+  code. Le premier lot (« atelier du film »,
   `d2819e3`, `bae9877`, annulés par `a8d5489`) : rendu MP4 WebCodecs et route
   de voix Mistral à REPRENDRE de l'historique.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
