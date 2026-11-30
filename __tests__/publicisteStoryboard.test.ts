@@ -1,5 +1,6 @@
 import {
   aRedessiner,
+  consigneRevision,
   differences,
   dureeVisee,
   fusionnerRevision,
@@ -80,4 +81,16 @@ describe("Publiciste, lot 4 : storyboard", () => {
     expect(promptCroquis("Un four", "Atelier chaud")).toMatch(/crayon graphite.*aucun texte.*Ambiance du film : Atelier chaud.*Scène : Un four/);
   });
 
+});
+
+describe("révision : un élément vu seulement sur les croquis", () => {
+  // Vécu : « retire la tour Eiffel des scènes 3 à 7 » → « je ne les vois pas ».
+  // Le modèle ne lit que le texte ; la tour venait de l'ambiance de l'univers.
+  it("dit au Publiciste qu'il ne voit pas les croquis et comment exclure l'élément", () => {
+    const x = { voit: "Une rue pavée", vo: "", entend: "", trans: "" };
+    const c = consigneRevision({ fond: {}, forme: {} } as never, {}, [{ id: "s1", titre: "Rue", duree: 4, ...x, origine: x }], "retire la tour Eiffel");
+    expect(c).toMatch(/ne vois PAS les croquis/);
+    expect(c).toMatch(/excluant explicitement/);
+    expect(c).toMatch(/Ne réponds jamais que tu ne vois pas/);
+  });
 });

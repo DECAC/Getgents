@@ -203,6 +203,9 @@ export function consigneRevision(fiche: FichePubliciste, c: ContexteStoryboard, 
     "Applique ses demandes (ajouter, supprimer, déplacer, rythme, fin) et garde ses corrections de scène telles quelles. " +
     "Garde l'\"id\" de chaque scène conservée (même déplacée ou retouchée) ; une scène NOUVELLE prend un id neuf (\"n1\", \"n2\"…). " +
     "Ne change PAS une scène que rien ne demande de changer : un mot changé = un croquis redessiné. " +
+    "Tu ne vois PAS les croquis : ils sont dessinés d'après \"voit\" ET l'ambiance de l'univers visuel, qui peut y ajouter des éléments absents du texte (monument, décor, objet, personnage). " +
+    "Si l'auteur demande de retirer ou de changer un élément dans des scènes dont le texte ne le mentionne pas, crois-le : réécris le \"voit\" de CES scènes en l'excluant explicitement " +
+    "(par exemple « …, sans la tour Eiffel ni aucun monument reconnaissable »), c'est ce qui fait redessiner leur croquis. Ne réponds jamais que tu ne vois pas l'élément. " +
     "Dans la bulle, dis en une phrase ce que tu as changé. Tu réponds UNIQUEMENT par un objet JSON valide, sans texte autour.\n\n" +
     contexte(fiche, c) +
     `\n\nSTORYBOARD ACTUEL :\n${JSON.stringify(actuel)}\n\nCE QUE DEMANDE L'AUTEUR :\n${demandeRevision(scenes, commentaire) || "(rien de précis : resserre le récit)"}\n\n` +
