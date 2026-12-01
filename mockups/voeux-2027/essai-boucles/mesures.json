@@ -1,0 +1,50 @@
+[
+ {
+  "nom": "A1-neige",
+  "tempo": 83.4,
+  "duree": 11.854,
+  "mesure": 2.963,
+  "accord_debut_fin": 0.96,
+  "depuis": 12.9
+ },
+ {
+  "nom": "A2-atelier",
+  "tempo": 83.4,
+  "duree": 11.796,
+  "mesure": 2.949,
+  "accord_debut_fin": 0.97,
+  "depuis": 43.0
+ },
+ {
+  "nom": "A3-auberge",
+  "tempo": 83.4,
+  "duree": 11.505,
+  "mesure": 2.876,
+  "accord_debut_fin": 0.91,
+  "depuis": 80.3
+ },
+ {
+  "nom": "B1-neige",
+  "tempo": 80.7,
+  "duree": 11.796,
+  "mesure": 2.949,
+  "accord_debut_fin": 0.96,
+  "depuis": 11.7
+ },
+ {
+  "nom": "B2-atelier",
+  "tempo": 80.7,
+  "duree": 11.831,
+  "mesure": 2.958,
+  "accord_debut_fin": 0.92,
+  "depuis": 4.0
+ },
+ {
+  "nom": "B3-auberge",
+  "tempo": 82.0,
+  "duree": 11.831,
+  "mesure": 2.958,
+  "accord_debut_fin": 0.93,
+  "depuis": 14.1
+ }
+]

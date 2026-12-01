@@ -1,0 +1,213 @@
+<title>Essai des boucles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : deux bancs d'essai côte à côte (A et B), chacun une petite scène qui boucle ; on passe de scène en scène au clic,
+   comme dans l'expérience finale. Même nuit d'hiver que le storyboard : un seul thème, sombre. */
+:root {
+  --nuit: #0e1422; --nuit-2: #151d30; --carte: #1b2438; --trait: #2c3752;
+  --neige: #eef2f8; --brume: #a9b4c9; --cendre: #7b879f; --braise: #f0a35c; --givre: #9fc3e6;
+  --f-titre: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --f-texte: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+body { background: var(--nuit); color: var(--neige); font-family: var(--f-texte); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1180px; margin: 0 auto; padding-block: 36px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+.lab { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--cendre); }
+h1 { margin: 0; font-family: var(--f-titre); font-weight: 400; font-size: clamp(32px, 6vw, 52px); line-height: 1.05; }
+.chapo { margin: 0; max-width: 66ch; color: var(--brume); }
+.commandes { display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; }
+.bt { border: 1px solid var(--trait); background: transparent; color: var(--neige); border-radius: 999px; padding: 10px 20px; font: inherit; font-size: 14.5px; cursor: pointer; }
+.bt.plein { background: var(--braise); border-color: var(--braise); color: #1b1208; font-weight: 600; }
+.bt:focus-visible, .scene:focus-visible { outline: 2px solid var(--givre); outline-offset: 3px; }
+label.lit { display: inline-flex; gap: 8px; align-items: center; color: var(--brume); font-size: 14px; cursor: pointer; }
+.bancs { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .bancs { grid-template-columns: 1fr 1fr; } }
+.banc { background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; display: grid; min-width: 0; }
+.banc-t { padding: 14px 16px 10px; display: grid; gap: 2px; }
+.banc-t b { font-family: var(--f-titre); font-weight: 400; font-size: 24px; }
+.banc-t span { color: var(--brume); font-size: 13.5px; }
+.scene { position: relative; aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; background: #0a0f1a; cursor: pointer; border: 0; padding: 0; width: 100%; display: block; }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s ease; transform: scale(1.04); }
+.scene img.vue { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .scene img.vue { animation: respire 12s ease-in-out infinite alternate; } }
+@keyframes respire { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
+.scene .invite { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(10,15,26,.78); color: var(--neige); font-size: 13px; white-space: nowrap; }
+.scene .invite.attente { color: var(--braise); }
+.scene .nom { position: absolute; left: 12px; top: 10px; font-family: var(--f-titre); font-size: 22px; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+.mesures { padding: 12px 16px 16px; display: grid; gap: 6px; font-size: 13px; color: var(--brume); }
+.mesures div { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.mesures div.actif { color: var(--neige); }
+.pied { color: var(--cendre); font-size: 13px; max-width: 72ch; }
+</style>
+
+<div class="page">
+  <header style="display:grid;gap:12px">
+    <span class="lab">Vœux 2027 · essai des boucles musicales · couleur intime</span>
+    <h1>Trois scènes qui bouclent, un clic pour passer</h1>
+    <p class="chapo">Chaque scène tourne sans fin. Touchez l'image : le passage attend le début de la mesure suivante, un son de passage le marque, et la boucle suivante prend le relais. Écoutez surtout deux choses : la couture de chaque boucle (un hoquet toutes les 12 secondes ?) et les passages (justes, ou faux ?).</p>
+    <div class="commandes">
+      <button class="bt plein" type="button" id="demarrer">Commencer l'essai (son activé)</button>
+      <label class="lit"><input type="checkbox" id="lit" checked> Nappe de fond (mi♭) sous les boucles</label>
+    </div>
+  </header>
+
+  <div class="bancs">
+    <section class="banc" aria-labelledby="t-a">
+      <div class="banc-t"><b id="t-a">A · découpées dans la piste intime</b><span>Trois passages de la même musique : même tonalité, même tempo.</span></div>
+      <button class="scene" type="button" id="scene-a" aria-label="Scène de l'essai A : toucher pour passer à la suivante"></button>
+      <div class="mesures" id="mes-a"></div>
+    </section>
+    <section class="banc" aria-labelledby="t-b">
+      <div class="banc-t"><b id="t-b">B · composées par Lyria, une par scène</b><span>Lyria a rendu trois tonalités différentes (ré, do, si♭ mineur) ; ramenées vers mi♭ en décalant leur hauteur.</span></div>
+      <button class="scene" type="button" id="scene-b" aria-label="Scène de l'essai B : toucher pour passer à la suivante"></button>
+      <div class="mesures" id="mes-b"></div>
+    </section>
+  </div>
+
+  <p class="pied">Un seul banc joue à la fois : en toucher un arrête l'autre. Les boucles font 4 mesures (≈ 12 s) ; elles n'ont été que mesurées de mon côté, pas écoutées. Le son de passage et la nappe sont joués par le navigateur, à titre d'esquisse.</p>
+</div>
+
+<script>
+(() => {
+"use strict";
+const SCENES = [
+  { nom: "La neige", img: "medias/t03.jpg" },
+  { nom: "L'atelier", img: "medias/t05.jpg" },
+  { nom: "L'auberge", img: "medias/t10.jpg" },
+];
+const BANCS = {
+  a: { fichiers: ["A1-neige.wav", "A2-atelier.wav", "A3-auberge.wav"], mesures: [] },
+  b: { fichiers: ["B1-neige.wav", "B2-atelier.wav", "B3-auberge.wav"], mesures: [] },
+};
+const $ = (s) => document.querySelector(s);
+let ctx = null, sortie = null, nappe = null;
+const tampons = {};
+let joue = null; // { banc, i, src, g, debut, duree, passage }
+
+// Les images de chaque banc, posées une fois
+for (const k of Object.keys(BANCS)) {
+  const sc = $("#scene-" + k);
+  SCENES.forEach((s, i) => { const im = document.createElement("img"); im.src = s.img; im.alt = ""; if (i === 0) im.className = "vue"; sc.append(im); });
+  const nom = document.createElement("span"); nom.className = "nom"; nom.textContent = SCENES[0].nom; sc.append(nom);
+  const inv = document.createElement("span"); inv.className = "invite"; inv.textContent = "Touchez pour écouter"; sc.append(inv);
+}
+
+fetch("mesures.json").then((r) => r.json()).then((m) => {
+  for (const k of Object.keys(BANCS)) {
+    const box = $("#mes-" + k);
+    BANCS[k].fichiers.forEach((f, i) => {
+      const x = m.find((y) => y.nom + ".wav" === f);
+      const d = document.createElement("div"); d.dataset.i = i;
+      d.innerHTML = `<span>${SCENES[i].nom}</span><span>${x ? `${x.tempo} bpm · mesure ${x.mesure.toFixed(2)} s · couture ${x.accord_debut_fin}` : ""}</span>`;
+      box.append(d);
+    });
+  }
+}).catch(() => {});
+
+async function demarrer() {
+  if (ctx) return;
+  const C = window.AudioContext || window.webkitAudioContext;
+  ctx = new C();
+  try { await ctx.resume(); } catch (e) { /* le prochain geste le relancera */ }
+  sortie = ctx.createDynamicsCompressor(); sortie.threshold.value = -6; sortie.connect(ctx.destination);
+  $("#demarrer").textContent = "Chargement des boucles…";
+  await Promise.all(Object.values(BANCS).flatMap((b) => b.fichiers).map(async (f) => {
+    const ab = await (await fetch(f)).arrayBuffer();
+    tampons[f] = await ctx.decodeAudioData(ab);
+  }));
+  $("#demarrer").textContent = "Son prêt : touchez une scène";
+  majNappe();
+}
+
+// La nappe : mi♭ et si♭ graves, tenus, qui respirent lentement — le « lit » qui ne s'arrête jamais.
+function majNappe() {
+  if (!ctx) return;
+  const veut = $("#lit").checked && joue;
+  if (veut && !nappe) {
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(sortie);
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700; f.connect(g);
+    const osc = [77.78, 116.54, 155.56].map((hz, n) => { const o = ctx.createOscillator(); o.type = n ? "sine" : "triangle"; o.frequency.value = hz; o.detune.value = (n - 1) * 4; o.connect(f); o.start(); return o; });
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 0.012; lfo.connect(lg); lg.connect(g.gain); lfo.start();
+    g.gain.setTargetAtTime(0.035, ctx.currentTime, 1.2);
+    nappe = { g, osc: [...osc, lfo] };
+  } else if (!veut && nappe) {
+    const n = nappe; nappe = null;
+    n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.6);
+    setTimeout(() => n.osc.forEach((o) => { try { o.stop(); } catch (e) {} }), 3000);
+  }
+}
+$("#lit").addEventListener("change", majNappe);
+
+function lancer(banc, i, quand) {
+  const src = ctx.createBufferSource(); src.buffer = tampons[BANCS[banc].fichiers[i]]; src.loop = true;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, quand); g.gain.linearRampToValueAtTime(0.9, quand + 1.2);
+  src.connect(g); g.connect(sortie); src.start(quand);
+  return { banc, i, src, g, debut: quand, duree: src.buffer.duration };
+}
+function eteindre(j, quand) {
+  j.g.gain.cancelScheduledValues(quand); j.g.gain.setValueAtTime(j.g.gain.value || 0.9, quand); j.g.gain.linearRampToValueAtTime(0, quand + 1.5);
+  try { j.src.stop(quand + 1.6); } catch (e) {}
+}
+// Le son de passage : un balayage de souffle et trois notes de célesta en mi♭ (esquisse, jouée par le navigateur).
+function sonPassage(quand) {
+  const n = ctx.sampleRate * 1.2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * k / n), 2);
+  const s = ctx.createBufferSource(); s.buffer = b;
+  const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2; f.frequency.setValueAtTime(600, quand - 0.6); f.frequency.exponentialRampToValueAtTime(5000, quand + 0.4);
+  const g = ctx.createGain(); g.gain.value = 0.18; s.connect(f); f.connect(g); g.connect(sortie); s.start(quand - 0.6);
+  [622.25, 783.99, 932.33].forEach((hz, k) => {
+    const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = hz * 2;
+    const e = ctx.createGain(); const t = quand + k * 0.11;
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.09, t + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    o.connect(e); e.connect(sortie); o.start(t); o.stop(t + 1.7);
+  });
+}
+
+function vue(banc, i) {
+  const sc = $("#scene-" + banc);
+  sc.querySelectorAll("img").forEach((im, k) => im.classList.toggle("vue", k === i));
+  sc.querySelector(".nom").textContent = SCENES[i].nom;
+  document.querySelectorAll(`#mes-${banc} div`).forEach((d) => d.classList.toggle("actif", Number(d.dataset.i) === i));
+}
+function invite(banc, texte, attente) {
+  const inv = $(`#scene-${banc} .invite`); inv.textContent = texte; inv.classList.toggle("attente", !!attente);
+}
+
+async function toucher(banc) {
+  if (!ctx) await demarrer();
+  if (!ctx) return;
+  if (ctx.state !== "running") await ctx.resume().catch(() => {});
+  const maint = ctx.currentTime;
+  if (!joue || joue.banc !== banc) {
+    // Changer de banc : l'autre s'éteint, celui-ci commence à sa première scène.
+    if (joue) { eteindre(joue, maint); invite(joue.banc, "Touchez pour écouter"); vue(joue.banc, 0); }
+    joue = lancer(banc, 0, maint + 0.05); vue(banc, 0); invite(banc, "Touchez l'image pour passer à la scène suivante");
+    majNappe();
+    return;
+  }
+  if (joue.passage) return; // un passage est déjà prévu
+  const mesure = joue.duree / 4;
+  const ecoule = (maint - joue.debut) % joue.duree;
+  let attente = mesure - (ecoule % mesure);
+  if (attente < 0.25) attente += mesure; // trop près : à la mesure d'après
+  const quand = maint + attente;
+  const suivante = (joue.i + 1) % SCENES.length;
+  joue.passage = true;
+  invite(banc, `Passage au début de la prochaine mesure (${attente.toFixed(1)} s)…`, true);
+  sonPassage(quand);
+  const ancien = joue;
+  eteindre(ancien, quand);
+  joue = lancer(banc, suivante, quand);
+  setTimeout(() => { vue(banc, suivante); invite(banc, "Touchez l'image pour passer à la scène suivante"); }, attente * 1000);
+}
+
+$("#demarrer").addEventListener("click", demarrer);
+$("#scene-a").addEventListener("click", () => toucher("a"));
+$("#scene-b").addEventListener("click", () => toucher("b"));
+})();
+</script>
