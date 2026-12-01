@@ -1,0 +1,705 @@
+<title>Vœux 2027, ouverture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Un plan-séquence plein écran : le fil (DOM), la courbe (canevas), le conte (plans peints), la neige (canevas) par-dessus. */
+:root {
+  color-scheme: dark;
+  --nuit: #050b1d;
+  --nuit-2: #0d1a3a;
+  --neige: #eef2fa;
+  --or: #e8c27a;
+  --fil-fond: #eceef2;
+  --fil-carte: #ffffff;
+  --fil-encre: #1f2430;
+  --fil-gris: #6b7280;
+  --fil-trait: #dfe2e8;
+  --f-conte: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --f-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html, body { height: 100%; }
+body { margin: 0; background: var(--nuit); color: var(--neige); font-family: var(--f-ui); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#scene { position: fixed; inset: 0; overflow: hidden; }
+.couche { position: absolute; inset: 0; }
+canvas.couche { width: 100%; height: 100%; display: block; }
+
+/* ── Écran d'entrée ── */
+#entree { z-index: 40; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 30%, var(--nuit-2), var(--nuit)); transition: opacity .9s ease; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#entree.parti { opacity: 0; pointer-events: none; }
+.entree-in { display: grid; gap: 18px; justify-items: center; text-align: center; max-width: 34rem; }
+.entree-in h1 { font: 400 clamp(30px, 5vw, 52px)/1.1 var(--f-conte); margin: 0; text-wrap: balance; letter-spacing: .005em; }
+.entree-in p { margin: 0; color: #b9c3da; font-size: 15px; line-height: 1.5; }
+.entree-bts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.bt { font: 600 15px var(--f-ui); border-radius: 999px; padding: 12px 24px; cursor: pointer; border: 1px solid rgba(238,242,250,.35); background: transparent; color: var(--neige); }
+.bt.plein { background: var(--neige); color: var(--nuit); border-color: var(--neige); }
+.bt:focus-visible, button:focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
+#copie-ok { font-size: 13px; color: var(--or); min-height: 1.2em; }
+
+/* ── Temps 1 : le fil ── */
+#fil { z-index: 10; background: var(--fil-fond); color: var(--fil-encre); overflow: hidden; transition: opacity 1s ease; }
+#fil .monde { position: absolute; inset: 0; transform-origin: 50% 50%; transition: transform 1.7s cubic-bezier(.6,0,.2,1); }
+.barre { height: 52px; background: var(--fil-carte); border-bottom: 1px solid var(--fil-trait); display: flex; align-items: center; gap: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.barre .marque { width: 30px; height: 30px; border-radius: 8px; background: #c9ced8; }
+.barre .recherche { height: 32px; flex: 0 1 260px; border-radius: 6px; background: #eef0f4; }
+.barre .icones { margin-left: auto; display: flex; gap: 18px; }
+.barre .icones i { width: 22px; height: 22px; border-radius: 6px; background: #d6dae2; display: block; }
+.colonne { width: min(560px, calc(100% - 24px)); margin: 18px auto 0; display: grid; gap: 12px; }
+.carte { background: var(--fil-carte); border: 1px solid var(--fil-trait); border-radius: 10px; padding: 14px 16px; }
+.carte.fantome { display: grid; gap: 8px; }
+.carte.fantome i { display: block; height: 10px; border-radius: 4px; background: #eceff3; }
+.carte header { display: flex; gap: 10px; align-items: center; }
+.av { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #9aa7bf, #5d6a85); flex: none; }
+.av.petit { width: 32px; height: 32px; background: linear-gradient(135deg, #c3b8a5, #8b7b62); }
+.carte header b { display: block; font-size: 14.5px; }
+.carte header small { color: var(--fil-gris); font-size: 12.5px; }
+.carte header .plus { margin-left: auto; color: var(--fil-gris); letter-spacing: 2px; }
+.texte { font-size: 15px; line-height: 1.45; margin: 12px 0; }
+.tags { color: #3d5a99; }
+#feux { width: calc(100% + 32px); margin: 0 -16px; aspect-ratio: 16 / 8.5; display: block; background: #0a0d1c; }
+.stats { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--fil-gris); padding: 10px 0 8px; border-bottom: 1px solid var(--fil-trait); }
+#compteur { font: inherit; color: var(--fil-encre); background: none; border: 0; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; animation: palpite 1.6s ease-in-out infinite; transform-origin: 20% 50%; }
+#compteur b { font-variant-numeric: tabular-nums; font-weight: 600; }
+#compteur:hover { background: #f0f2f6; }
+@keyframes palpite { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+#compteur.plusun b { color: #c2410c; }
+.actions { display: flex; justify-content: space-around; color: var(--fil-gris); font-size: 13.5px; font-weight: 600; padding: 9px 0 4px; }
+.commenter { display: flex; gap: 10px; align-items: center; padding-top: 10px; }
+.champ { flex: 1; min-height: 38px; border: 1px solid #cdd2da; border-radius: 20px; display: flex; align-items: center; padding: 0 14px; font-size: 14.5px; }
+.curseur { display: inline-block; width: 1.5px; height: 1.15em; background: var(--fil-encre); margin-left: 2px; animation: clignote 1s steps(1) infinite; }
+@keyframes clignote { 50% { opacity: 0; } }
+
+/* ── Le conte ── */
+#conte { z-index: 20; opacity: 0; pointer-events: none; }
+#conte.vivant { pointer-events: auto; }
+.plan { position: absolute; left: 50%; top: 50%; will-change: transform; pointer-events: none; }
+.plan img { width: 100%; height: 100%; display: block; max-width: none; }
+#lueur { position: absolute; width: 10px; height: 10px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,214,140,.95), rgba(255,190,100,0) 70%); opacity: 0; mix-blend-mode: screen; }
+
+/* La page de calendrier, accrochée à la branche par un fil */
+#page { position: absolute; left: 0; top: 0; border: 0; padding: 0; background: none; cursor: pointer; transform-origin: 50% 0; will-change: transform; }
+#page .attache { position: absolute; left: 50%; bottom: 100%; width: 1.5px; height: 1.6em; background: rgba(230,230,240,.7); transform: translateX(-50%); }
+#page .balance { transform-origin: 50% 0; animation: balance 3.4s ease-in-out infinite; }
+#page.rafale .balance { animation: rafale 1.1s ease-in-out infinite; }
+@keyframes balance { 0%, 100% { transform: rotate(-3.5deg) skewY(.6deg); } 50% { transform: rotate(3deg) skewY(-.8deg); } }
+@keyframes rafale { 0%, 100% { transform: rotate(-9deg) skewY(2deg); } 50% { transform: rotate(8deg) skewY(-2.5deg); } }
+.feuille { width: 10em; padding: .55em .7em .8em; background: linear-gradient(170deg, #f6eedd, #e3d6bb 70%, #d2c09c); color: #3a2d1c; box-shadow: 0 .4em 1.4em rgba(0,0,0,.45), inset 0 0 2em rgba(80,110,170,.25); border-radius: .15em; position: relative; font-family: var(--f-conte); }
+.feuille::before { content: ""; position: absolute; left: .5em; right: .5em; top: .25em; height: .3em; background: radial-gradient(circle, rgba(60,45,25,.55) 35%, transparent 40%) 0 0 / .9em .3em repeat-x; }
+.feuille .mois { font-size: 1.35em; text-align: center; margin-top: .35em; letter-spacing: .02em; }
+.feuille .annee { font-size: 2.3em; text-align: center; line-height: 1; color: #8a2f1d; }
+.jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: .12em .05em; margin-top: .45em; font: 500 .62em/1.35 var(--f-ui); text-align: center; color: #5b4a33; }
+.jours .e { font-weight: 700; color: #8a7457; }
+.jours .der { color: #8a2f1d; font-weight: 700; border-radius: 50%; box-shadow: 0 0 0 .14em #b8892e; }
+
+/* ── Textes à l'écran ── */
+#legende { position: absolute; z-index: 30; left: 0; right: 0; text-align: center; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); opacity: 0; transition: opacity 1.4s ease; text-wrap: balance; }
+#legende.vu { opacity: 1; }
+#legende.ecran { bottom: calc(env(safe-area-inset-bottom, 0px) + 6vh); font: 600 clamp(17px, 2.2vw, 22px)/1.3 var(--f-ui); color: #f3f6fc; text-shadow: 0 2px 14px rgba(0,0,0,.6); }
+#legende.conte { top: calc(env(safe-area-inset-top, 0px) + 11vh); font: italic 400 clamp(26px, 4.2vw, 50px)/1.15 var(--f-conte); color: var(--neige); text-shadow: 0 2px 24px rgba(0,8,30,.9); }
+#indice { position: absolute; z-index: 31; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 2vh); text-align: center; font: 500 13px var(--f-ui); letter-spacing: .06em; color: rgba(238,242,250,.75); opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+#indice.vu { opacity: 1; }
+#indice.clair { color: rgba(31,36,48,.6); }
+
+/* ── Commandes discrètes ── */
+.coin { position: absolute; z-index: 45; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; gap: 8px; }
+.coin.g { left: max(14px, env(safe-area-inset-left, 0px)); }
+.coin.d { right: max(14px, env(safe-area-inset-right, 0px)); }
+.etiquette { font: 600 11px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: rgba(5,11,29,.55); color: rgba(238,242,250,.85); backdrop-filter: blur(6px); }
+.rond { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(5,11,29,.55); color: var(--neige); cursor: pointer; font-size: 15px; display: grid; place-items: center; backdrop-filter: blur(6px); }
+
+/* ── Fin de l'essai ── */
+#fin { z-index: 42; display: grid; place-items: center; background: linear-gradient(180deg, rgba(5,11,29,0), rgba(5,11,29,.82) 55%); opacity: 0; pointer-events: none; transition: opacity 1.6s ease; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#fin.vu { opacity: 1; pointer-events: auto; }
+.fin-in { align-self: end; margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 8vh); display: grid; gap: 12px; justify-items: center; text-align: center; max-width: 32rem; }
+.fin-in h2 { font: 400 clamp(26px, 3.6vw, 38px)/1.1 var(--f-conte); margin: 0; }
+.fin-in p { margin: 0; color: #c4cde0; font-size: 14.5px; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  #compteur, #page .balance, .curseur { animation: none; }
+}
+</style>
+
+<div id="scene">
+  <div id="fil" class="couche" aria-hidden="true">
+    <div class="monde" id="fil-monde">
+      <div class="barre"><span class="marque"></span><span class="recherche"></span><span class="icones"><i></i><i></i><i></i><i></i></span></div>
+      <div class="colonne">
+        <article class="carte fantome"><i style="width:40%"></i><i style="width:85%"></i><i style="width:62%"></i></article>
+        <article class="carte" id="post">
+          <header><span class="av"></span><div><b>Alex Martin</b><small>Directeur de la croissance · 1 j</small></div><span class="plus">···</span></header>
+          <p class="texte">🎉 Quelle année ! Fier de mes résultats 2026, merci à tous ! Place à 2027 🚀<br><span class="tags">#Vœux #Bilan #Croissance</span></p>
+          <canvas id="feux"></canvas>
+          <div class="stats"><button id="compteur" type="button" aria-label="312 réactions"><span aria-hidden="true">👏❤️🎉</span><b id="nb">312</b><span>réactions</span></button><span>48 commentaires</span></div>
+          <div class="actions"><span>Applaudir</span><span>Répondre</span><span>Partager</span></div>
+          <div class="commenter"><span class="av petit"></span><div class="champ"><span id="frappe"></span><i class="curseur"></i></div></div>
+        </article>
+        <article class="carte fantome"><i style="width:55%"></i><i style="width:90%"></i><i style="width:70%"></i><i style="width:30%"></i></article>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="courbe" class="couche" style="z-index:12;pointer-events:none" aria-hidden="true"></canvas>
+
+  <div id="conte" class="couche">
+    <div class="plan" id="p-fond"><img src="medias/fond.jpg" alt=""></div>
+    <div class="plan" id="p-milieu"><img src="medias/milieu.webp" alt=""></div>
+    <div class="plan" id="p-avant"><img src="medias/branche.webp" alt=""></div>
+    <span id="lueur"></span>
+    <button id="page" type="button" aria-label="La dernière page du calendrier 2026, accrochée à la branche">
+      <span class="attache"></span>
+      <div class="balance"><div class="feuille">
+        <div class="mois">Décembre</div><div class="annee">2026</div>
+        <div class="jours" id="jours"></div>
+      </div></div>
+    </button>
+  </div>
+
+  <canvas id="neige" class="couche" style="z-index:25;pointer-events:none" aria-hidden="true"></canvas>
+
+  <p id="legende" aria-live="polite"></p>
+  <p id="indice"></p>
+
+  <div class="coin g"><span class="etiquette">Prototype · temps 1 à 3</span></div>
+  <div class="coin d"><button class="rond" id="son" type="button" aria-label="Couper le son" title="Couper le son">🔊</button></div>
+
+  <section id="fin" class="couche" aria-live="polite">
+    <div class="fin-in">
+      <h2>Fin de l'essai</h2>
+      <p>La page s'est posée au rebord de la tour : c'est là que commence le temps 4, « La tour s'ouvre ».</p>
+      <button class="bt plein" id="rejouer" type="button">Rejouer depuis le début</button>
+    </div>
+  </section>
+
+  <section id="entree" class="couche">
+    <div class="entree-in">
+      <h1>Une carte de vœux pas comme les autres</h1>
+      <p>Se regarde mieux sur grand écran, son activé 🎧 · environ 2 minutes</p>
+      <div class="entree-bts">
+        <button class="bt plein" id="commencer" type="button">Commencer</button>
+        <button class="bt" id="copier" type="button">Copier le lien pour plus tard</button>
+      </div>
+      <span id="copie-ok"></span>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const doux = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+const easeIO = (t) => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const mix = (c1, c2, t) => c1.map((v, i) => Math.round(lerp(v, c2[i], clamp(t))));
+const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const maintenant = () => performance.now() / 1000;
+const tactile = matchMedia("(pointer: coarse)").matches;
+const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ═════════ Données de la courbe (tableau de l'auteur, non vérifié : ordres de grandeur) ═════════ */
+const PERIODES = [
+  { p: "2004–2007", c: "2004–07", ligne: 35, total: 225, val: "~35 min", tot: "~3 h 45", fait: "Facebook et YouTube" },
+  { p: "2008–2012", c: "2008–12", ligne: 75, total: 255, val: "~1 h 15", tot: "~4 h 15", fait: "L'iPhone et la 3G" },
+  { p: "2013–2017", c: "2013–17", ligne: 110, total: 285, val: "~1 h 50", tot: "~4 h 45", fait: "Le fil algorithmique" },
+  { p: "2018–2019", c: "2018–19", ligne: 135, total: 300, val: "~2 h 15", tot: "~5 h", fait: "Les formats courts" },
+  { p: "2020–2021", c: "2020–21", ligne: 160, total: 345, val: "~2 h 40", tot: "~5 h 45", fait: "Les confinements" },
+  { p: "2022–2024", c: "2022–24", ligne: 160, total: 315, val: "~2 h 40", tot: "~5 h 15", fait: "Les Reels et les Shorts" },
+  { p: "2025–2026", c: "2025–26", ligne: 185, total: 330, val: "+ de 3 h", tot: "~5 h 30", fait: "L'IA conversationnelle" },
+];
+const PAS = 140, LARG = 100, K = 1.6, CARTE = 16.5;
+const CARTES = [];
+PERIODES.forEach((d, i) => { const n = Math.max(2, Math.round(d.ligne * K / CARTE)); d.n = n; d.haut = n * CARTE; for (let j = 0; j < n; j++) CARTES.push({ i, j }); });
+const G = CARTES.length, T_MONTEE = 12.5;
+CARTES.forEach((c, g) => { c.ta = T_MONTEE * Math.pow(g / G, 0.6); });
+PERIODES.forEach((d, i) => { const der = CARTES.filter((c) => c.i === i).pop(); d.fini = der.ta + 0.4; });
+
+/* ═════════ Son ═════════ */
+const A = { ctx: null, sortie: null, reverb: null, maitre: null, muet: false };
+function bruitTampon(sec, brun = false) {
+  const n = Math.floor(A.ctx.sampleRate * sec), b = A.ctx.createBuffer(1, n, A.ctx.sampleRate), d = b.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (brun) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+  return b;
+}
+let TAMPON_BRUIT = null;
+async function demarrerSon() {
+  if (A.ctx) { if (A.ctx.state !== "running") await A.ctx.resume().catch(() => {}); return; }
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  A.ctx = new C(); try { await A.ctx.resume(); } catch (e) {}
+  A.maitre = A.ctx.createGain(); A.maitre.gain.value = A.muet ? 0 : 1; A.maitre.connect(A.ctx.destination);
+  A.sortie = A.ctx.createDynamicsCompressor(); A.sortie.threshold.value = -10; A.sortie.connect(A.maitre);
+  const n = A.ctx.sampleRate * 4, b = A.ctx.createBuffer(2, n, A.ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+  A.reverb = A.ctx.createConvolver(); A.reverb.buffer = b; const rg = A.ctx.createGain(); rg.gain.value = 0.5; A.reverb.connect(rg); rg.connect(A.sortie);
+  TAMPON_BRUIT = bruitTampon(2);
+}
+const vers = (param, v, t, duree = 2.5) => { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + duree); };
+function bref(t, { f = 3000, q = 1, g = 0.2, d = 0.03, type = "bandpass", vers: cible } = {}) {
+  if (!A.ctx) return;
+  const s = A.ctx.createBufferSource(); s.buffer = TAMPON_BRUIT; const fi = A.ctx.createBiquadFilter(); fi.type = type; fi.frequency.value = f; fi.Q.value = q;
+  if (cible) fi.frequency.exponentialRampToValueAtTime(cible, t + d);
+  const e = A.ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.002); e.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(fi); fi.connect(e); e.connect(A.sortie); s.start(t, Math.random() * 1.5); s.stop(t + d + 0.02);
+  return e;
+}
+function ton(t, hz, { g = 0.1, d = 0.2, type = "sine", rev = 0 } = {}) {
+  if (!A.ctx) return;
+  const o = A.ctx.createOscillator(); o.type = type; o.frequency.value = hz; const e = A.ctx.createGain();
+  e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.004); e.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(e); e.connect(A.sortie); if (rev) { const r = A.ctx.createGain(); r.gain.value = rev; e.connect(r); r.connect(A.reverb); }
+  o.start(t); o.stop(t + d + 0.05);
+}
+const SONS = {
+  touche(t) { bref(t, { f: 2400 + Math.random() * 1800, q: 2, g: 0.16, d: 0.035 }); bref(t, { f: 180, q: 1, g: 0.08, d: 0.03, type: "lowpass" }); },
+  notif(t) { ton(t, 987.8, { g: 0.06, d: 0.18 }); ton(t + 0.11, 1318.5, { g: 0.06, d: 0.35 }); },
+  tic(t, haut) { bref(t, { f: haut ? 4200 : 3100, q: 9, g: 0.22, d: 0.025 }); ton(t, haut ? 2100 : 1600, { g: 0.03, d: 0.03 }); },
+  defile(t, g = 0.05) { bref(t, { f: 500, q: 0.8, g, d: 0.22, vers: 2600 }); },
+  bascule(t) { bref(t, { f: 260, q: 1.2, g: 0.18, d: 0.07, type: "lowpass" }); ton(t, 140, { g: 0.06, d: 0.08 }); },
+  verre(t) {
+    bref(t, { f: 2500, q: 0.4, g: 0.55, d: 0.12, type: "highpass" });
+    bref(t, { f: 120, q: 0.7, g: 0.25, d: 0.18, type: "lowpass" });
+    for (let k = 0; k < 46; k++) { const tt = t + Math.pow(Math.random(), 2.2) * 0.9; bref(tt, { f: 4000 + Math.random() * 6000, q: 6, g: 0.06 + Math.random() * 0.1, d: 0.02 + Math.random() * 0.06, type: "bandpass" }); if (k % 3 === 0) ton(tt, 2600 + Math.random() * 5200, { g: 0.018, d: 0.15 + Math.random() * 0.4, rev: 0.6 }); }
+  },
+  celesta(t, hz = 1244.5, g = 0.11) {
+    if (!A.ctx) return;
+    const c = A.ctx.createOscillator(); c.frequency.value = hz; const m = A.ctx.createOscillator(); m.frequency.value = hz * 4;
+    const mg = A.ctx.createGain(); mg.gain.setValueAtTime(hz * 0.9, t); mg.gain.exponentialRampToValueAtTime(1, t + 1.2); m.connect(mg); mg.connect(c.frequency);
+    const e = A.ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + 0.004); e.gain.exponentialRampToValueAtTime(0.0001, t + 4.5);
+    c.connect(e); e.connect(A.sortie); const r = A.ctx.createGain(); r.gain.value = 0.9; e.connect(r); r.connect(A.reverb);
+    c.start(t); m.start(t); c.stop(t + 4.6); m.stop(t + 4.6);
+    ton(t, hz / 2, { g: g * 0.35, d: 3, rev: 0.6 });
+  },
+  froisse(t) { for (let k = 0; k < 26; k++) bref(t + Math.random() * 0.5, { f: 1800 + Math.random() * 4000, q: 3, g: 0.05 + Math.random() * 0.08, d: 0.015 + Math.random() * 0.03 }); bref(t, { f: 700, q: 0.7, g: 0.08, d: 0.5, vers: 3000 }); },
+  casse(t) { ton(t, 1760, { g: 0.05, d: 0.25, type: "triangle", rev: 0.4 }); bref(t, { f: 5000, q: 4, g: 0.1, d: 0.02 }); },
+  souffle(t) {
+    const n = A.ctx.sampleRate * 2, b = A.ctx.createBuffer(1, n, A.ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * i / n), 2);
+    const s = A.ctx.createBufferSource(); s.buffer = b; const f = A.ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.5;
+    f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(6000, t + 1.6);
+    const v = A.ctx.createGain(); v.gain.value = 0.16; s.connect(f); f.connect(v); v.connect(A.sortie); v.connect(A.reverb); s.start(t);
+    [622.25, 783.99, 932.33].forEach((hz, k) => SONS.celesta(t + 1.2 + k * 0.14, hz * 2, 0.06));
+  },
+};
+
+/* Le bruit de l'écran (acte I) : ventilateur, puis bourdonnement qui monte avec la courbe. */
+const ECRAN = { vent: null, bourdon: null, src: [] };
+function ecranDemarrer() {
+  if (!A.ctx || ECRAN.vent) return;
+  const s = A.ctx.createBufferSource(); s.buffer = bruitTampon(4, true); s.loop = true;
+  const f = A.ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 260;
+  ECRAN.vent = A.ctx.createGain(); ECRAN.vent.gain.value = 0; s.connect(f); f.connect(ECRAN.vent); ECRAN.vent.connect(A.sortie); s.start();
+  const o = A.ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = 98; const o2 = A.ctx.createOscillator(); o2.type = "square"; o2.frequency.value = 196.6;
+  const f2 = A.ctx.createBiquadFilter(); f2.type = "lowpass"; f2.frequency.value = 520;
+  ECRAN.bourdon = A.ctx.createGain(); ECRAN.bourdon.gain.value = 0; const g2 = A.ctx.createGain(); g2.gain.value = 0.25;
+  o.connect(f2); o2.connect(g2); g2.connect(f2); f2.connect(ECRAN.bourdon); ECRAN.bourdon.connect(A.sortie); o.start(); o2.start();
+  ECRAN.src = [s, o, o2];
+  vers(ECRAN.vent.gain, 0.12, A.ctx.currentTime, 2);
+}
+function ecranCouper() {
+  if (!ECRAN.vent) return; const t = A.ctx.currentTime;
+  vers(ECRAN.vent.gain, 0, t, 0.03); vers(ECRAN.bourdon.gain, 0, t, 0.03);
+  const src = ECRAN.src; setTimeout(() => src.forEach((s) => { try { s.stop(); } catch (e) {} }), 300);
+  ECRAN.vent = ECRAN.bourdon = null; ECRAN.src = [];
+}
+
+/* Le monde du conte : moteur A (nappe en mi♭, scintillement, vent, clochettes), joué sans fin, dosé par scène. */
+let MONDE = null;
+function mondeDemarrer(d, duree) {
+  if (!A.ctx) return; const ctx = A.ctx;
+  const sec = ctx.createGain(); sec.gain.value = 0; sec.connect(A.sortie); sec.connect(A.reverb);
+  const g = {}; ["nappe", "scint", "cloches", "vent"].forEach((c) => { g[c] = ctx.createGain(); g[c].gain.value = 0; g[c].connect(sec); });
+  const arret = [];
+  const filtre = ctx.createBiquadFilter(); filtre.type = "lowpass"; filtre.frequency.value = 600; filtre.Q.value = 0.4; filtre.connect(g.nappe);
+  [155.56, 196.0, 233.08, 311.13].forEach((hz) => [-7, 7].forEach((det) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz; o.detune.value = det; const v = ctx.createGain(); v.gain.value = 0.045; o.connect(v); v.connect(filtre); o.start(); arret.push(o); }));
+  { const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = 77.78; const v = ctx.createGain(); v.gain.value = 0.25; o.connect(v); v.connect(g.nappe); o.start(); arret.push(o); }
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05; const lg = ctx.createGain(); lg.gain.value = 250; lfo.connect(lg); lg.connect(filtre.frequency); lfo.start(); arret.push(lfo);
+  [1244.5, 1568.0, 1864.7, 2489.0].forEach((hz, i) => { const o = ctx.createOscillator(); o.frequency.value = hz; const v = ctx.createGain(); v.gain.value = 0; const l = ctx.createOscillator(); l.frequency.value = 0.13 + i * 0.07; const lg2 = ctx.createGain(); lg2.gain.value = 0.012; l.connect(lg2); lg2.connect(v.gain); o.connect(v); v.connect(g.scint); o.start(); l.start(); arret.push(o, l); });
+  { const s = ctx.createBufferSource(); s.buffer = bruitTampon(3); s.loop = true; const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.4; f.frequency.value = 700;
+    const l = ctx.createOscillator(); l.frequency.value = 0.08; const lg3 = ctx.createGain(); lg3.gain.value = 450; l.connect(lg3); lg3.connect(f.frequency);
+    const v = ctx.createGain(); v.gain.value = 0.25; s.connect(f); f.connect(v); v.connect(g.vent); s.start(); l.start(); arret.push(s, l); }
+  const NOTES = [311.13, 349.23, 392.0, 466.16, 523.25].flatMap((hz) => [hz * 2, hz * 4]);
+  let densite = 1.1, prochaine = ctx.currentTime + 1.5, actif = true;
+  const cloche = (t) => {
+    const hz = NOTES[Math.floor(Math.random() * NOTES.length)];
+    const c = ctx.createOscillator(); c.frequency.value = hz; const m = ctx.createOscillator(); m.frequency.value = hz * 3.5; const mg = ctx.createGain(); mg.gain.setValueAtTime(hz * 1.2, t); mg.gain.exponentialRampToValueAtTime(1, t + 2.5); m.connect(mg); mg.connect(c.frequency);
+    const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.06, t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
+    const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; c.connect(e); if (p) { p.pan.value = Math.random() * 1.6 - 0.8; e.connect(p); p.connect(g.cloches); } else e.connect(g.cloches);
+    c.start(t); m.start(t); c.stop(t + 3.6); m.stop(t + 3.6);
+  };
+  const horloge = setInterval(() => { if (!actif) return; while (prochaine < ctx.currentTime + 0.5) { cloche(prochaine); prochaine += densite * (0.4 + Math.random() * 1.2); } }, 100);
+  const t = ctx.currentTime;
+  MONDE = {
+    doser(d, t, duree) { vers(g.nappe.gain, d.nappe, t, duree); vers(filtre.frequency, d.filtre, t, duree); vers(g.scint.gain, d.scint, t, duree); vers(g.cloches.gain, d.cloches, t, duree); vers(g.vent.gain, d.vent, t, duree); densite = d.densite; },
+    arreter() { const t = ctx.currentTime; vers(sec.gain, 0, t, 1.2); setTimeout(() => { actif = false; clearInterval(horloge); arret.forEach((o) => { try { o.stop(); } catch (e) {} }); }, 1400); },
+  };
+  MONDE.doser(d, t, 0.01); vers(sec.gain, 1, t, duree);
+}
+const DOSAGE = {
+  neige: { nappe: 0.55, filtre: 900, scint: 0.7, cloches: 0.55, densite: 1.1, vent: 0.5 },
+  tour: { nappe: 0.62, filtre: 1250, scint: 0.9, cloches: 0.75, densite: 0.7, vent: 0.25 },
+};
+
+/* ═════════ Canevas ═════════ */
+const cvC = $("#courbe"), cC = cvC.getContext("2d");
+const cvN = $("#neige"), cN = cvN.getContext("2d");
+const cvF = $("#feux"), cF = cvF.getContext("2d");
+let W = 0, H = 0, DPR = 1, paysage = true;
+function taille() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; paysage = W / H >= 0.9;
+  for (const cv of [cvC, cvN]) { cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
+  cvF.width = Math.round(cvF.clientWidth * DPR); cvF.height = Math.round(cvF.clientHeight * DPR);
+  placerConte();
+}
+
+/* ═════════ État ═════════ */
+const S = { phase: "entree", t0: 0 };
+const ecoule = () => maintenant() - S.t0;
+const minuteurs = [];
+function plus_tard(f, ms) { minuteurs.push(setTimeout(f, ms)); }
+function annulerMinuteurs() { minuteurs.splice(0).forEach(clearTimeout); }
+function legende(texte, style) { const l = $("#legende"); if (!texte) { l.classList.remove("vu"); return; } l.className = style; l.textContent = texte; requestAnimationFrame(() => l.classList.add("vu")); }
+function indice(texte, clair = false) { const i = $("#indice"); if (!texte) { i.classList.remove("vu"); return; } i.textContent = texte; i.classList.toggle("clair", clair); i.classList.add("vu"); }
+function aller(phase) { S.phase = phase; S.t0 = maintenant(); (ENTREE[phase] || (() => {}))(); }
+
+/* ═════════ Temps 1 : le post banal ═════════ */
+let compte = 312, frappeFaite = false;
+const fmt = (n) => n < 10000 ? n.toLocaleString("fr-FR") : n < 1e6 ? Math.floor(n / 1000) + " k" : (n / 1e6).toFixed(1).replace(".", ",") + " M";
+function afficherCompte() { $("#nb").textContent = fmt(compte); }
+const FEUX = [];
+function feuxTick(dt) {
+  const w = cvF.width, h = cvF.height; if (!w) return;
+  cF.globalCompositeOperation = "source-over"; cF.fillStyle = "rgba(10,13,28,.28)"; cF.fillRect(0, 0, w, h);
+  if (Math.random() < dt * 1.3) { const x = w * (0.15 + Math.random() * 0.7), y = h * (0.15 + Math.random() * 0.4), col = [[255, 205, 120], [255, 120, 160], [140, 210, 255], [200, 255, 170]][Math.floor(Math.random() * 4)];
+    for (let k = 0; k < 70; k++) { const a = Math.random() * Math.PI * 2, v = (0.3 + Math.random()) * h * 0.35; FEUX.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1.4 + Math.random() * 0.6, col }); } }
+  cF.globalCompositeOperation = "lighter";
+  for (let i = FEUX.length - 1; i >= 0; i--) { const p = FEUX[i]; p.vie -= dt; if (p.vie <= 0) { FEUX.splice(i, 1); continue; } p.vx *= Math.exp(-1.6 * dt); p.vy = p.vy * Math.exp(-1.6 * dt) + h * 0.12 * dt; p.x += p.vx * dt; p.y += p.vy * dt; cF.fillStyle = rgb(p.col, clamp(p.vie / 1.2) * 0.9); cF.fillRect(p.x, p.y, 2 * DPR, 2 * DPR); }
+  cF.globalCompositeOperation = "source-over"; cF.fillStyle = "#05060e"; const base = h * 0.86;
+  cF.beginPath(); cF.moveTo(0, h); for (let x = 0; x <= w; x += w / 24) cF.lineTo(x, base - ((Math.sin(x * 0.013) + 1) * 0.5 + (x * 7919 % 13) / 13) * h * 0.09); cF.lineTo(w, h); cF.fill();
+}
+let prochainPlusUn = 0;
+function taper() {
+  const texte = "Ce post est banal.", el = $("#frappe"); el.textContent = ""; let i = 0;
+  const pas = () => { if (S.phase !== "t1") return; el.textContent = texte.slice(0, ++i); if (A.ctx) SONS.touche(A.ctx.currentTime); if (i < texte.length) plus_tard(pas, 85 + Math.random() * 120 + (texte[i - 1] === " " ? 90 : 0)); else frappeFaite = true; };
+  plus_tard(pas, 1600);
+}
+
+/* ═════════ Temps 2 : la courbe ═════════ */
+const cam = { u: 0, v: 0, z: 1 };
+function P(u, v) { return paysage ? [W / 2 + (u - cam.u) * cam.z, H / 2 - (v - cam.v) * cam.z] : [W / 2 + (v - cam.v) * cam.z, H / 2 - (u - cam.u) * cam.z]; }
+function rectW(u0, v0, u1, v1) { const [a, b] = P(u0, v0), [c, d] = P(u1, v1); return [Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)]; }
+function vueEnsemble() {
+  const uMin = -40, uMax = 6 * PAS + LARG + 40, vMin = 0, vMax = Math.max(...PERIODES.map((d) => d.total)) * K + 30;
+  const m = paysage ? { g: 74, d: 40, h: 96, b: 150 } : { g: 70, d: 20, h: 190, b: 96 };
+  const aw = W - m.g - m.d, ah = H - m.h - m.b, acx = m.g + aw / 2, acy = m.h + ah / 2;
+  const uS = uMax - uMin, vS = vMax - vMin, uM = (uMin + uMax) / 2, vM = (vMin + vMax) / 2;
+  if (paysage) { const z = Math.min(aw / uS, ah / vS); return { z, u: uM - (acx - W / 2) / z, v: vM + (acy - H / 2) / z }; }
+  const z = Math.min(aw / vS, ah / uS); return { z, v: vM - (acx - W / 2) / z, u: uM + (acy - H / 2) / z };
+}
+function posSablier() { const d = PERIODES[6]; return paysage ? P(6 * PAS + LARG / 2, d.haut + 110) : P(6 * PAS + LARG + 85, d.haut * 0.8); }
+const FLUX = [];
+let fluxProchain = 0, ticProchain = 0, ticHaut = false, defileProchain = 0, basculeProchaine = 0, sablierAngle = 0, sablierCible = 0;
+function dessinerCarte(x, y, w, h, a, sombre) {
+  if (w < 1 || h < 1) return;
+  const r = Math.min(4, w * 0.08, h * 0.25);
+  cC.fillStyle = sombre > 0.5 ? `rgba(226,234,250,${0.92 * a})` : `rgba(255,255,255,${a})`;
+  cC.strokeStyle = `rgba(150,160,180,${0.5 * a})`; cC.lineWidth = 1;
+  cC.beginPath(); cC.roundRect ? cC.roundRect(x, y, w, h, r) : cC.rect(x, y, w, h); cC.fill(); cC.stroke();
+  const long = Math.max(w, h), court = Math.min(w, h);
+  if (court > 7) {
+    cC.fillStyle = `rgba(120,135,165,${0.8 * a})`; const rr = court * 0.26;
+    if (w >= h) { cC.beginPath(); cC.arc(x + court * 0.5, y + h / 2, rr, 0, 7); cC.fill(); cC.fillStyle = `rgba(190,198,214,${a})`; cC.fillRect(x + court, y + h * 0.3, long * 0.5, Math.max(1, h * 0.14)); cC.fillRect(x + court, y + h * 0.58, long * 0.32, Math.max(1, h * 0.12)); }
+    else { cC.beginPath(); cC.arc(x + w / 2, y + court * 0.5, rr, 0, 7); cC.fill(); cC.fillStyle = `rgba(190,198,214,${a})`; cC.fillRect(x + w * 0.3, y + court, Math.max(1, w * 0.14), long * 0.5); cC.fillRect(x + w * 0.58, y + court, Math.max(1, w * 0.12), long * 0.32); }
+  }
+}
+function texte(t, x, y, { taille = 13, poids = 600, couleur = "#fff", align = "center", base = "alphabetic", max = 0 } = {}) {
+  cC.font = `${poids} ${taille}px Inter, system-ui, sans-serif`; cC.fillStyle = couleur; cC.textAlign = align; cC.textBaseline = base;
+  if (!max) { cC.fillText(t, x, y); return; }
+  const mots = t.split(" "); let ligne = "", ly = y;
+  for (const m of mots) { const essai = ligne ? ligne + " " + m : m; if (cC.measureText(essai).width > max && ligne) { cC.fillText(ligne, x, ly); ligne = m; ly += taille * 1.25; } else ligne = essai; }
+  cC.fillText(ligne, x, ly);
+}
+function sablier(cx, cy, h, angle, sable, alpha) {
+  cC.save(); cC.translate(cx, cy); cC.rotate(angle); cC.globalAlpha = alpha;
+  const w = h * 0.56, c = h * 0.07;
+  const verre = () => { cC.beginPath(); cC.moveTo(-w * 0.42, -h * 0.42); cC.bezierCurveTo(-w * 0.46, -h * 0.1, -w * 0.06, -h * 0.06, -w * 0.06, 0); cC.bezierCurveTo(-w * 0.06, h * 0.06, -w * 0.46, h * 0.1, -w * 0.42, h * 0.42); cC.lineTo(w * 0.42, h * 0.42); cC.bezierCurveTo(w * 0.46, h * 0.1, w * 0.06, h * 0.06, w * 0.06, 0); cC.bezierCurveTo(w * 0.06, -h * 0.06, w * 0.46, -h * 0.1, w * 0.42, -h * 0.42); cC.closePath(); };
+  cC.save(); verre(); cC.clip();
+  cC.fillStyle = "rgba(160,190,255,.10)"; cC.fillRect(-w, -h, w * 2, h * 2);
+  cC.fillStyle = "#e8c27a";
+  const haut = (1 - sable) * h * 0.38; cC.fillRect(-w, -h * 0.42 + (h * 0.38 - haut) + h * 0.04, w * 2, haut);
+  const bas = sable * h * 0.3; cC.beginPath(); cC.moveTo(-w * 0.45, h * 0.42); cC.quadraticCurveTo(0, h * 0.42 - bas * 1.8, w * 0.45, h * 0.42); cC.fill();
+  if (sable < 0.98) { cC.fillRect(-h * 0.008, -h * 0.03, h * 0.016, h * 0.44); }
+  cC.restore();
+  verre(); cC.strokeStyle = "rgba(235,242,255,.9)"; cC.lineWidth = Math.max(1.5, h * 0.022); cC.stroke();
+  cC.fillStyle = "#6b4a2b"; cC.strokeStyle = "#c79a5a"; cC.lineWidth = Math.max(1, h * 0.012);
+  for (const s of [-1, 1]) { cC.beginPath(); cC.rect(-w * 0.55, s * h * 0.42 - (s < 0 ? c : 0), w * 1.1, c); cC.fill(); cC.stroke(); }
+  cC.strokeStyle = "#8a6a44"; cC.lineWidth = Math.max(1.5, h * 0.02); for (const s of [-1, 1]) { cC.beginPath(); cC.moveTo(s * w * 0.5, -h * 0.42); cC.lineTo(s * w * 0.5, h * 0.42); cC.stroke(); }
+  cC.restore();
+}
+const FOND_FIL = [236, 238, 242], FOND_ECRAN = [9, 18, 44], FOND_NUIT = [5, 11, 29], ENCRE_C = [31, 36, 48], ENCRE_S = [233, 238, 248];
+function dessinerCourbe(tt, opts) {
+  const { sombre, progresCartes, etiquettes, fond, alphaCourbe = 1, sab } = opts;
+  cC.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cC.fillStyle = rgb(fond); cC.fillRect(0, 0, W, H);
+  if (alphaCourbe <= 0) return;
+  cC.globalAlpha = alphaCourbe;
+  const encre = rgb(mix(ENCRE_C, ENCRE_S, sombre)), encreDouce = rgb(mix(ENCRE_C, ENCRE_S, sombre), 0.55), fant = rgb(mix([120, 130, 150], [150, 175, 230], sombre), 0.5);
+  // flux : le fil qui défile en fond
+  for (const f of FLUX) { const a = 0.08 + 0.06 * sombre; dessinerCarte(f.x, f.y, f.w, f.h, a, sombre); }
+  // graduations
+  const gA = clamp(etiquettes.axes);
+  if (gA > 0) for (const mn of [60, 120, 180, 240, 300]) {
+    const v = mn * K; cC.strokeStyle = rgb(mix([150, 158, 175], [120, 140, 190], sombre), 0.28 * gA); cC.lineWidth = 1; cC.setLineDash([3, 5]);
+    const [x0, y0] = P(-30, v), [x1, y1] = P(6 * PAS + LARG + 30, v); cC.beginPath(); cC.moveTo(x0, y0); cC.lineTo(x1, y1); cC.stroke(); cC.setLineDash([]);
+    if (paysage) texte(mn / 60 + " h", x0 - 8, y0 + 4, { taille: 11, poids: 500, couleur: rgb(mix(ENCRE_C, ENCRE_S, sombre), 0.5 * gA), align: "right" });
+    else texte(mn / 60 + " h", x0, y0 - 6, { taille: 10.5, poids: 500, couleur: rgb(mix(ENCRE_C, ENCRE_S, sombre), 0.5 * gA) });
+  }
+  // fantômes : temps d'écran total
+  PERIODES.forEach((d, i) => {
+    const a = clamp(etiquettes.col[i]); if (a <= 0) return;
+    const [x, y, w, h] = rectW(i * PAS - 6, 0, i * PAS + LARG + 6, d.total * K * doux(a));
+    cC.strokeStyle = fant; cC.globalAlpha = alphaCourbe * a * 0.9; cC.setLineDash([4, 4]); cC.lineWidth = 1.2; cC.strokeRect(x, y, w, h); cC.setLineDash([]); cC.globalAlpha = alphaCourbe;
+    if (paysage && cam.z > 0.7) texte("écran " + d.tot, x + w / 2, y - 6, { taille: 10.5, poids: 500, couleur: fant });
+  });
+  // cartes empilées
+  for (const c of CARTES) {
+    if (tt < c.ta) continue;
+    const k = clamp((tt - c.ta) / 0.4), d = PERIODES[c.i];
+    const chute = (1 - (1 - Math.pow(1 - k, 3))) * 260;
+    const v0 = c.j * CARTE + chute, u0 = c.i * PAS;
+    const [x, y, w, h] = rectW(u0, v0, u0 + LARG, v0 + CARTE - 2.5);
+    dessinerCarte(x, y, w, h, clamp(k * 3) * (progresCartes ?? 1), sombre);
+  }
+  // étiquettes
+  PERIODES.forEach((d, i) => {
+    const a = clamp(etiquettes.col[i]); if (a <= 0) return;
+    const uc = i * PAS + LARG / 2, coul = rgb(mix(ENCRE_C, ENCRE_S, sombre), a), coulD = rgb(mix(ENCRE_C, ENCRE_S, sombre), a * 0.62);
+    if (paysage) {
+      const [xt, yt] = P(uc, d.haut); texte(d.val, xt, yt - 10, { taille: Math.min(19, 11 + cam.z * 4), poids: 700, couleur: rgb(i === 6 ? [232, 194, 122] : mix(ENCRE_C, ENCRE_S, sombre), a) });
+      const [xb, yb] = P(uc, 0); texte(d.p, xb, yb + 22, { taille: 13, poids: 600, couleur: coul });
+      texte(d.fait, xb, yb + 40, { taille: 11.5, poids: 400, couleur: coulD, max: PAS * cam.z - 10 });
+    } else {
+      const [xb, yb] = P(uc, 0); texte(d.c, xb - 8, yb + 4, { taille: 11, poids: 600, couleur: coul, align: "right" });
+      const [xt, yt] = P(uc, d.haut); texte(d.val, xt + 7, yt - 2, { taille: 13, poids: 700, couleur: rgb(i === 6 ? [232, 194, 122] : mix(ENCRE_C, ENCRE_S, sombre), a), align: "left" });
+      texte(d.fait, xt + 7, yt + 13, { taille: 10.5, poids: 400, couleur: coulD, align: "left" });
+    }
+  });
+  // légende de la courbe
+  if (etiquettes.titre > 0) {
+    const a = clamp(etiquettes.titre), x = paysage ? 74 : 18, y = paysage ? 58 : 66;
+    texte("Le temps passé en ligne, chaque jour", x, y, { taille: paysage ? 17 : 15, poids: 700, couleur: rgb(ENCRE_S, a), align: "left" });
+    texte("Ordres de grandeur. En pointillés : le temps d'écran total.", x, y + 20, { taille: 12, poids: 400, couleur: rgb(ENCRE_S, a * 0.6), align: "left" });
+  }
+  if (sab) { const [sx, sy] = posSablier(); sablier(sx + sab.dx, sy + sab.dy, sab.h, sab.angle, sab.sable, sab.alpha); }
+  cC.globalAlpha = 1;
+}
+function fluxTick(dt, vitesse, spawnRate) {
+  if (Math.random() < dt * spawnRate) { const w = (paysage ? 0.18 : 0.42) * W * (0.7 + Math.random() * 0.6), h = w * (0.18 + Math.random() * 0.22); FLUX.push({ x: Math.random() * (W - w), y: H + 10, w, h }); }
+  for (let i = FLUX.length - 1; i >= 0; i--) { const f = FLUX[i]; f.y -= vitesse * dt * (0.8 + (f.w / W)); if (f.y + f.h < -20) FLUX.splice(i, 1); }
+}
+
+/* ═════════ Neige : le sable devient neige ═════════ */
+const FLOCONS = [];
+function flocon(x, y) { const d = [0.35, 0.6, 1][Math.floor(Math.random() * 3)]; return { x, y, vx: 0, vy: 0, d, r: 0.8 + d * 2.1, ph: Math.random() * 6.28, mode: "neige", age: 9, col: 1 }; }
+function neigeTick(dt, tt, cible, vent) {
+  while (FLOCONS.length < cible) FLOCONS.push(flocon(Math.random() * W, -10 - Math.random() * H * 0.3));
+  cN.setTransform(DPR, 0, 0, DPR, 0, 0); cN.clearRect(0, 0, W, H);
+  for (let i = FLOCONS.length - 1; i >= 0; i--) {
+    const f = FLOCONS[i]; f.age += dt;
+    const chute = (16 + 46 * f.d) * (H / 800 + 0.4), derive = Math.sin(tt * 0.7 + f.ph) * 14 * f.d + vent * 30 * f.d;
+    if (f.mode === "grain") {
+      const k = clamp((f.age - 0.5) / 2.4);
+      f.vx = lerp(f.vx * Math.exp(-2.6 * dt), derive, k * 0.08); f.vy = lerp(f.vy * Math.exp(-2.6 * dt) + 80 * dt, chute, k * 0.08);
+      f.col = clamp((f.age - 0.3) / 2.2); if (k >= 1) f.mode = "neige";
+    } else { f.vx = lerp(f.vx, derive, 0.05); f.vy = lerp(f.vy, chute, 0.05); }
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    if (f.y > H + 12 || f.x < -40 || f.x > W + 40) { if (FLOCONS.length > cible) { FLOCONS.splice(i, 1); continue; } Object.assign(f, flocon(Math.random() * W, -8)); }
+    const c = mix([232, 194, 122], [246, 249, 255], f.col), a = f.mode === "grain" ? 0.95 : 0.45 + 0.5 * f.d;
+    cN.fillStyle = rgb(c, a); cN.beginPath(); cN.arc(f.x, f.y, f.mode === "grain" ? lerp(1.4, f.r, f.col) : f.r, 0, 7); cN.fill();
+  }
+}
+const ECLATS = [];
+function briser(cx, cy) {
+  for (let k = 0; k < 34; k++) { const a = Math.random() * 6.28, v = 200 + Math.random() * 700; ECLATS.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 18, t: 4 + Math.random() * 12, vie: 1.6 + Math.random() }); }
+  for (let k = 0; k < 720; k++) { const a = Math.random() * 6.28, v = 60 + Math.pow(Math.random(), 0.6) * 820; const f = flocon(cx, cy); Object.assign(f, { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 140, mode: "grain", age: 0, col: 0 }); FLOCONS.push(f); }
+}
+function eclatsTick(dt) {
+  for (let i = ECLATS.length - 1; i >= 0; i--) { const e = ECLATS[i]; e.vie -= dt; if (e.vie <= 0) { ECLATS.splice(i, 1); continue; }
+    e.vy += 900 * dt; e.vx *= Math.exp(-0.8 * dt); e.x += e.vx * dt; e.y += e.vy * dt; e.r += e.vr * dt;
+    cN.save(); cN.translate(e.x, e.y); cN.rotate(e.r); cN.globalAlpha = clamp(e.vie); cN.fillStyle = "rgba(220,235,255,.55)"; cN.strokeStyle = "rgba(255,255,255,.9)"; cN.lineWidth = 1;
+    cN.beginPath(); cN.moveTo(-e.t, -e.t * 0.3); cN.lineTo(e.t * 0.8, -e.t * 0.5); cN.lineTo(e.t * 0.1, e.t * 0.7); cN.closePath(); cN.fill(); cN.stroke(); cN.restore(); }
+}
+
+/* ═════════ Le conte : plans peints et caméra ═════════ */
+const PLANS = [
+  { el: $("#p-fond"), k: 1, dy: 0, s: 1 },
+  { el: $("#p-milieu"), k: 1.2, dy: 0.07, s: 1.3 },
+  { el: $("#p-avant"), k: 1.9, dy: -0.07, s: 1 },
+];
+const ATTACHE = { x: 0.565, y: 0.43 }, FENETRE = { x: 0.837, y: 0.285 };
+const camC = { x: 0.5, y: 0.5, z: 1, avant: 1 };
+const souris = { x: 0, y: 0, cx: 0, cy: 0 };
+let Wc = 0, Hc = 0;
+function placerConte() { Wc = Math.max(W, H * 16 / 9) * 1.12; Hc = Wc * 9 / 16; for (const p of PLANS) { p.el.style.width = Wc + "px"; p.el.style.height = Hc + "px"; } }
+function etatPlan(p) {
+  const sc = camC.z * p.s * (p === PLANS[2] ? camC.avant : 1);
+  const tx = (0.5 - camC.x) * Wc * camC.z * p.k + souris.cx * 14 * p.k, ty = (0.5 - camC.y) * Hc * camC.z * p.k + souris.cy * 9 * p.k + p.dy * Hc * sc;
+  return { tx, ty, sc };
+}
+function pointPlan(p, px, py) { const e = etatPlan(p); return [W / 2 + e.tx + (px - 0.5) * Wc * e.sc, H / 2 + e.ty + (py - 0.5) * Hc * e.sc, e.sc]; }
+const PAGE = { vol: 0, envol: false };
+function poserConte() {
+  for (const p of PLANS) { const e = etatPlan(p); p.el.style.transform = `translate(-50%,-50%) translate(${e.tx.toFixed(1)}px,${e.ty.toFixed(1)}px) scale(${e.sc.toFixed(4)})`; }
+  const pg = $("#page"), [ax, ay, sc] = pointPlan(PLANS[2], ATTACHE.x, ATTACHE.y), [fx, fy, sf] = pointPlan(PLANS[0], FENETRE.x, FENETRE.y);
+  const taillePolice = Wc * 0.0098 * sc;
+  if (!PAGE.envol) { pg.style.fontSize = taillePolice + "px"; const lw = pg.offsetWidth; pg.style.transform = `translate(${ax - lw / 2}px,${ay + taillePolice * 1.6}px)`; }
+  else {
+    const e = easeIO(PAGE.vol), t = PAGE.vol;
+    const p0 = [ax, ay + taillePolice * 1.6], p3 = [fx, fy], p1 = [ax + W * 0.05, ay - H * 0.42], p2 = [fx - W * 0.18, fy - H * 0.3];
+    const b = (a, b2, c, d) => Math.pow(1 - e, 3) * a + 3 * Math.pow(1 - e, 2) * e * b2 + 3 * (1 - e) * e * e * c + e * e * e * d;
+    const x = b(p0[0], p1[0], p2[0], p3[0]), y = b(p0[1], p1[1], p2[1], p3[1]);
+    const ech = lerp(1, 0.09 * sf, e), rot = Math.sin(t * 13) * 28 * (1 - e) + 10 * e, flip = Math.cos(t * 9);
+    pg.style.fontSize = taillePolice + "px"; const lw = pg.offsetWidth;
+    pg.style.transform = `translate(${x - lw / 2}px,${y}px) rotate(${rot}deg) scale(${(ech * (0.35 + 0.65 * Math.abs(flip))).toFixed(3)},${ech.toFixed(3)})`;
+    pg.style.opacity = String(1 - clamp((t - 0.93) / 0.07) * 0.6);
+  }
+  const lu = $("#lueur"), r = Wc * 0.03 * sf; lu.style.width = lu.style.height = r * 2 + "px"; lu.style.transform = `translate(${fx - r}px,${fy - r * 1.4}px)`;
+}
+{ const j = $("#jours"); ["L", "M", "M", "J", "V", "S", "D"].forEach((x) => j.insertAdjacentHTML("beforeend", `<span class="e">${x}</span>`)); j.insertAdjacentHTML("beforeend", "<span></span>"); for (let d = 1; d <= 31; d++) j.insertAdjacentHTML("beforeend", `<span${d === 31 ? ' class="der"' : ""}>${d}</span>`); }
+
+/* ═════════ Les phases ═════════ */
+const ENTREE = {
+  t1() {
+    $("#fil").style.opacity = "1"; ecranDemarrer(); taper(); prochainPlusUn = 4 + Math.random() * 3;
+    plus_tard(() => { if (S.phase === "t1") indice(tactile ? "Touchez le compteur de réactions" : "Cliquez sur le compteur de réactions", true); }, 7000);
+  },
+  p12() {
+    indice(""); const b = $("#compteur"), r = b.getBoundingClientRect(), m = $("#fil-monde");
+    m.style.transformOrigin = `${r.left + r.width * 0.45}px ${r.top + r.height / 2}px`; m.style.transform = "scale(2.6)"; b.style.animation = "none";
+  },
+  t2build() { $("#fil").style.opacity = "0"; FLUX.length = 0; const ve = vueEnsemble(); Object.assign(cam, { z: ve.z * 2.3, u: LARG / 2, v: 20 }); },
+  t2() { cvC.style.pointerEvents = "auto"; legende("Touchez pour briser le sort.", "ecran"); plus_tard(() => { if (S.phase === "t2") indice(tactile ? "Touchez le sablier" : "Cliquez sur le sablier"); }, 6000); },
+  p23() {
+    indice(""); legende(""); ecranCouper(); cvC.style.pointerEvents = "none"; cvC.style.cursor = "default";
+    const [sx, sy] = posSablier(); briser(sx, sy);
+    if (A.ctx) { const t = A.ctx.currentTime; SONS.verre(t); SONS.celesta(t + 1.6); }
+    plus_tard(() => mondeDemarrer(DOSAGE.neige, 5), 2600);
+    plus_tard(() => legende("Et si on quittait 2026 autrement ?", "conte"), 4600);
+  },
+  t3() { $("#conte").classList.add("vivant"); plus_tard(() => { if (S.phase === "t3") indice(tactile ? "Touchez la page du calendrier" : "Cliquez sur la page du calendrier"); }, 7000); planifierRafale(); },
+  p3fin() {
+    indice(""); legende(""); $("#conte").classList.remove("vivant"); $("#page").classList.remove("rafale"); PAGE.envol = true; PAGE.vol = 0;
+    if (A.ctx) { const t = A.ctx.currentTime; SONS.casse(t); SONS.froisse(t + 0.05); SONS.souffle(t + 0.2); MONDE && MONDE.doser(DOSAGE.tour, t + 1, 5); }
+  },
+  fin() { $("#fin").classList.add("vu"); $("#rejouer").focus({ preventScroll: true }); },
+};
+function planifierRafale() {
+  plus_tard(() => { if (S.phase !== "t3") return; const pg = $("#page"); pg.classList.add("rafale"); plus_tard(() => pg.classList.remove("rafale"), 2200); planifierRafale(); }, 5000 + Math.random() * 5000);
+}
+
+/* ═════════ Boucle d'animation ═════════ */
+let avant = maintenant();
+function image() {
+  const t = maintenant(), dt = Math.min(0.05, t - avant); avant = t; const e = ecoule();
+  const ph = S.phase, at = A.ctx ? A.ctx.currentTime : 0;
+  if (ph === "t1" || ph === "p12") feuxTick(dt);
+  if (ph === "t1") {
+    prochainPlusUn -= dt;
+    if (prochainPlusUn <= 0 && frappeFaite) { compte++; afficherCompte(); const b = $("#compteur"); b.classList.add("plusun"); setTimeout(() => b.classList.remove("plusun"), 600); if (A.ctx) SONS.notif(at); prochainPlusUn = 5 + Math.random() * 5; }
+  }
+  if (ph === "p12") {
+    const rythme = 3 + Math.pow(e, 2.2) * 30;
+    ticProchain -= dt; if (ticProchain <= 0) { compte += Math.ceil(Math.pow(e + 0.3, 4) * 40); afficherCompte(); if (A.ctx) SONS.tic(at, (ticHaut = !ticHaut)); ticProchain = 1 / rythme; }
+    if (ECRAN.bourdon && e < 0.1) vers(ECRAN.bourdon.gain, 0.02, at, 2);
+    if (e > 1.9) { cvC.style.opacity = "1"; dessinerCourbe(-1, { sombre: 0, etiquettes: { axes: 0, col: [], titre: 0 }, fond: FOND_FIL }); }
+    if (e > 2.8) aller("t2build");
+  }
+  if (ph === "t2build") {
+    const p = clamp(e / T_MONTEE), sombre = Math.pow(p, 1.25);
+    fluxTick(dt, 300 + 1600 * p, 4 + 14 * p);
+    let col = 0; for (let i = 0; i < 7; i++) if (CARTES.find((c) => c.i === i).ta <= e) col = i;
+    const ve = vueEnsemble(), fin = clamp((e - T_MONTEE - 0.3) / 2.4), f = easeIO(fin);
+    const proche = { z: ve.z * 2.3, u: col * PAS + LARG / 2, v: Math.max(40, (CARTES.filter((c) => c.i === col && c.ta <= e).length) * CARTE - 30) };
+    const k = 1 - Math.exp(-3.2 * dt);
+    cam.z = lerp(lerp(cam.z, proche.z, k), ve.z, f); cam.u = lerp(lerp(cam.u, proche.u, k), ve.u, f); cam.v = lerp(lerp(cam.v, proche.v, k), ve.v, f);
+    const etiq = { axes: e / 2, col: PERIODES.map((d) => (e - d.fini) / 0.7), titre: (e - T_MONTEE - 1.2) / 1 };
+    dessinerCourbe(e, { sombre, etiquettes: etiq, fond: mix(FOND_FIL, FOND_ECRAN, sombre), sab: fin > 0 ? { dx: 0, dy: 0, h: clamp(ve.z * 80, 52, 110), angle: 0, sable: 0.2, alpha: f } : null });
+    if (A.ctx) {
+      ticProchain -= dt; if (ticProchain <= 0) { SONS.tic(at, (ticHaut = !ticHaut)); ticProchain = 1 / (2 + 6 * p); }
+      defileProchain -= dt; if (defileProchain <= 0 && e < T_MONTEE) { SONS.defile(at, 0.02 + 0.05 * p); defileProchain = 0.55 - 0.4 * p; }
+      if (ECRAN.bourdon && Math.random() < dt * 2) vers(ECRAN.bourdon.gain, 0.02 + 0.05 * p, at, 0.6);
+    }
+    if (e > T_MONTEE + 2.8) aller("t2");
+  }
+  if (ph === "t2") {
+    const ve = vueEnsemble(); Object.assign(cam, ve);
+    fluxTick(dt, 1900, 18);
+    basculeProchaine -= dt; if (basculeProchaine <= 0) { sablierCible += Math.PI; basculeProchaine = 1.6 + Math.random() * 0.8; if (A.ctx) SONS.bascule(at); }
+    sablierAngle = lerp(sablierAngle, sablierCible, 1 - Math.exp(-14 * dt));
+    const cycle = (basculeProchaine > 0 ? 1 - basculeProchaine / 2 : 1), sec = reduit ? 0 : 3;
+    const sab = { dx: Math.sin(t * 37) * sec, dy: Math.cos(t * 29) * sec, h: clamp(ve.z * 80, 52, 110), angle: sablierAngle + Math.sin(t * 23) * 0.06, sable: clamp(cycle), alpha: 1 };
+    dessinerCourbe(99, { sombre: 1, etiquettes: { axes: 1, col: PERIODES.map(() => 1), titre: 1 }, fond: FOND_ECRAN, sab });
+    if (A.ctx) { ticProchain -= dt; if (ticProchain <= 0) { SONS.tic(at, (ticHaut = !ticHaut)); ticProchain = 1 / 7.5; } }
+    const [sx, sy] = posSablier(); S.sablier = { x: sx, y: sy, r: clamp(ve.z * 80, 52, 110) * 0.8 };
+  }
+  if (ph === "p23") {
+    const nuit = clamp(e / 2.2), courbeA = 1 - clamp(e / 1.3);
+    fluxTick(dt, 1900 * (1 - nuit), 0);
+    dessinerCourbe(99, { sombre: 1, etiquettes: { axes: 1, col: PERIODES.map(() => 1), titre: 1 }, fond: mix(FOND_ECRAN, FOND_NUIT, nuit), alphaCourbe: courbeA });
+    const apparait = clamp((e - 2.0) / 3.2), d = easeIO(apparait);
+    $("#conte").style.opacity = String(d); camC.z = lerp(1.32, 1, d); camC.avant = lerp(1.7, 1, d); camC.x = 0.5; camC.y = lerp(0.42, 0.5, d);
+    if (e > 5.4) aller("t3");
+  }
+  if (ph === "t3" || ph === "p3fin" || ph === "fin") {
+    souris.cx = lerp(souris.cx, souris.x, 1 - Math.exp(-2 * dt)); souris.cy = lerp(souris.cy, souris.y, 1 - Math.exp(-2 * dt));
+    if (ph === "t3" && !reduit) { camC.z = 1 + Math.sin(e * 0.18) * 0.012; }
+    if (ph === "p3fin") {
+      PAGE.vol = clamp(e / 4.4); const c = easeIO(clamp((e - 0.4) / 4.6));
+      const zf = paysage ? 1.45 : 1.25, bx = W / (2 * Wc * zf), by = H / (2 * Hc * zf);
+      camC.z = lerp(1, zf, c); camC.x = lerp(0.5, clamp(FENETRE.x, bx, 1 - bx), c); camC.y = lerp(0.5, clamp(FENETRE.y + 0.04, by, 1 - by), c);
+      $("#lueur").style.opacity = String(clamp((e - 4.1) / 0.6) * 0.9);
+      if (e > 5.2) aller("fin");
+    }
+  }
+  if (["p23", "t3", "p3fin", "fin"].includes(ph)) { poserConte(); neigeTick(dt, t, ph === "p23" ? 120 : 360, ph === "p3fin" ? 0.6 : 0.15); eclatsTick(dt); if (ph === "p23" && e > 2.3) cvC.style.opacity = "0"; }
+  requestAnimationFrame(image);
+}
+
+/* ═════════ Gestes ═════════ */
+$("#commencer").addEventListener("click", async () => { await demarrerSon(); $("#entree").classList.add("parti"); taille(); aller("t1"); });
+$("#copier").addEventListener("click", async () => {
+  const lien = location.href.split("#")[0];
+  try { await navigator.clipboard.writeText(lien); $("#copie-ok").textContent = "Lien copié."; }
+  catch (e) { $("#copie-ok").textContent = lien; }
+});
+$("#compteur").addEventListener("click", () => { if (S.phase === "t1") aller("p12"); });
+cvC.addEventListener("click", (ev) => {
+  if (S.phase !== "t2" || !S.sablier) return;
+  const d = Math.hypot(ev.clientX - S.sablier.x, ev.clientY - S.sablier.y);
+  if (tactile || d < S.sablier.r * 1.4) aller("p23");
+});
+cvC.addEventListener("pointermove", (ev) => { if (S.phase !== "t2" || !S.sablier) return; cvC.style.cursor = Math.hypot(ev.clientX - S.sablier.x, ev.clientY - S.sablier.y) < S.sablier.r * 1.4 ? "pointer" : "default"; });
+$("#page").addEventListener("click", () => { if (S.phase === "t3") aller("p3fin"); });
+addEventListener("pointermove", (ev) => { if (tactile || reduit) return; souris.x = (ev.clientX / W - 0.5) * -2; souris.y = (ev.clientY / H - 0.5) * -2; });
+addEventListener("keydown", (ev) => {
+  if (ev.key !== "Enter" && ev.key !== " ") return;
+  if (S.phase === "t2") { ev.preventDefault(); aller("p23"); }
+});
+$("#son").addEventListener("click", () => {
+  A.muet = !A.muet; const b = $("#son"); b.textContent = A.muet ? "🔇" : "🔊"; b.setAttribute("aria-label", A.muet ? "Remettre le son" : "Couper le son"); b.title = b.getAttribute("aria-label");
+  if (A.maitre) vers(A.maitre.gain, A.muet ? 0 : 1, A.ctx.currentTime, 0.2);
+});
+$("#rejouer").addEventListener("click", async () => {
+  annulerMinuteurs(); await demarrerSon(); if (MONDE) { MONDE.arreter(); MONDE = null; }
+  $("#fin").classList.remove("vu"); legende(""); indice("");
+  const pg = $("#page"); PAGE.envol = false; PAGE.vol = 0; pg.style.opacity = "1"; $("#lueur").style.opacity = "0";
+  Object.assign(camC, { x: 0.5, y: 0.5, z: 1, avant: 1 }); $("#conte").style.opacity = "0"; $("#conte").classList.remove("vivant");
+  FLOCONS.length = 0; ECLATS.length = 0; cN.clearRect(0, 0, cvN.width, cvN.height); cC.setTransform(1, 0, 0, 1, 0, 0); cC.clearRect(0, 0, cvC.width, cvC.height); cvC.style.opacity = "1"; cvC.style.cursor = "default";
+  const m = $("#fil-monde"); m.style.transition = "none"; m.style.transform = "none"; void m.offsetWidth; m.style.transition = "";
+  $("#compteur").style.animation = ""; compte = 312; afficherCompte(); frappeFaite = false; $("#frappe").textContent = "";
+  sablierAngle = sablierCible = 0; aller("t1");
+});
+addEventListener("resize", taille);
+taille(); afficherCompte(); requestAnimationFrame(image);
+})();
+</script>
