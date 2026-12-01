@@ -1,0 +1,233 @@
+<title>Vœux 2027, storyboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : un carnet de tournage lu de haut en bas — en-tête de production, puis une planche par temps
+   (croquis à gauche, fiche à droite), regroupées en trois actes. Univers assumé d'une nuit d'hiver : un seul thème, sombre. */
+:root {
+  --nuit: #0e1422; --nuit-2: #151d30; --carte: #1b2438; --trait: #2c3752; --trait-doux: #232d45;
+  --neige: #eef2f8; --brume: #a9b4c9; --cendre: #7b879f;
+  --braise: #f0a35c; --braise-sombre: #c9773a; --givre: #9fc3e6;
+  --f-titre: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --f-texte: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+body { background: var(--nuit); color: var(--neige); font-family: var(--f-texte); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1180px; margin: 0 auto; padding-block: 40px 96px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 40px; }
+.lab { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--cendre); }
+h1 { margin: 0; font-family: var(--f-titre); font-weight: 400; font-size: clamp(36px, 7vw, 64px); line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; }
+h1 em { color: var(--braise); font-style: italic; }
+.chapo { margin: 0; max-width: 62ch; color: var(--brume); font-size: 17px; }
+.these { margin: 0; max-width: 60ch; font-family: var(--f-titre); font-style: italic; font-size: clamp(21px, 3.2vw, 27px); line-height: 1.35; color: var(--neige); border-left: 2px solid var(--braise); padding-left: 18px; }
+.tete { display: grid; gap: 18px; }
+.fiches { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.fiche { background: var(--nuit-2); border: 1px solid var(--trait-doux); border-radius: 10px; padding: 16px 18px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.fiche b { font-weight: 600; font-size: 15px; }
+.fiche p { margin: 0; color: var(--brume); font-size: 14px; }
+.entree { display: grid; gap: 10px; justify-items: center; text-align: center; background: radial-gradient(ellipse at 50% 0%, #22304d, var(--nuit-2) 70%); border: 1px solid var(--trait); border-radius: 12px; padding: 28px 20px; }
+.entree .t { font-family: var(--f-titre); font-size: 26px; }
+.entree .s { color: var(--brume); font-size: 14px; }
+.entree .bts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.bt { border: 1px solid var(--trait); background: transparent; color: var(--neige); border-radius: 999px; padding: 9px 18px; font: inherit; font-size: 14px; }
+.bt.plein { background: var(--braise); border-color: var(--braise); color: #1b1208; font-weight: 600; }
+.acte { display: grid; gap: 22px; }
+.acte-t { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; border-bottom: 1px solid var(--trait); padding-bottom: 10px; }
+.acte-t h2 { margin: 0; font-family: var(--f-titre); font-weight: 400; font-size: 30px; }
+.acte-t span { color: var(--brume); font-size: 14px; }
+.temps { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--carte); border: 1px solid var(--trait-doux); border-radius: 14px; overflow: hidden; }
+@media (min-width: 880px) { .temps { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+.temps figure { margin: 0; position: relative; background: var(--carte); align-self: start; }
+.temps figure img { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.temps figure .num { position: absolute; left: 14px; bottom: 10px; font-family: var(--f-titre); font-size: 44px; line-height: 1; color: var(--neige); text-shadow: 0 2px 14px rgba(0,0,0,.8); }
+.temps figure .duree { position: absolute; right: 12px; top: 12px; font-family: var(--f-mono); font-size: 11.5px; padding: 4px 9px; border-radius: 999px; background: rgba(10,15,26,.78); color: var(--brume); }
+.corps { padding: 20px 22px 22px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.corps h3 { margin: 0; font-family: var(--f-titre); font-weight: 400; font-size: 26px; line-height: 1.1; }
+.ecran { margin: 0; font-family: var(--f-titre); font-style: italic; font-size: 20px; line-height: 1.35; color: var(--braise); }
+.ligne { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 4px 12px; font-size: 14px; }
+.ligne .lab { padding-top: 3px; }
+.ligne p { margin: 0; color: var(--brume); }
+.ligne p strong { color: var(--neige); font-weight: 500; }
+.avertir { font-size: 13px; color: var(--givre); border: 1px dashed #4b6584; border-radius: 8px; padding: 8px 10px; }
+.plan { display: grid; gap: 0; background: var(--nuit-2); border: 1px solid var(--trait-doux); border-radius: 12px; overflow: hidden; }
+.plan div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 12px 16px; border-top: 1px solid var(--trait-doux); font-size: 14px; }
+.plan div:first-child { border-top: 0; }
+.plan div span:first-child { font-family: var(--f-mono); font-size: 12px; color: var(--braise); padding-top: 2px; }
+.plan div span:last-child { color: var(--brume); }
+.decider { display: grid; gap: 10px; }
+.decider ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; color: var(--brume); }
+.decider ol strong { color: var(--neige); font-weight: 500; }
+.pied { color: var(--cendre); font-size: 13px; }
+@media (max-width: 520px) { .ligne, .plan div { grid-template-columns: minmax(0, 1fr); } .corps { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="page">
+  <header class="tete">
+    <span class="lab">Storyboard · vœux 2027 · à valider</span>
+    <h1>Briser le sort du fil, <em>et entrer en 2027</em></h1>
+    <p class="chapo">Une expérience de fin d'année, envoyée à tout un réseau depuis un article publié le 31 décembre. Le lien ouvre une page Getgents. Dans l'esprit de The Last Boring Slide : une thèse, un objet par idée, une ouverture qui détourne un genre, un rappel final.</p>
+    <p class="these">2027 ne se prédit pas, elle se construit. Les outils sont enfin dans toutes les mains : servons-nous-en pour créer, bâtir, puis lever les yeux de l'écran pour retrouver les autres.</p>
+    <div class="fiches">
+      <div class="fiche"><span class="lab">Format</span><b>Grand écran d'abord</b><p>Ordinateur, paysage 16:9, son activé. Le téléphone reçoit le même récit, cadré en vertical, effets allégés.</p></div>
+      <div class="fiche"><span class="lab">Rythme</span><b>Au clic, ~2 min 30</b><p>Chaque temps : un mouvement, puis un silence où l'on lit. Le lecteur avance quand il a vu.</p></div>
+      <div class="fiche"><span class="lab">Son</span><b>Au premier plan</b><p>Musique de conte originale (Lyria) et sons nés des gestes. Pas de voix off : le texte à l'écran porte le récit.</p></div>
+      <div class="fiche"><span class="lab">Univers</span><b>Conte d'hiver, magie, bravoure</b><p>Le genre seulement : grimoire, tour, atelier, compagnie, auberge. Aucun élément tiré d'une œuvre existante.</p></div>
+    </div>
+  </header>
+
+  <section class="acte" aria-labelledby="t-entree">
+    <div class="acte-t"><h2 id="t-entree">L'écran d'entrée</h2><span>Avant le temps 1 : le clic qui autorise le son</span></div>
+    <div class="entree" role="img" aria-label="Maquette de l'écran d'entrée">
+      <span class="t">Une carte de vœux pas comme les autres</span>
+      <span class="s">Se regarde mieux sur grand écran, son activé 🎧 · environ 2 minutes</span>
+      <span class="bts"><span class="bt plein">Commencer</span><span class="bt">Copier le lien pour plus tard</span></span>
+    </div>
+  </section>
+
+  <section class="acte" aria-labelledby="t-acte1" id="temps-acte1"></section>
+  <section class="acte" aria-labelledby="t-acte2" id="temps-acte2"></section>
+  <section class="acte" aria-labelledby="t-acte3" id="temps-acte3"></section>
+
+  <section class="acte" aria-labelledby="t-musique">
+    <div class="acte-t"><h2 id="t-musique">Le son, de bout en bout</h2><span>Une seule musique, montée au montage</span></div>
+    <div class="plan">
+      <div><span>Acte I · le fil</span><span>Pas de musique. Le bruit de l'écran : clics, notifications, ventilateur. Il s'emballe avec le défilement, puis un silence net quand le sort se brise. Une note de célesta : le passage.</span></div>
+      <div><span>Acte II · la quête</span><span>Le thème du conte naît : célesta et cordes en pizzicato, qui s'étoffent temps après temps. Le cor entre au pont. À l'ombre, tension grave, puis bascule héroïque. Aux chemins, plusieurs motifs à des tempos différents.</span></div>
+      <div><span>Acte III · le retour</span><span>À l'auberge, la musique recule derrière le feu et un violon lointain. Le thème au piano seul pour la forge. Un chœur discret monte avec les lanternes. Retour au fil : la musique s'efface, une seule notification douce, puis la neige.</span></div>
+      <div><span>Fabrication</span><span>Lyria compose ; mesuré le 27/11, il ne suit pas la structure demandée. Les montées, les creux et la fin se règlent au montage (enveloppes, coupes, fondus). Trois pistes proposées, tu choisis à l'oreille.</span></div>
+    </div>
+  </section>
+
+  <section class="acte" aria-labelledby="t-planning">
+    <div class="acte-t"><h2 id="t-planning">Jusqu'au 31 décembre</h2><span>Un mois, avec une marge</span></div>
+    <div class="plan">
+      <div><span>D'ici le 7/12</span><span>Storyboard validé. Chiffre du temps 2 trouvé et vérifié. Trois pistes de musique à écouter, une choisie.</span></div>
+      <div><span>8 → 14/12</span><span>Le monde en 3D, la caméra continue, les temps 1 à 4 jouables sur ordinateur. Premier essai de ton côté.</span></div>
+      <div><span>15 → 21/12</span><span>Temps 5 à 10, sons des gestes, musique calée.</span></div>
+      <div><span>22 → 28/12</span><span>Temps 11 à 13, le mot pour 2027 (compteur partagé), version téléphone, essais sur iPhone et Android depuis l'application LinkedIn.</span></div>
+      <div><span>29 → 30/12</span><span>Marge. Page Getgents créée, fichiers joints, aperçu du lien pour LinkedIn vérifié.</span></div>
+      <div><span>31/12</span><span>Ton article est publié, avec le lien.</span></div>
+    </div>
+  </section>
+
+  <section class="acte decider" aria-labelledby="t-decider">
+    <div class="acte-t"><h2 id="t-decider">À trancher</h2><span>Avant de construire</span></div>
+    <ol>
+      <li><strong>Le chiffre du temps 2</strong> : le temps passé chaque jour à faire défiler des écrans, s'il existe une source sérieuse et récente. Sinon, pas de chiffre.</li>
+      <li><strong>Les cinq mots pour 2027</strong> : Créer, Bâtir, Comprendre, Ralentir, Rencontrer. À changer si tu veux.</li>
+      <li><strong>Ta signature</strong> : ton nom et ta photo à la toute fin, sur le post du rappel.</li>
+    </ol>
+  </section>
+
+  <p class="pied">Croquis de travail générés pour ce storyboard (Gemini 3.1 Flash Lite Image) : ils fixent les idées et les cadrages, pas le rendu final, qui sera construit en 3D.</p>
+</div>
+
+<script>
+(() => {
+"use strict";
+const TEMPS = [
+  { acte: 1, n: 1, titre: "Le post banal", duree: "≈ 10 s",
+    voit: "Un fil de réseau professionnel générique, sans logo. Au milieu, un post de vœux convenu : « 🎉 Quelle année ! Fier de mes résultats 2026, merci à tous ! Place à 2027 🚀 #Vœux #Bilan #Croissance », photo de feu d'artifice, 312 réactions. Un curseur tape dessous.",
+    ecran: "Ce post est banal.",
+    musique: "Aucune.", sons: "Clics de clavier, petite notification, ventilateur d'ordinateur.",
+    tel: "Le fil occupe l'écran vertical, c'est son format naturel." },
+  { acte: 1, n: 2, titre: "Le sortilège du défilement", duree: "≈ 14 s",
+    voit: "Le fil défile tout seul, de plus en plus vite : bilans, classements, « L'IA va vous remplacer ». Un sablier s'emballe dans le coin. Le clic du lecteur fige tout ; le cadre photo du post se fend comme une vitre et s'ouvre sur une nuit enneigée.",
+    ecran: "Touchez pour briser le sort.",
+    musique: "Le bruit de l'écran s'emballe, puis silence net. Une seule note de célesta.",
+    sons: "Défilement en rafale, tic-tac qui accélère, vitre qui se fend.",
+    tel: "Le geste devient un toucher sur le fil.",
+    verifier: "Chiffre envisagé : le temps passé chaque jour à faire défiler des écrans. À trouver dans une source sérieuse et à vérifier, sinon on n'en met pas." },
+  { acte: 2, n: 3, titre: "Quitter 2026", duree: "≈ 8 s",
+    voit: "La caméra traverse la fenêtre. Nuit d'hiver féerique. La dernière page du calendrier 2026 se tourne et s'envole dans la neige.",
+    ecran: "Et si on quittait 2026 autrement ?",
+    musique: "Le thème du conte naît : célesta, cordes en pizzicato.", sons: "Vent doux, page qui se froisse et s'envole.",
+    tel: "Traversée en vertical, la page s'envole vers le haut." },
+  { acte: 2, n: 4, titre: "La tour s'ouvre", duree: "≈ 10 s",
+    voit: "Une haute tour de pierre. Ses fenêtres s'ouvrent, des outils lumineux (plumes, compas, marteaux, loupes) s'envolent vers des mains de toutes sortes en contrebas.",
+    ecran: "La magie n'est plus réservée aux mages.",
+    musique: "Les cordes passent à l'archet, le thème s'élargit.", sons: "Volets qui claquent, envol, scintillements.",
+    tel: "La tour en contre-plongée, les outils descendent vers le bas de l'écran." },
+  { acte: 2, n: 5, titre: "Le mécanisme", duree: "≈ 10 s",
+    voit: "Un planétaire d'horloger s'ouvre en vue éclatée : engrenages, ressorts, rouages suspendus dans l'air autour de lui.",
+    ecran: "Comprendre comment ça marche, pour ne pas le subir.",
+    musique: "Le thème se fait mécanique, en pizzicato régulier.", sons: "Cliquetis, ressorts qui se détendent, rouages.",
+    tel: "La vue éclatée se déploie de haut en bas." },
+  { acte: 2, n: 6, titre: "La plume", duree: "≈ 10 s",
+    voit: "Une plume trace une carte du monde ancienne ; ses bords reculent et des terres nouvelles se dessinent à mesure qu'elle avance.",
+    ecran: "Que ceux qui créent créent librement.",
+    musique: "Flûte sur le thème, plus libre.", sons: "Plume qui gratte le parchemin, encre.",
+    tel: "La carte s'étend vers le haut et vers le bas." },
+  { acte: 2, n: 7, titre: "Le pont", duree: "≈ 12 s",
+    voit: "Au-dessus d'un gouffre enneigé, une compagnie de bâtisseurs pose des pierres depuis les deux bords ; les deux moitiés du pont se rejoignent au milieu.",
+    ecran: "Que ceux qui bâtissent bâtissent sans limites.",
+    musique: "Le cor entre. La jonction du pont tombe sur un accord plein.", sons: "Pierres posées, coups de maillet, vent du gouffre.",
+    tel: "Le pont se construit de bas en haut plutôt que de gauche à droite." },
+  { acte: 2, n: 8, titre: "L'ombre", duree: "≈ 14 s",
+    voit: "Un artisan à son établi. Une ombre immense de créature couvre le mur. La lanterne tourne : ce n'est que l'ombre de l'outil qu'il tient. Il le lève.",
+    ecran: "On n'est pas remplacé par un outil qu'on sait tenir.",
+    musique: "Tension grave (contrebasses, tambour sourd), puis bascule héroïque au cor.", sons: "Grondement, souffle, la lanterne qui grince en tournant.",
+    tel: "Cadrage serré sur l'artisan, l'ombre emplit le haut de l'écran." },
+  { acte: 3, n: 9, titre: "Les chemins", duree: "≈ 10 s",
+    voit: "Vue de haut : la grande route droite de la course se divise en sentiers. Des lanternes avancent chacune à son pas, dans la neige.",
+    ecran: "Avancer sereinement, chacun à son rythme.",
+    musique: "Plusieurs petits motifs à des tempos différents, qui ne se calent pas, et c'est beau.", sons: "Pas dans la neige, métronomes lointains.",
+    tel: "Carte vue de haut, les sentiers s'écartent vers le bas." },
+  { acte: 3, n: 10, titre: "L'auberge", duree: "≈ 10 s",
+    voit: "Une porte s'ouvre sur une salle au coin du feu, sous la neige : deux chopes, une chaise libre.",
+    ecran: "Et surtout, sortir. Se retrouver.",
+    musique: "La musique recule derrière le feu et un violon lointain.", sons: "Porte qui grince, feu qui crépite, rires étouffés.",
+    tel: "La porte s'ouvre vers le lecteur, plein écran." },
+  { acte: 3, n: 11, titre: "Ta forge", duree: "≈ 10 s",
+    voit: "Une forge. Une main tient un outil lumineux tout juste forgé ; ses étincelles deviennent de petites pages et des images.",
+    ecran: "Cette année, j'ai forgé mon outil : Getgents, pour libérer notre créativité. Cette carte en est née.",
+    musique: "Le thème au piano seul.", sons: "Marteau sur l'enclume, une fois, puis les étincelles.",
+    tel: "La main au centre, les étincelles montent." },
+  { acte: 3, n: 12, titre: "Votre mot pour 2027", duree: "≈ 15 s",
+    voit: "Le lecteur choisit un mot (Créer, Bâtir, Comprendre, Ralentir, Rencontrer) et lâche une lanterne qui le porte. Elle rejoint celles de tout le réseau, avec le compte de ceux qui ont choisi le même.",
+    ecran: "Quel mot emportez-vous en 2027 ?",
+    musique: "Un chœur discret monte avec les lanternes.", sons: "Flamme qui prend, envol, carillons.",
+    tel: "Les cinq mots en colonne, la lanterne part vers le haut.",
+    verifier: "Compteur commun à tous les lecteurs (stockage partagé des Pages). Pas de vœu écrit librement : sur un réseau entier, il faudrait modérer." },
+  { acte: 3, n: 13, titre: "Le rappel", duree: "≈ 12 s",
+    voit: "On ressort par la fenêtre et on retrouve le fil, calme. Le post banal a disparu ; à sa place ton post, photo d'une terrasse sous la neige, des flocons tombent sur l'écran. Ta signature.",
+    ecran: "Belle année 2027. Et si on se voyait pour de vrai ?",
+    musique: "La musique s'efface. Une seule notification douce, puis le silence.", sons: "Neige, une notification, plus rien.",
+    tel: "Le fil vertical, comme au début : la boucle se referme." },
+];
+const ACTES = {
+  1: ["Acte I · Le fil", "Ce que le lecteur vient de quitter"],
+  2: ["Acte II · La quête", "Créer, comprendre, bâtir, oser"],
+  3: ["Acte III · Le retour", "Ralentir, se retrouver, choisir son mot"],
+};
+const h = (tag, attrs = {}, ...enfants) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else e.setAttribute(k, v); }
+  for (const c of enfants.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+};
+const ligne = (lab, texte) => h("div", { class: "ligne" }, h("span", { class: "lab" }, lab), h("p", {}, texte));
+for (const [a, [titre, sous]] of Object.entries(ACTES)) {
+  const sec = document.getElementById("temps-acte" + a);
+  sec.append(h("div", { class: "acte-t" }, h("h2", { id: "t-acte" + a }, titre), h("span", {}, sous)));
+  for (const t of TEMPS.filter((x) => x.acte === Number(a))) {
+    const n = String(t.n).padStart(2, "0");
+    sec.append(h("article", { class: "temps", "aria-label": `Temps ${t.n} : ${t.titre}` },
+      h("figure", {}, h("img", { src: `medias/t${n}.jpg`, alt: `Croquis du temps ${t.n} : ${t.voit}`, loading: t.n > 2 ? "lazy" : "eager" }),
+        h("span", { class: "num" }, String(t.n)), h("span", { class: "duree" }, t.duree)),
+      h("div", { class: "corps" },
+        h("h3", {}, t.titre),
+        h("p", { class: "ecran" }, "« " + t.ecran + " »"),
+        ligne("On voit", t.voit),
+        ligne("Musique", t.musique),
+        ligne("Sons", t.sons),
+        ligne("Téléphone", t.tel),
+        t.verifier ? h("p", { class: "avertir" }, t.verifier) : null)));
+  }
+}
+})();
+</script>
