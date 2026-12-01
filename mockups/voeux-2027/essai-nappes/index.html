@@ -1,0 +1,213 @@
+<title>Essai des nappes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : deux bancs d'essai côte à côte (A et B), chacun une petite scène qui boucle ; on passe de scène en scène au clic,
+   comme dans l'expérience finale. Même nuit d'hiver que le storyboard : un seul thème, sombre. */
+:root {
+  --nuit: #0e1422; --nuit-2: #151d30; --carte: #1b2438; --trait: #2c3752;
+  --neige: #eef2f8; --brume: #a9b4c9; --cendre: #7b879f; --braise: #f0a35c; --givre: #9fc3e6;
+  --f-titre: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --f-texte: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+body { background: var(--nuit); color: var(--neige); font-family: var(--f-texte); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+.page { max-width: 1180px; margin: 0 auto; padding-block: 36px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+.lab { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--cendre); }
+h1 { margin: 0; font-family: var(--f-titre); font-weight: 400; font-size: clamp(32px, 6vw, 52px); line-height: 1.05; }
+.chapo { margin: 0; max-width: 66ch; color: var(--brume); }
+.commandes { display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; }
+.bt { border: 1px solid var(--trait); background: transparent; color: var(--neige); border-radius: 999px; padding: 10px 20px; font: inherit; font-size: 14.5px; cursor: pointer; }
+.bt.plein { background: var(--braise); border-color: var(--braise); color: #1b1208; font-weight: 600; }
+.bt:focus-visible, .scene:focus-visible { outline: 2px solid var(--givre); outline-offset: 3px; }
+label.lit { display: inline-flex; gap: 8px; align-items: center; color: var(--brume); font-size: 14px; cursor: pointer; }
+.bancs { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .bancs { grid-template-columns: 1fr 1fr; } }
+.banc { background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; display: grid; min-width: 0; }
+.banc-t { padding: 14px 16px 10px; display: grid; gap: 2px; }
+.banc-t b { font-family: var(--f-titre); font-weight: 400; font-size: 24px; }
+.banc-t span { color: var(--brume); font-size: 13.5px; }
+.scene { position: relative; aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; background: #0a0f1a; cursor: pointer; border: 0; padding: 0; width: 100%; display: block; }
+.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s ease; transform: scale(1.04); }
+.scene img.vue { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .scene img.vue { animation: respire 12s ease-in-out infinite alternate; } }
+@keyframes respire { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
+.scene .invite { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(10,15,26,.78); color: var(--neige); font-size: 13px; white-space: nowrap; }
+.scene .invite.attente { color: var(--braise); }
+.scene .nom { position: absolute; left: 12px; top: 10px; font-family: var(--f-titre); font-size: 22px; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+.mesures { padding: 12px 16px 16px; display: grid; gap: 6px; font-size: 13px; color: var(--brume); }
+.mesures div { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.mesures div.actif { color: var(--neige); }
+.pied { color: var(--cendre); font-size: 13px; max-width: 72ch; }
+</style>
+
+<div class="page">
+  <header style="display:grid;gap:12px">
+    <span class="lab">Vœux 2027 · essai des nappes sonores · univers féerique</span>
+    <h1>Un monde sonore continu, que chaque scène dose</h1>
+    <p class="chapo">Pas de musique par scène : des couches qui ne s'arrêtent jamais (une nappe, des scintillements, d'autres sons féeriques). Chaque scène change seulement leur dosage, et le clic fait glisser de l'une à l'autre en quelques secondes, avec un souffle de passage. Écoutez : la couture (un hoquet à chaque tour ?), la matière (féerique, ou bon marché ?), et la continuité d'une scène à l'autre.</p>
+    <div class="commandes">
+      <button class="bt plein" type="button" id="demarrer">Commencer l'essai (son activé)</button>
+
+    </div>
+  </header>
+
+  <div class="bancs">
+    <section class="banc" aria-labelledby="t-a">
+      <div class="banc-t"><b id="t-a">A · jouées par le navigateur</b><span>Nappe de synthé, clochettes au hasard en mi♭, scintillement aigu, vent. Génératif : jamais deux fois pareil.</span></div>
+      <button class="scene" type="button" id="scene-a" aria-label="Scène de l'essai A : toucher pour passer à la suivante"></button>
+      <div class="mesures" id="mes-a"></div>
+    </section>
+    <section class="banc" aria-labelledby="t-b">
+      <div class="banc-t"><b id="t-b">B · textures composées par Lyria</b><span>Une nappe de cordes et de synthé, des scintillements de célesta et de harpe, un harmonica de verre : trois boucles de 16 s, en mi♭.</span></div>
+      <button class="scene" type="button" id="scene-b" aria-label="Scène de l'essai B : toucher pour passer à la suivante"></button>
+      <div class="mesures" id="mes-b"></div>
+    </section>
+  </div>
+
+  <p class="pied">Un seul banc joue à la fois : en toucher un arrête l'autre. Rien de tout ceci n'a été écouté de mon côté, seulement mesuré (pas de pulsation, tonalités voisines de mi♭). Le souffle de passage est joué par le navigateur, à titre d'esquisse.</p>
+</div>
+
+<script>
+(() => {
+"use strict";
+const SCENES = [
+  { nom: "La neige", img: "medias/t03.jpg" },
+  { nom: "L'atelier", img: "medias/t05.jpg" },
+  { nom: "L'auberge", img: "medias/t10.jpg" },
+];
+// Dosage des couches par scène (0 à 1). Les couches tournent sans fin ; seul leur dosage change.
+const DOSAGE = {
+  a: [
+    { nappe: 0.55, filtre: 900, scint: 0.7, cloches: 0.55, densite: 1.1, vent: 0.45 },
+    { nappe: 0.45, filtre: 1400, scint: 0.9, cloches: 0.8, densite: 0.45, vent: 0.1 },
+    { nappe: 0.85, filtre: 520, scint: 0.25, cloches: 0.3, densite: 2.2, vent: 0.15 },
+  ],
+  b: [
+    { nappe: 0.6, scint: 0.85, verre: 0.35 },
+    { nappe: 0.45, scint: 1.0, verre: 0.0 },
+    { nappe: 0.95, scint: 0.3, verre: 0.6 },
+  ],
+};
+const $ = (s) => document.querySelector(s);
+let ctx = null, sortie = null, reverb = null, joue = null;
+const tampons = {};
+
+for (const k of ["a", "b"]) {
+  const sc = $("#scene-" + k);
+  SCENES.forEach((s, i) => { const im = document.createElement("img"); im.src = s.img; im.alt = ""; if (i === 0) im.className = "vue"; sc.append(im); });
+  const nom = document.createElement("span"); nom.className = "nom"; nom.textContent = SCENES[0].nom; sc.append(nom);
+  const inv = document.createElement("span"); inv.className = "invite"; inv.textContent = "Touchez pour écouter"; sc.append(inv);
+  const box = $("#mes-" + k);
+  DOSAGE[k].forEach((d, i) => { const e = document.createElement("div"); e.dataset.i = i; e.innerHTML = `<span>${SCENES[i].nom}</span><span>${Object.entries(d).filter(([c]) => !["filtre", "densite"].includes(c)).map(([c, v]) => `${c} ${Math.round(v * 100)} %`).join(" · ")}</span>`; box.append(e); });
+}
+
+// Réverbération : une réponse impulsionnelle de bruit qui décroît (4 s), pour l'espace.
+function salle() {
+  const n = ctx.sampleRate * 4, b = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+  const cv = ctx.createConvolver(); cv.buffer = b; return cv;
+}
+async function demarrer() {
+  if (ctx) return;
+  const C = window.AudioContext || window.webkitAudioContext; ctx = new C();
+  try { await ctx.resume(); } catch (e) {}
+  sortie = ctx.createDynamicsCompressor(); sortie.threshold.value = -10; sortie.connect(ctx.destination);
+  reverb = salle(); const rg = ctx.createGain(); rg.gain.value = 0.5; reverb.connect(rg); rg.connect(sortie);
+  $("#demarrer").textContent = "Chargement…";
+  await Promise.all(["nappe", "scintillement", "verre"].map(async (f) => { tampons[f] = await ctx.decodeAudioData(await (await fetch(f + ".wav")).arrayBuffer()); }));
+  $("#demarrer").textContent = "Son prêt : touchez une scène";
+}
+const vers = (param, v, t, duree = 2.5) => { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + duree); };
+
+// ── Banc A : tout est joué par le navigateur ──
+function bancA() {
+  const sec = ctx.createGain(); sec.gain.value = 0; sec.connect(sortie); sec.connect(reverb);
+  const g = {}; ["nappe", "scint", "cloches", "vent"].forEach((c) => { g[c] = ctx.createGain(); g[c].gain.value = 0; g[c].connect(sec); });
+  const arret = [];
+  // Nappe : accord de mi♭ majeur, scies désaccordées sous un filtre doux, et une basse.
+  const filtre = ctx.createBiquadFilter(); filtre.type = "lowpass"; filtre.frequency.value = 900; filtre.Q.value = 0.4; filtre.connect(g.nappe);
+  [155.56, 196.0, 233.08, 311.13].forEach((hz) => [-7, 7].forEach((det) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz; o.detune.value = det; const v = ctx.createGain(); v.gain.value = 0.045; o.connect(v); v.connect(filtre); o.start(); arret.push(o); }));
+  { const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = 77.78; const v = ctx.createGain(); v.gain.value = 0.25; o.connect(v); v.connect(g.nappe); o.start(); arret.push(o); }
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05; const lg = ctx.createGain(); lg.gain.value = 250; lfo.connect(lg); lg.connect(filtre.frequency); lfo.start(); arret.push(lfo);
+  // Scintillement : sinus aigus qui tremblent, chacun à son rythme.
+  [1244.5, 1568.0, 1864.7, 2489.0].forEach((hz, i) => { const o = ctx.createOscillator(); o.frequency.value = hz; const v = ctx.createGain(); v.gain.value = 0; const l = ctx.createOscillator(); l.frequency.value = 0.13 + i * 0.07; const lg2 = ctx.createGain(); lg2.gain.value = 0.012; l.connect(lg2); lg2.connect(v.gain); o.connect(v); v.connect(g.scint); o.start(); l.start(); arret.push(o, l); });
+  // Vent : bruit filtré dont la bande balaie lentement.
+  { const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.4; f.frequency.value = 700;
+    const l = ctx.createOscillator(); l.frequency.value = 0.08; const lg3 = ctx.createGain(); lg3.gain.value = 450; l.connect(lg3); lg3.connect(f.frequency);
+    const v = ctx.createGain(); v.gain.value = 0.25; s.connect(f); f.connect(v); v.connect(g.vent); s.start(); l.start(); arret.push(s, l); }
+  // Clochettes : notes au hasard dans la gamme pentatonique de mi♭, résonance longue (synthèse FM).
+  const NOTES = [311.13, 349.23, 392.0, 466.16, 523.25].flatMap((hz) => [hz * 2, hz * 4]);
+  let densite = 1.1, prochaine = ctx.currentTime + 0.3, actif = true;
+  const cloche = (t) => {
+    const hz = NOTES[Math.floor(Math.random() * NOTES.length)];
+    const c = ctx.createOscillator(); c.frequency.value = hz; const m = ctx.createOscillator(); m.frequency.value = hz * 3.5; const mg = ctx.createGain(); mg.gain.setValueAtTime(hz * 1.2, t); mg.gain.exponentialRampToValueAtTime(1, t + 2.5); m.connect(mg); mg.connect(c.frequency);
+    const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(0.06, t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
+    const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; c.connect(e); if (p) { p.pan.value = Math.random() * 1.6 - 0.8; e.connect(p); p.connect(g.cloches); } else e.connect(g.cloches);
+    c.start(t); m.start(t); c.stop(t + 3.6); m.stop(t + 3.6);
+  };
+  const horloge = setInterval(() => { if (!actif) return; while (prochaine < ctx.currentTime + 0.5) { cloche(prochaine); prochaine += densite * (0.4 + Math.random() * 1.2); } }, 100);
+  return {
+    sec, doser(d, t, duree) { vers(g.nappe.gain, d.nappe, t, duree); vers(filtre.frequency, d.filtre, t, duree); vers(g.scint.gain, d.scint, t, duree); vers(g.cloches.gain, d.cloches, t, duree); vers(g.vent.gain, d.vent, t, duree); densite = d.densite; },
+    arreter(t) { vers(sec.gain, 0, t, 2); setTimeout(() => { actif = false; clearInterval(horloge); arret.forEach((o) => { try { o.stop(); } catch (e) {} }); }, 2600); },
+  };
+}
+
+// ── Banc B : les trois textures de Lyria, bouclées en continu ──
+function bancB() {
+  const sec = ctx.createGain(); sec.gain.value = 0; sec.connect(sortie); const ren = ctx.createGain(); ren.gain.value = 0.25; sec.connect(ren); ren.connect(reverb);
+  const g = {}, src = [];
+  for (const [c, f] of [["nappe", "nappe"], ["scint", "scintillement"], ["verre", "verre"]]) {
+    g[c] = ctx.createGain(); g[c].gain.value = 0; g[c].connect(sec);
+    const s = ctx.createBufferSource(); s.buffer = tampons[f]; s.loop = true; s.connect(g[c]); s.start(ctx.currentTime, Math.random() * 8); src.push(s);
+  }
+  return {
+    sec, doser(d, t, duree) { vers(g.nappe.gain, d.nappe, t, duree); vers(g.scint.gain, d.scint, t, duree); vers(g.verre.gain, d.verre, t, duree); },
+    arreter(t) { vers(sec.gain, 0, t, 2); setTimeout(() => src.forEach((s) => { try { s.stop(); } catch (e) {} }), 2600); },
+  };
+}
+
+// Souffle de passage : une montée de bruit filtré et trois notes de célesta (esquisse).
+function souffle(t) {
+  const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * i / n), 2);
+  const s = ctx.createBufferSource(); s.buffer = b; const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.5;
+  f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(6000, t + 1.6);
+  const v = ctx.createGain(); v.gain.value = 0.16; s.connect(f); f.connect(v); v.connect(sortie); v.connect(reverb); s.start(t);
+  [622.25, 783.99, 932.33].forEach((hz, k) => { const o = ctx.createOscillator(); o.frequency.value = hz * 2; const e = ctx.createGain(); const tt = t + 1.2 + k * 0.12;
+    e.gain.setValueAtTime(0, tt); e.gain.linearRampToValueAtTime(0.07, tt + 0.01); e.gain.exponentialRampToValueAtTime(0.0001, tt + 2); o.connect(e); e.connect(sortie); e.connect(reverb); o.start(tt); o.stop(tt + 2.1); });
+}
+
+function vue(banc, i) {
+  const sc = $("#scene-" + banc);
+  sc.querySelectorAll("img").forEach((im, k) => im.classList.toggle("vue", k === i));
+  sc.querySelector(".nom").textContent = SCENES[i].nom;
+  document.querySelectorAll(`#mes-${banc} div`).forEach((d) => d.classList.toggle("actif", Number(d.dataset.i) === i));
+}
+const invite = (banc, t) => { $(`#scene-${banc} .invite`).textContent = t; };
+
+async function toucher(banc) {
+  if (!ctx) await demarrer();
+  if (ctx.state !== "running") await ctx.resume().catch(() => {});
+  const t = ctx.currentTime;
+  if (!joue || joue.banc !== banc) {
+    if (joue) { joue.moteur.arreter(t); invite(joue.banc, "Touchez pour écouter"); vue(joue.banc, 0); }
+    const moteur = banc === "a" ? bancA() : bancB();
+    moteur.doser(DOSAGE[banc][0], t, 0.01); vers(moteur.sec.gain, 1, t, 2.5);
+    joue = { banc, i: 0, moteur }; vue(banc, 0); invite(banc, "Touchez l'image pour passer à la scène suivante");
+    return;
+  }
+  const i = (joue.i + 1) % SCENES.length; joue.i = i;
+  souffle(t); joue.moteur.doser(DOSAGE[banc][i], t + 0.6, 3.5);
+  setTimeout(() => vue(banc, i), 900);
+}
+$("#demarrer").addEventListener("click", demarrer);
+$("#scene-a").addEventListener("click", () => toucher("a"));
+$("#scene-b").addEventListener("click", () => toucher("b"));
+})();
+</script>
