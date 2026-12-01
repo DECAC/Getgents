@@ -54,6 +54,14 @@ h1 em { color: var(--braise); font-style: italic; }
 .passage { display: grid; gap: 4px; border-left: 2px solid var(--braise); background: rgba(240,163,92,.07); border-radius: 0 8px 8px 0; padding: 10px 12px; }
 .passage .lab { color: var(--braise); }
 .passage p { margin: 0; color: var(--neige); font-size: 14px; }
+.passage p.pont { color: var(--givre); font-size: 13.5px; }
+.pistes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.piste { background: var(--nuit-2); border: 1px solid var(--trait-doux); border-radius: 12px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.piste b { font-family: var(--f-titre); font-weight: 400; font-size: 22px; }
+.piste p { margin: 0; color: var(--brume); font-size: 14px; }
+.piste audio { width: 100%; }
+.courbe-son { display: flex; align-items: flex-end; gap: 3px; height: 40px; }
+.courbe-son i { flex: 1; background: var(--braise); opacity: .75; border-radius: 2px 2px 0 0; }
 .fil-or { display: grid; gap: 14px; }
 .chaine { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
 .maillon { scroll-snap-align: start; display: grid; gap: 8px; align-content: start; padding-right: 22px; position: relative; min-width: 0; }
@@ -116,6 +124,9 @@ h1 em { color: var(--braise); font-style: italic; }
       <div><span>Acte I · le fil</span><span>Pas de musique. Le bruit de l'écran : clics, notifications, ventilateur. Il s'emballe avec le défilement, puis un silence net quand le sort se brise. Une note de célesta : le passage.</span></div>
       <div><span>Acte II · la quête</span><span>Le thème du conte naît : célesta et cordes en pizzicato, qui s'étoffent temps après temps. Le cor entre au pont. À l'ombre, tension grave, puis bascule héroïque. Aux chemins, plusieurs motifs à des tempos différents.</span></div>
       <div><span>Acte III · le retour</span><span>À l'auberge, la musique recule derrière le feu et un violon lointain. Le thème au piano seul pour la forge. Un chœur discret monte avec les lanternes. Retour au fil : la musique s'efface, une seule notification douce, puis la neige.</span></div>
+    </div>
+    <div class="pistes" id="pistes"></div>
+    <div class="plan">
       <div><span>Fabrication</span><span>Lyria compose ; mesuré le 27/11, il ne suit pas la structure demandée. Les montées, les creux et la fin se règlent au montage (enveloppes, coupes, fondus). Trois pistes proposées, tu choisis à l'oreille.</span></div>
     </div>
   </section>
@@ -136,6 +147,8 @@ h1 em { color: var(--braise); font-style: italic; }
     <div class="acte-t"><h2 id="t-decider">À trancher</h2><span>Avant de construire</span></div>
     <ol>
       <li><strong>Les chiffres de la courbe</strong> : ceux du tableau de l'auteur, non vérifiés (décision du 01/12), affichés en ordres de grandeur.</li>
+      <li><strong>La piste de musique</strong> : féerique, héroïque ou intime, à l'oreille (aucune n'a été écoutée de mon côté, seulement mesurée).</li>
+      <li><strong>Le rythme : film continu ou au clic ?</strong> Une musique continue de 2 min ne peut pas suivre un lecteur qui avance au clic, chacun à sa vitesse. Recommandé : le plan-séquence se déroule comme un film, calé sur la musique, avec deux gestes seulement (briser le sablier, choisir son mot), où la musique attend le lecteur. Pause possible à tout moment.</li>
       <li><strong>Validé (01/12)</strong> : les cinq mots (Créer, Bâtir, Comprendre, Ralentir, Rencontrer), ta signature à la fin, le plan-séquence.</li>
     </ol>
   </section>
@@ -151,6 +164,7 @@ const TEMPS = [
     voit: "Un fil de réseau professionnel générique, sans logo. Au milieu, un post de vœux convenu : « 🎉 Quelle année ! Fier de mes résultats 2026, merci à tous ! Place à 2027 🚀 #Vœux #Bilan #Croissance », photo de feu d'artifice, 312 réactions. Un curseur tape dessous.",
     ecran: "Ce post est banal.",
     musique: "Aucune.", sons: "Clics de clavier, petite notification, ventilateur d'ordinateur.",
+    pont: "Le cliquetis du compteur qui tourne devient le tic-tac du sablier.",
     passage: "La caméra se resserre sur le compteur de réactions du post ; il se met à tourner tout seul, de plus en plus vite, et ses chiffres deviennent la graduation de la courbe.",
     tel: "Le fil occupe l'écran vertical, c'est son format naturel." },
   { acte: 1, n: 2, titre: "Le sortilège du défilement", duree: "≈ 20 s",
@@ -158,6 +172,7 @@ const TEMPS = [
     ecran: "Touchez pour briser le sort.",
     musique: "Le bruit de l'écran s'emballe, puis silence net. Une seule note de célesta.",
     sons: "Défilement en rafale, tic-tac qui accélère, verre du sablier qui éclate.",
+    pont: "Le verre qui éclate s'éteint dans le silence ; une première note de célesta naît des flocons.",
     passage: "Au sommet de la courbe, un sablier s'affole. Le clic du lecteur le brise : le sable qui s'en échappe devient de la neige, et la caméra entre dans la nuit.",
     tel: "Le geste devient un toucher sur le fil.",
     verifier: "Chiffres fournis par l'auteur, NON vérifiés (décision du 01/12). Présentés comme des ordres de grandeur (« ~ »), sans source citée." },
@@ -165,60 +180,70 @@ const TEMPS = [
     voit: "Le sable devenu neige tombe sur une nuit d'hiver féerique. La dernière page du calendrier 2026 se tourne et s'envole dans la neige.",
     ecran: "Et si on quittait 2026 autrement ?",
     musique: "Le thème du conte naît : célesta, cordes en pizzicato.", sons: "Vent doux, page qui se froisse et s'envole.",
+    pont: "Le froissement de la page porté par le vent ; le thème démarre en pizzicato.",
     passage: "La dernière page de l'année s'envole dans la neige ; la caméra la suit jusqu'au rebord d'une fenêtre de la tour, où elle se pose.",
     tel: "Traversée en vertical, la page s'envole vers le haut." },
   { acte: 2, n: 4, titre: "La tour s'ouvre", duree: "≈ 10 s",
     voit: "Une haute tour de pierre. Ses fenêtres s'ouvrent, des outils lumineux (plumes, compas, marteaux, loupes) s'envolent vers des mains de toutes sortes en contrebas.",
     ecran: "La magie n'est plus réservée aux mages.",
     musique: "Les cordes passent à l'archet, le thème s'élargit.", sons: "Volets qui claquent, envol, scintillements.",
+    pont: "Le crissement du compas qui trace se fond dans le cliquetis du planétaire.",
     passage: "Un compas s'échappe de la tour ; la caméra le suit. En se posant, il trace un cercle : ce cercle devient l'orbite du planétaire.",
     tel: "La tour en contre-plongée, les outils descendent vers le bas de l'écran." },
   { acte: 2, n: 5, titre: "Le mécanisme", duree: "≈ 10 s",
     voit: "Un planétaire d'horloger s'ouvre en vue éclatée : engrenages, ressorts, rouages suspendus dans l'air autour de lui.",
     ecran: "Comprendre comment ça marche, pour ne pas le subir.",
     musique: "Le thème se fait mécanique, en pizzicato régulier.", sons: "Cliquetis, ressorts qui se détendent, rouages.",
+    pont: "Le tic des rouages ralentit et devient le grattement de la plume.",
     passage: "La caméra se rapproche du petit globe au cœur du planétaire et entre dedans : la sphère s'aplatit en carte du monde, sous la plume.",
     tel: "La vue éclatée se déploie de haut en bas." },
   { acte: 2, n: 6, titre: "La plume", duree: "≈ 10 s",
     voit: "Une plume trace une carte du monde ancienne ; ses bords reculent et des terres nouvelles se dessinent à mesure qu'elle avance.",
     ecran: "Que ceux qui créent créent librement.",
     musique: "Flûte sur le thème, plus libre.", sons: "Plume qui gratte le parchemin, encre.",
+    pont: "Le grattement de la plume se perd dans le vent du gouffre.",
     passage: "La plume trace un gouffre sur la carte ; la caméra plonge dans le dessin, qui devient le vrai gouffre, enneigé.",
     tel: "La carte s'étend vers le haut et vers le bas." },
   { acte: 2, n: 7, titre: "Le pont", duree: "≈ 12 s",
     voit: "Au-dessus d'un gouffre enneigé, une compagnie de bâtisseurs pose des pierres depuis les deux bords ; les deux moitiés du pont se rejoignent au milieu.",
     ecran: "Que ceux qui bâtissent bâtissent sans limites.",
     musique: "Le cor entre. La jonction du pont tombe sur un accord plein.", sons: "Pierres posées, coups de maillet, vent du gouffre.",
+    pont: "Le dernier coup de maillet, puis le souffle de la flamme ; le cor tient sa note.",
     passage: "Le pont achevé, la lanterne est posée sur la pierre du milieu ; la caméra entre dans sa flamme et en ressort par la lanterne d'un atelier, de l'autre côté.",
     tel: "Le pont se construit de bas en haut plutôt que de gauche à droite." },
   { acte: 2, n: 8, titre: "L'ombre", duree: "≈ 14 s",
     voit: "Un artisan à son établi. Une ombre immense de créature couvre le mur. La lanterne tourne : ce n'est que l'ombre de l'outil qu'il tient. Il le lève.",
     ecran: "On n'est pas remplacé par un outil qu'on sait tenir.",
     musique: "Tension grave (contrebasses, tambour sourd), puis bascule héroïque au cor.", sons: "Grondement, souffle, la lanterne qui grince en tournant.",
+    pont: "La lanterne grince en tournant ; la tension grave se résout en lumière.",
     passage: "L'artisan lève son outil vers la carte accrochée au mur ; la caméra entre dans la carte et s'élève : vue de haut, les chemins.",
     tel: "Cadrage serré sur l'artisan, l'ombre emplit le haut de l'écran." },
   { acte: 3, n: 9, titre: "Les chemins", duree: "≈ 10 s",
     voit: "Vue de haut : la grande route droite de la course se divise en sentiers. Des lanternes avancent chacune à son pas, dans la neige.",
     ecran: "Avancer sereinement, chacun à son rythme.",
     musique: "Plusieurs petits motifs à des tempos différents, qui ne se calent pas, et c'est beau.", sons: "Pas dans la neige, métronomes lointains.",
+    pont: "Les pas dans la neige ralentissent jusqu'au grincement de la porte.",
     passage: "On suit une lanterne sur son sentier jusqu'à une porte éclairée : celle de l'auberge.",
     tel: "Carte vue de haut, les sentiers s'écartent vers le bas." },
   { acte: 3, n: 10, titre: "L'auberge", duree: "≈ 10 s",
     voit: "Une porte s'ouvre sur une salle au coin du feu, sous la neige : deux chopes, une chaise libre.",
     ecran: "Et surtout, sortir. Se retrouver.",
     musique: "La musique recule derrière le feu et un violon lointain.", sons: "Porte qui grince, feu qui crépite, rires étouffés.",
+    pont: "Le crépitement du feu devient le souffle du soufflet de la forge.",
     passage: "La caméra s'approche du feu de la salle jusqu'aux braises ; un souffle les ravive : c'est le feu d'une forge.",
     tel: "La porte s'ouvre vers le lecteur, plein écran." },
   { acte: 3, n: 11, titre: "Ta forge", duree: "≈ 10 s",
     voit: "Une forge. Une main tient un outil lumineux tout juste forgé ; ses étincelles deviennent de petites pages et des images.",
     ecran: "Cette année, j'ai forgé mon outil : Getgents, pour libérer notre créativité. Cette carte en est née.",
     musique: "Le thème au piano seul.", sons: "Marteau sur l'enclume, une fois, puis les étincelles.",
+    pont: "Le coup de marteau sur l'enclume ; le chœur monte avec la lanterne.",
     passage: "Le marteau frappe l'enclume ; une étincelle monte, grandit, et devient une lanterne qui s'élève dans le ciel.",
     tel: "La main au centre, les étincelles montent." },
   { acte: 3, n: 12, titre: "Votre mot pour 2027", duree: "≈ 15 s",
     voit: "Le lecteur choisit un mot (Créer, Bâtir, Comprendre, Ralentir, Rencontrer) et lâche une lanterne qui le porte. Elle rejoint celles de tout le réseau, avec le compte de ceux qui ont choisi le même.",
     ecran: "Quel mot emportez-vous en 2027 ?",
     musique: "Un chœur discret monte avec les lanternes.", sons: "Flamme qui prend, envol, carillons.",
+    pont: "La musique s'éloigne ; une note de célesta, la même qu'au début.",
     passage: "La lanterne du lecteur monte et rapetisse jusqu'à n'être qu'un point lumineux ; la caméra recule à travers la vitre d'un écran.",
     tel: "Les cinq mots en colonne, la lanterne part vers le haut.",
     verifier: "Compteur commun à tous les lecteurs (stockage partagé des Pages). Pas de vœu écrit librement : sur un réseau entier, il faudrait modérer." },
@@ -226,6 +251,7 @@ const TEMPS = [
     voit: "On ressort par la fenêtre et on retrouve le fil, calme. Le post banal a disparu ; à sa place ton post, photo d'une terrasse sous la neige, des flocons tombent sur l'écran. Ta signature.",
     ecran: "Belle année 2027. Et si on se voyait pour de vrai ?",
     musique: "La musique s'efface. Une seule notification douce, puis le silence.", sons: "Neige, une notification, plus rien.",
+    pont: "Une notification douce, puis le silence.",
     passage: "Le point lumineux se pose sur ton post : c'est sa notification. L'écran s'éteint doucement.",
     tel: "Le fil vertical, comme au début : la boucle se referme." },
 ];
@@ -234,6 +260,11 @@ const ACTES = {
   2: ["Acte II · La quête", "Créer, comprendre, bâtir, oser"],
   3: ["Acte III · Le retour", "Ralentir, se retrouver, choisir son mot"],
 };
+const PISTES = [
+  { f: "musique-feerique", nom: "Féerique", d: "Clochettes, harpe, célesta, chœur discret en fin. Émerveillement.", v: [-29,-20,-18,-15,-14,-13,-9,-9,-13,-15,-17,-24] },
+  { f: "musique-heroique", nom: "Héroïque", d: "Grand orchestre, cors, timbales : la quête. Creux sombre vers 1 min 10, puis la lumière revient.", v: [-40,-20,-19,-18,-11,-11,-12,-20,-12,-11,-12,-29] },
+  { f: "musique-intime", nom: "Intime", d: "Piano, violoncelle, guitare : un soir au coin du feu. Creux vers 1 min, fin très douce.", v: [-28,-22,-17,-15,-11,-10,-20,-12,-9,-14,-22,-36] },
+];
 const h = (tag, attrs = {}, ...enfants) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else e.setAttribute(k, v); }
@@ -242,6 +273,11 @@ const h = (tag, attrs = {}, ...enfants) => {
 };
 const ligne = (lab, texte) => h("div", { class: "ligne" }, h("span", { class: "lab" }, lab), h("p", {}, texte));
 const PASSEURS = ["Le compteur « 312 réactions »", "Le sablier", "La page de calendrier 2026", "Le compas", "Le globe du planétaire", "Le gouffre dessiné", "La lanterne de la compagnie", "La carte au mur de l'atelier", "Une lanterne sur un sentier", "Les braises du feu", "Une étincelle de la forge", "La lanterne du lecteur", "Le point de notification"];
+for (const pi of PISTES) {
+  const barres = h("div", { class: "courbe-son", "aria-hidden": "true" }, ...pi.v.map((x) => { const i = h("i"); i.style.height = Math.max(6, (x + 45) / 37 * 100) + "%"; return i; }));
+  const a = h("audio", { controls: "", preload: "none", src: `medias/${pi.f}.mp3` });
+  document.getElementById("pistes").append(h("div", { class: "piste" }, h("span", { class: "lab" }, "Piste · ~2 min"), h("b", {}, pi.nom), h("p", {}, pi.d), barres, h("span", { class: "lab" }, "Volume, par tranche de 10 s (mesuré)"), a));
+}
 for (const t of TEMPS) {
   const n = String(t.n).padStart(2, "0");
   document.getElementById("chaine").append(h("div", { class: "maillon" }, h("img", { src: `medias/t${n}.jpg`, alt: "", loading: "lazy" }), h("b", {}, `${t.n}. ${t.titre}`), h("span", {}, t.n < 13 ? `↳ ${PASSEURS[t.n - 1]}` : `↳ ${PASSEURS[12]}, fin`)));
@@ -261,7 +297,7 @@ for (const [a, [titre, sous]] of Object.entries(ACTES)) {
         ligne("Musique", t.musique),
         ligne("Sons", t.sons),
         ligne("Téléphone", t.tel),
-        h("div", { class: "passage" }, h("span", { class: "lab" }, t.n < 13 ? `Passage vers le temps ${t.n + 1} · ${PASSEURS[t.n - 1]}` : `Fin · ${PASSEURS[12]}`), h("p", {}, t.passage)),
+        h("div", { class: "passage" }, h("span", { class: "lab" }, t.n < 13 ? `Passage vers le temps ${t.n + 1} · ${PASSEURS[t.n - 1]}` : `Fin · ${PASSEURS[12]}`), h("p", {}, t.passage), h("p", { class: "pont" }, "♪ " + t.pont)),
         t.verifier ? h("p", { class: "avertir" }, t.verifier) : null)));
   }
 }
