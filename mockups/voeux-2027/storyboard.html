@@ -51,6 +51,17 @@ h1 em { color: var(--braise); font-style: italic; }
 .ligne .lab { padding-top: 3px; }
 .ligne p { margin: 0; color: var(--brume); }
 .ligne p strong { color: var(--neige); font-weight: 500; }
+.passage { display: grid; gap: 4px; border-left: 2px solid var(--braise); background: rgba(240,163,92,.07); border-radius: 0 8px 8px 0; padding: 10px 12px; }
+.passage .lab { color: var(--braise); }
+.passage p { margin: 0; color: var(--neige); font-size: 14px; }
+.fil-or { display: grid; gap: 14px; }
+.chaine { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 0; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+.maillon { scroll-snap-align: start; display: grid; gap: 8px; align-content: start; padding-right: 22px; position: relative; min-width: 0; }
+.maillon::after { content: ""; position: absolute; right: 4px; top: 42px; width: 14px; height: 2px; background: var(--braise); box-shadow: 0 0 8px var(--braise); }
+.maillon:last-child::after { display: none; }
+.maillon img { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; display: block; }
+.maillon b { font-family: var(--f-titre); font-weight: 400; font-size: 17px; }
+.maillon span { font-size: 12.5px; color: var(--brume); }
 .avertir { font-size: 13px; color: var(--givre); border: 1px dashed #4b6584; border-radius: 8px; padding: 8px 10px; }
 .plan { display: grid; gap: 0; background: var(--nuit-2); border: 1px solid var(--trait-doux); border-radius: 12px; overflow: hidden; }
 .plan div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 12px 16px; border-top: 1px solid var(--trait-doux); font-size: 14px; }
@@ -87,6 +98,12 @@ h1 em { color: var(--braise); font-style: italic; }
       <span class="s">Se regarde mieux sur grand écran, son activé 🎧 · environ 2 minutes</span>
       <span class="bts"><span class="bt plein">Commencer</span><span class="bt">Copier le lien pour plus tard</span></span>
     </div>
+  </section>
+
+  <section class="acte fil-or" aria-labelledby="t-etincelle">
+    <div class="acte-t"><h2 id="t-etincelle">L'étincelle, fil du plan-séquence</h2><span>Un seul objet relie les 13 temps, sans coupe</span></div>
+    <p class="chapo" style="font-size:15px">Elle naît du clic du curseur sur le post banal. La caméra la suit tout du long : elle grimpe la courbe, brise la vitre, allume la tour, devient le soleil du planétaire, la pointe de la plume, la lanterne du pont, la flamme qui fait l'ombre, les lanternes des chemins, le feu de l'auberge et de la forge, la lanterne du lecteur. Elle finit en point de notification sur ton post : la boucle se referme.</p>
+    <div class="chaine" id="chaine" aria-label="Le chemin de l'étincelle, temps par temps"></div>
   </section>
 
   <section class="acte" aria-labelledby="t-acte1" id="temps-acte1"></section>
@@ -134,82 +151,82 @@ const TEMPS = [
     voit: "Un fil de réseau professionnel générique, sans logo. Au milieu, un post de vœux convenu : « 🎉 Quelle année ! Fier de mes résultats 2026, merci à tous ! Place à 2027 🚀 #Vœux #Bilan #Croissance », photo de feu d'artifice, 312 réactions. Un curseur tape dessous.",
     ecran: "Ce post est banal.",
     musique: "Aucune.", sons: "Clics de clavier, petite notification, ventilateur d'ordinateur.",
-    passage: "Le curseur clique ; la caméra recule, le post rapetisse dans le fil, qui se met à défiler.",
+    passage: "Au clic du curseur, une étincelle dorée naît sous la flèche. Elle file dans le fil, qui se met à défiler ; la caméra la suit.",
     tel: "Le fil occupe l'écran vertical, c'est son format naturel." },
   { acte: 1, n: 2, titre: "Le sortilège du défilement", duree: "≈ 20 s",
     voit: "Le fil se met à défiler tout seul, de plus en plus vite. Les posts s'empilent en colonnes, une par période, et dessinent la COURBE du temps passé en ligne chaque jour, de 2004 à 2026 : de ~35 min à plus de 3 h. La caméra gravit la courbe qui s'emballe ; à chaque palier, l'année, la durée qui défile et le fait marquant (Facebook et YouTube ; l'iPhone et la 3G ; le fil algorithmique ; les formats courts ; les confinements ; les Reels et les Shorts ; l'IA conversationnelle). Le temps d'écran total reste en fond, en fantôme. Au sommet, le sablier s'emballe ; le clic du lecteur fige tout, et le dernier point de la courbe, une photo, se fend comme une vitre sur une nuit enneigée.",
     ecran: "Touchez pour briser le sort.",
     musique: "Le bruit de l'écran s'emballe, puis silence net. Une seule note de célesta.",
     sons: "Défilement en rafale, tic-tac qui accélère, vitre qui se fend.",
-    passage: "La caméra traverse la vitre fendue et entre dans la nuit enneigée.",
+    passage: "L'étincelle grimpe la courbe en tête de course. Au sommet, c'est elle que le lecteur touche : elle frappe le cadre photo, qui se fend, et passe de l'autre côté.",
     tel: "Le geste devient un toucher sur le fil.",
     verifier: "Chiffres fournis par l'auteur, NON vérifiés (décision du 01/12). Présentés comme des ordres de grandeur (« ~ »), sans source citée." },
   { acte: 2, n: 3, titre: "Quitter 2026", duree: "≈ 8 s",
     voit: "La caméra traverse la fenêtre. Nuit d'hiver féerique. La dernière page du calendrier 2026 se tourne et s'envole dans la neige.",
     ecran: "Et si on quittait 2026 autrement ?",
     musique: "Le thème du conte naît : célesta, cordes en pizzicato.", sons: "Vent doux, page qui se froisse et s'envole.",
-    passage: "On suit la page de calendrier qui s'envole ; elle monte jusqu'à la tour.",
+    passage: "Dans la nuit enneigée, elle accroche la page de calendrier qui s'envole et monte avec elle jusqu'à la plus haute fenêtre de la tour, qu'elle allume.",
     tel: "Traversée en vertical, la page s'envole vers le haut." },
   { acte: 2, n: 4, titre: "La tour s'ouvre", duree: "≈ 10 s",
     voit: "Une haute tour de pierre. Ses fenêtres s'ouvrent, des outils lumineux (plumes, compas, marteaux, loupes) s'envolent vers des mains de toutes sortes en contrebas.",
     ecran: "La magie n'est plus réservée aux mages.",
     musique: "Les cordes passent à l'archet, le thème s'élargit.", sons: "Volets qui claquent, envol, scintillements.",
-    passage: "La caméra suit un compas lumineux jusqu'à l'atelier où il se pose sur le planétaire.",
+    passage: "Les fenêtres s'ouvrent ; l'étincelle se pose sur un compas qui descend jusqu'à l'atelier et entre dans le planétaire.",
     tel: "La tour en contre-plongée, les outils descendent vers le bas de l'écran." },
   { acte: 2, n: 5, titre: "Le mécanisme", duree: "≈ 10 s",
     voit: "Un planétaire d'horloger s'ouvre en vue éclatée : engrenages, ressorts, rouages suspendus dans l'air autour de lui.",
     ecran: "Comprendre comment ça marche, pour ne pas le subir.",
     musique: "Le thème se fait mécanique, en pizzicato régulier.", sons: "Cliquetis, ressorts qui se détendent, rouages.",
-    passage: "La caméra plonge dans le globe central du planétaire ; il s'aplatit en carte sous la plume.",
+    passage: "Elle devient le soleil du planétaire, qui s'ouvre autour d'elle ; puis elle en sort et devient la pointe lumineuse d'une plume.",
     tel: "La vue éclatée se déploie de haut en bas." },
   { acte: 2, n: 6, titre: "La plume", duree: "≈ 10 s",
     voit: "Une plume trace une carte du monde ancienne ; ses bords reculent et des terres nouvelles se dessinent à mesure qu'elle avance.",
     ecran: "Que ceux qui créent créent librement.",
     musique: "Flûte sur le thème, plus libre.", sons: "Plume qui gratte le parchemin, encre.",
-    passage: "La plume trace un gouffre ; la caméra plonge dans la carte, qui devient le vrai gouffre.",
+    passage: "La plume trace un gouffre sur la carte ; l'étincelle y plonge, la caméra avec elle, et devient la lanterne de la compagnie sur le pont.",
     tel: "La carte s'étend vers le haut et vers le bas." },
   { acte: 2, n: 7, titre: "Le pont", duree: "≈ 12 s",
     voit: "Au-dessus d'un gouffre enneigé, une compagnie de bâtisseurs pose des pierres depuis les deux bords ; les deux moitiés du pont se rejoignent au milieu.",
     ecran: "Que ceux qui bâtissent bâtissent sans limites.",
     musique: "Le cor entre. La jonction du pont tombe sur un accord plein.", sons: "Pierres posées, coups de maillet, vent du gouffre.",
-    passage: "On traverse le pont achevé jusqu'à la fenêtre éclairée d'un atelier, de l'autre côté.",
+    passage: "La lanterne traverse le pont achevé et entre par la fenêtre de l'atelier.",
     tel: "Le pont se construit de bas en haut plutôt que de gauche à droite." },
   { acte: 2, n: 8, titre: "L'ombre", duree: "≈ 14 s",
     voit: "Un artisan à son établi. Une ombre immense de créature couvre le mur. La lanterne tourne : ce n'est que l'ombre de l'outil qu'il tient. Il le lève.",
     ecran: "On n'est pas remplacé par un outil qu'on sait tenir.",
     musique: "Tension grave (contrebasses, tambour sourd), puis bascule héroïque au cor.", sons: "Grondement, souffle, la lanterne qui grince en tournant.",
-    passage: "La lumière de l'outil levé devient une lanterne ; la caméra s'élève au-dessus de la carte.",
+    passage: "C'est elle qui projette l'ombre, puis qui tourne. L'artisan lève son outil ; l'étincelle s'en échappe vers le ciel, et la caméra s'élève avec elle.",
     tel: "Cadrage serré sur l'artisan, l'ombre emplit le haut de l'écran." },
   { acte: 3, n: 9, titre: "Les chemins", duree: "≈ 10 s",
     voit: "Vue de haut : la grande route droite de la course se divise en sentiers. Des lanternes avancent chacune à son pas, dans la neige.",
     ecran: "Avancer sereinement, chacun à son rythme.",
     musique: "Plusieurs petits motifs à des tempos différents, qui ne se calent pas, et c'est beau.", sons: "Pas dans la neige, métronomes lointains.",
-    passage: "On suit une lanterne sur son sentier jusqu'à la porte d'une auberge.",
+    passage: "Vue de haut, elle se divise en lanternes qui avancent sur les sentiers. On en suit une jusqu'à la porte de l'auberge, qu'elle ouvre.",
     tel: "Carte vue de haut, les sentiers s'écartent vers le bas." },
   { acte: 3, n: 10, titre: "L'auberge", duree: "≈ 10 s",
     voit: "Une porte s'ouvre sur une salle au coin du feu, sous la neige : deux chopes, une chaise libre.",
     ecran: "Et surtout, sortir. Se retrouver.",
     musique: "La musique recule derrière le feu et un violon lointain.", sons: "Porte qui grince, feu qui crépite, rires étouffés.",
-    passage: "Près du feu, la braise rougeoie et devient le feu d'une forge.",
+    passage: "Elle plonge dans le feu de la salle, qui s'embrase et devient le feu d'une forge.",
     tel: "La porte s'ouvre vers le lecteur, plein écran." },
   { acte: 3, n: 11, titre: "Ta forge", duree: "≈ 10 s",
     voit: "Une forge. Une main tient un outil lumineux tout juste forgé ; ses étincelles deviennent de petites pages et des images.",
     ecran: "Cette année, j'ai forgé mon outil : Getgents, pour libérer notre créativité. Cette carte en est née.",
     musique: "Le thème au piano seul.", sons: "Marteau sur l'enclume, une fois, puis les étincelles.",
-    passage: "Les étincelles montent et deviennent des lanternes dans le ciel.",
+    passage: "Frappée sur l'enclume, elle éclate en mille étincelles qui montent et deviennent des lanternes ; l'une porte le mot du lecteur.",
     tel: "La main au centre, les étincelles montent." },
   { acte: 3, n: 12, titre: "Votre mot pour 2027", duree: "≈ 15 s",
     voit: "Le lecteur choisit un mot (Créer, Bâtir, Comprendre, Ralentir, Rencontrer) et lâche une lanterne qui le porte. Elle rejoint celles de tout le réseau, avec le compte de ceux qui ont choisi le même.",
     ecran: "Quel mot emportez-vous en 2027 ?",
     musique: "Un chœur discret monte avec les lanternes.", sons: "Flamme qui prend, envol, carillons.",
-    passage: "La lanterne du lecteur monte vers une étoile : la lueur d'un écran. La caméra recule par la fenêtre, réparée.",
+    passage: "La lanterne du lecteur monte, rapetisse, et redevient une petite lueur dorée : la caméra recule par la fenêtre réparée.",
     tel: "Les cinq mots en colonne, la lanterne part vers le haut.",
     verifier: "Compteur commun à tous les lecteurs (stockage partagé des Pages). Pas de vœu écrit librement : sur un réseau entier, il faudrait modérer." },
   { acte: 3, n: 13, titre: "Le rappel", duree: "≈ 12 s",
     voit: "On ressort par la fenêtre et on retrouve le fil, calme. Le post banal a disparu ; à sa place ton post, photo d'une terrasse sous la neige, des flocons tombent sur l'écran. Ta signature.",
     ecran: "Belle année 2027. Et si on se voyait pour de vrai ?",
     musique: "La musique s'efface. Une seule notification douce, puis le silence.", sons: "Neige, une notification, plus rien.",
-    passage: "Fin : l'écran s'éteint doucement.",
+    passage: "Dans le fil retrouvé, la lueur se pose sur ton post : c'est le point de notification. L'étincelle née du clic finit là.",
     tel: "Le fil vertical, comme au début : la boucle se referme." },
 ];
 const ACTES = {
@@ -224,6 +241,11 @@ const h = (tag, attrs = {}, ...enfants) => {
   return e;
 };
 const ligne = (lab, texte) => h("div", { class: "ligne" }, h("span", { class: "lab" }, lab), h("p", {}, texte));
+const FORMES = ["naît du clic", "grimpe la courbe, brise la vitre", "accroche la page, allume la tour", "se pose sur un compas", "soleil du planétaire, puis pointe de plume", "plonge dans le gouffre, lanterne du pont", "traverse le pont", "fait l'ombre, s'échappe de l'outil", "se divise en lanternes", "ouvre la porte, plonge dans le feu", "éclate sur l'enclume", "lanterne du lecteur, redevient lueur", "point de notification"];
+for (const t of TEMPS) {
+  const n = String(t.n).padStart(2, "0");
+  document.getElementById("chaine").append(h("div", { class: "maillon" }, h("img", { src: `medias/t${n}.jpg`, alt: "", loading: "lazy" }), h("b", {}, `${t.n}. ${t.titre}`), h("span", {}, FORMES[t.n - 1])));
+}
 for (const [a, [titre, sous]] of Object.entries(ACTES)) {
   const sec = document.getElementById("temps-acte" + a);
   sec.append(h("div", { class: "acte-t" }, h("h2", { id: "t-acte" + a }, titre), h("span", {}, sous)));
@@ -239,7 +261,7 @@ for (const [a, [titre, sous]] of Object.entries(ACTES)) {
         ligne("Musique", t.musique),
         ligne("Sons", t.sons),
         ligne("Téléphone", t.tel),
-        ligne("Passage", t.passage),
+        h("div", { class: "passage" }, h("span", { class: "lab" }, t.n < 13 ? `Passage vers le temps ${t.n + 1}` : "La fin de l'étincelle"), h("p", {}, t.passage)),
         t.verifier ? h("p", { class: "avertir" }, t.verifier) : null)));
   }
 }
