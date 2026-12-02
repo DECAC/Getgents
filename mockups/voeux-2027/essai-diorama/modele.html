@@ -1,0 +1,42 @@
+<title>Vœux 2027, le diorama</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@500;600&display=swap">
+<style>
+/* Plein écran : le canevas WebGL, une légende en haut, l'indice en bas, l'écran d'entrée et la fin par-dessus. */
+:root { color-scheme: dark; --nuit: #070d20; --neige: #eef2fa; --gris: #b9c3da; --or: #e3bd73;
+  --f-conte: "IM Fell English", "Iowan Old Style", Georgia, serif; --f-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--nuit); color: var(--neige); font-family: var(--f-ui); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#scene { position: fixed; inset: 0; }
+#scene canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+.voile { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); transition: opacity 1s ease; }
+#entree { z-index: 40; background: radial-gradient(120% 90% at 50% 30%, #0d1a3a, var(--nuit)); }
+.voile.parti { opacity: 0; pointer-events: none; }
+.bloc { display: grid; gap: 14px; justify-items: center; max-width: 34rem; }
+h1, h2 { font: 400 clamp(28px, 4.6vw, 46px)/1.1 var(--f-conte); margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(24px, 3.4vw, 36px); }
+.bloc p { margin: 0; color: var(--gris); font-size: 15px; line-height: 1.5; }
+.bt { font: 600 15px var(--f-ui); border-radius: 999px; padding: 12px 24px; cursor: pointer; border: 1px solid var(--neige); background: var(--neige); color: var(--nuit); }
+button:focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
+#fin { z-index: 35; background: linear-gradient(180deg, rgba(7,13,32,0) 30%, rgba(7,13,32,.8)); opacity: 0; pointer-events: none; }
+#fin.vu { opacity: 1; pointer-events: auto; }
+#fin .bloc { align-self: end; margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 7vh); }
+#legende { position: absolute; z-index: 20; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 9vh); margin: 0; text-align: center; font: italic 400 clamp(26px, 4vw, 48px)/1.15 var(--f-conte); color: var(--neige); text-shadow: 0 2px 24px rgba(0,8,30,.95); opacity: 0; transition: opacity 1.5s ease; pointer-events: none; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); text-wrap: balance; }
+#legende.vu { opacity: 1; }
+#indice { position: absolute; z-index: 21; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 2.6vh); margin: 0; text-align: center; font: 500 13px var(--f-ui); letter-spacing: .06em; color: rgba(238,242,250,.85); text-shadow: 0 1px 8px rgba(0,8,30,.9); opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
+#indice.vu { opacity: 1; }
+.coin { position: absolute; z-index: 45; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; gap: 8px; }
+.coin.g { left: max(14px, env(safe-area-inset-left, 0px)); }
+.coin.d { right: max(14px, env(safe-area-inset-right, 0px)); }
+.etiquette { font: 600 11px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: rgba(7,13,32,.6); color: rgba(238,242,250,.88); }
+.rond { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(7,13,32,.6); color: var(--neige); cursor: pointer; font-size: 15px; }
+</style>
+<div id="scene">
+  <p id="legende" aria-live="polite"></p>
+  <p id="indice"></p>
+  <div class="coin g"><span class="etiquette">Essai diorama · temps 3</span></div>
+  <div class="coin d"><button class="rond" id="son" type="button" aria-label="Couper le son" title="Couper le son">🔊</button></div>
+  <section id="fin" class="voile" aria-live="polite"><div class="bloc"><h2>Fin de l'essai</h2><p>La page s'est posée à la fenêtre de la tour.</p><button class="bt" id="rejouer" type="button">Rejouer</button></div></section>
+  <section id="entree" class="voile"><div class="bloc"><h1>Quitter 2026</h1><p>Essai en 3D, papier découpé. Grand écran, son activé 🎧</p><button class="bt" id="commencer" type="button">Commencer</button></div></section>
+</div>
+<script>/*BUNDLE*/</script>
