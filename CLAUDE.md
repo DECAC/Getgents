@@ -1439,9 +1439,9 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   jours), retards du jour (API SNCF, clé à demander ; tâche horaire trop lente
   pour ça).
   **Comptes avec MOT DE PASSE + accueil « L'horizon » (03/12, demande de
-  l'éditeur, contre mon avis : le code seul suffisait ; migration 044 à
-  passer AVANT — sans elle TOUT le service répond 503, les colonnes sont
-  lues partout ; `lib/covoit/motDePasse.ts`, routes `connexion/mot-de-passe`
+  l'éditeur, contre mon avis : le code seul suffisait ; DÉPLOYÉ le 03/12,
+  migration 044 passée avant — sans elle TOUT le service répondrait 503,
+  les colonnes sont lues partout ; `lib/covoit/motDePasse.ts`, routes `connexion/mot-de-passe`
   et `compte`)** : maquettes validées dans la toile (planches Connexion et
   L1-Horizon). Inscription = e-mail → code → prénom, NOM, mot de passe →
   profil de voyage ; ensuite e-mail + mot de passe ; oubli = e-mail → code →
