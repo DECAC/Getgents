@@ -23,6 +23,10 @@ const GARDES = [
   "checkCronSecret",
   // Publiciste (lib/server/routePubliciste.ts) : requireUser + refusOffrePages.
   "auteurPubliciste",
+  // Semur-Montbard (lib/server/covoit/service.ts) : session signée du voyageur,
+  // qui n'a pas de compte Getgents.
+  "compteConnecte",
+  "idConnecte",
 ];
 
 /** Routes publiques PAR NATURE, chacune avec sa justification. */
@@ -41,6 +45,11 @@ const OUVERTES: Record<string, string> = {
   "app/api/gmail/callback/route.ts": "atterrissage OAuth Google — état signé + requireUser",
   "app/api/whatsapp/webhook/route.ts": "webhook Meta — vérifié par WHATSAPP_VERIFY_TOKEN",
   "app/api/demande-acces/route.ts": "demande d'accès d'un visiteur sans compte — champ piège et plafonds lus dans la table",
+  // Semur-Montbard : on se connecte SANS compte, par un code e-mail. Code :
+  // champ piège, 60 s entre deux envois, 8 par adresse et par jour, plafond
+  // horaire de l'instance. Connexion : 5 essais par code, usage unique.
+  "app/api/semur-montbard/code/route.ts": "envoi d'un code de connexion — champ piège, plafonds par adresse et par heure",
+  "app/api/semur-montbard/connexion/route.ts": "vérification du code (5 essais, usage unique) puis session signée",
   "app/api/inscription/route.ts": "inscription d'un visiteur sans compte — plafond INSCRIPTIONS_PLAFOND, plafond horaire, champ piège ; compte créé par la clé de service",
   "app/api/powens/connect/route.ts": "redirection vers la webview bancaire, sans donnée du compte",
   // Salon collaboratif : mêmes règles que /l/<jeton>. Le jeton du lien fait

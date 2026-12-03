@@ -9,6 +9,7 @@ import { contexteForUser } from "@/lib/server/openRouterKey";
 import { purgerActivite } from "@/lib/server/activitePages";
 import { rappelerExpirations } from "@/lib/server/rappelsExpiration";
 import { recapturerPagesChangees } from "@/lib/server/apercusLien";
+import { annoncerChangementsHoraires } from "@/lib/server/covoit/notifications";
 
 export const dynamic = "force-dynamic";
 // Un run de veille (recherche web + synthèse) peut être long.
@@ -139,6 +140,9 @@ export async function GET(req: Request) {
   await rappelerExpirations();
   // Aperçu du lien par capture : refait celles des pages mises à jour depuis (connecteur). Jamais bloquant.
   await recapturerPagesChangees().catch((e) => console.error(JSON.stringify({ tag: "getgents:apercu-lien", event: "tache_echouee", detail: (e as Error).message })));
+  // Semur-Montbard : chaque changement d'horaire de lib/covoit/horaires.ts est
+  // annoncé une fois aux voyageurs concernés. Ne lève jamais.
+  await annoncerChangementsHoraires();
   try {
     return NextResponse.json(await runBatch(null));
   } catch (e) {

@@ -1,0 +1,1038 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import s from "./semurMontbard.module.css";
+import { ajouterJours, dateLisible, JOURS_COURTS, jourSemaine, libelleComplet, periodeLe, TRAINS, trainParId, heureMontbard } from "@/lib/covoit/horaires";
+import { telephoneInternational, type Carburant, type Compte, type Frequence, type Role, type Rythme, type Sorte, type VueAnnonce } from "@/lib/covoit/regles";
+
+/**
+ * Semur-Montbard — l'application des voyageurs (maquette validée le 03/12).
+ * Un seul écran de téléphone, sans fioriture : connexion par code, profil,
+ * trajets par train, publier, et l'échange des numéros après accord.
+ */
+
+interface TrainDuJour {
+  id: string;
+  sens: "aller" | "retour";
+  depart: string;
+  arrivee: string;
+  heureMontbard: string;
+  annonces: VueAnnonce[];
+}
+interface Jour {
+  jour: string;
+  places: number;
+  cherchent: number;
+  moi: boolean;
+  trains: TrainDuJour[];
+}
+interface Etat {
+  compte: Compte;
+  aujourdhui?: string;
+  jours?: Jour[];
+}
+interface Infos {
+  route: { niveau: "alerte" | "rien"; texte: string } | null;
+  carburant: { nom: string; meilleure: { nom: string; prix: string }; stations: { nom: string; prix: string | null }[]; maj: string | null } | null;
+}
+
+type Ecran = "trajets" | "publier" | "profil";
+
+async function appel<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) }, cache: "no-store" });
+  const corps = (await r.json().catch(() => ({}))) as T & { erreur?: string };
+  if (!r.ok) throw Object.assign(new Error(corps.erreur ?? "Une erreur est survenue."), { status: r.status });
+  return corps;
+}
+
+export default function AppSemurMontbard({ connecte }: { connecte: boolean }) {
+  const [etat, setEtat] = useState<Etat | null>(null);
+  const [charge, setCharge] = useState(connecte);
+  const [ecran, setEcran] = useState<Ecran>("trajets");
+  const [sorteVoulue, setSorteVoulue] = useState<Sorte | null>(null);
+  const [erreurGenerale, setErreurGenerale] = useState<string | null>(null);
+
+  const recharger = useCallback(async () => {
+    try {
+      setEtat(await appel<Etat>("/api/semur-montbard/etat"));
+      setErreurGenerale(null);
+    } catch (e) {
+      if ((e as { status?: number }).status === 401) setEtat(null);
+      else setErreurGenerale((e as Error).message);
+    } finally {
+      setCharge(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (connecte) void recharger();
+  }, [connecte, recharger]);
+
+  // Revenir sur l'onglet relit les trajets : une réponse a pu arriver entre-temps.
+  useEffect(() => {
+    const f = () => {
+      if (document.visibilityState === "visible" && etat?.compte.complet) void recharger();
+    };
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, [etat?.compte.complet, recharger]);
+
+  const compte = etat?.compte ?? null;
+  const profilIncomplet = compte && !compte.complet;
+
+  return (
+    <div className={s.page}>
+      <div className={s.app}>
+        <header className={s.entete}>
+          <span className={s.marque}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 17h14v-5l-2-5H7l-2 5z" />
+              <circle cx="8" cy="17" r="2" />
+              <circle cx="16" cy="17" r="2" />
+            </svg>
+            Semur ⇄ Montbard
+          </span>
+          {compte?.complet && <span className={s.qui}>{compte.prenom}</span>}
+        </header>
+
+        <main className={s.contenu}>
+          {erreurGenerale && <p className={s.erreur} role="alert">{erreurGenerale}</p>}
+          {charge ? (
+            <p className={s.petit}>Chargement…</p>
+          ) : !compte ? (
+            <Connexion onConnecte={recharger} />
+          ) : profilIncomplet || ecran === "profil" ? (
+            <ProfilForm
+              compte={compte}
+              premier={!!profilIncomplet}
+              onEnregistre={async () => {
+                setEcran("trajets");
+                await recharger();
+              }}
+              onSorti={() => setEtat(null)}
+            />
+          ) : ecran === "publier" ? (
+            <Publier
+              aujourdhui={etat!.aujourdhui!}
+              compte={compte}
+              sorteInitiale={sorteVoulue}
+              onPublie={async () => {
+                setEcran("trajets");
+                await recharger();
+              }}
+              onAnnule={() => setEcran("trajets")}
+            />
+          ) : (
+            <Trajets
+              etat={etat!}
+              onChange={recharger}
+              onPublier={(sorte) => {
+                setSorteVoulue(sorte);
+                setEcran("publier");
+              }}
+            />
+          )}
+        </main>
+
+        {compte?.complet && (
+          <nav className={s.nav} aria-label="Navigation">
+            {(
+              [
+                ["trajets", "Trajets"],
+                ["publier", "Publier"],
+                ["profil", "Profil"],
+              ] as [Ecran, string][]
+            ).map(([id, label]) => (
+              <button key={id} type="button" className={s.onglet} aria-current={ecran === id ? "page" : undefined} onClick={() => { setSorteVoulue(null); setEcran(id); }}>
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Connexion ─────────────────────────────────────────────────────────────
+
+function Connexion({ onConnecte }: { onConnecte: () => Promise<void> }) {
+  const [etape, setEtape] = useState<"email" | "code">("email");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [site, setSite] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  async function demanderCode(e?: React.FormEvent) {
+    e?.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    try {
+      await appel("/api/semur-montbard/code", { method: "POST", body: JSON.stringify({ email, site }) });
+      setEtape("code");
+    } catch (x) {
+      setErreur((x as Error).message);
+    } finally {
+      setEnCours(false);
+    }
+  }
+
+  async function valider(e: React.FormEvent) {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    try {
+      await appel("/api/semur-montbard/connexion", { method: "POST", body: JSON.stringify({ email, code }) });
+      await onConnecte();
+    } catch (x) {
+      setErreur((x as Error).message);
+      setEnCours(false);
+    }
+  }
+
+  if (etape === "email")
+    return (
+      <form onSubmit={demanderCode} style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 24 }}>
+        <h1 className={s.h1}>Covoiturage vers le TGV</h1>
+        <p className={s.p}>Qui part de Semur pour le train de Montbard ? Proposez ou trouvez une place, et soyez prévenu quand ça vous concerne.</p>
+        <div>
+          <label className={s.lab} htmlFor="sm-email">
+            Votre adresse e-mail
+          </label>
+          <input id="sm-email" className={s.champ} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div className={s.piege} aria-hidden="true">
+          <label htmlFor="sm-site">Site</label>
+          <input id="sm-site" tabIndex={-1} autoComplete="off" value={site} onChange={(e) => setSite(e.target.value)} />
+        </div>
+        {erreur && <p className={s.erreur} role="alert">{erreur}</p>}
+        <button type="submit" className={s.btn} disabled={enCours}>
+          {enCours ? "Envoi…" : "Recevoir un code"}
+        </button>
+        <p className={s.petit}>Pas de mot de passe : un code à 6 chiffres arrive par e-mail.</p>
+      </form>
+    );
+
+  return (
+    <form onSubmit={valider} style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 24 }}>
+      <h1 className={s.h1}>Saisissez le code</h1>
+      <p className={s.p}>Envoyé à {email}. Valable 10 minutes. Pensez à regarder dans les indésirables.</p>
+      <div>
+        <label className={s.lab} htmlFor="sm-code">
+          Code à 6 chiffres
+        </label>
+        <input
+          id="sm-code"
+          className={s.champ}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={7}
+          required
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          style={{ fontSize: 22, fontWeight: 600, letterSpacing: "0.2em", textAlign: "center" }}
+        />
+      </div>
+      {erreur && <p className={s.erreur} role="alert">{erreur}</p>}
+      <button type="submit" className={s.btn} disabled={enCours}>
+        {enCours ? "Vérification…" : "Valider"}
+      </button>
+      <div className={s.grille2}>
+        <button type="button" className={s.btn2} onClick={() => demanderCode()} disabled={enCours}>
+          Renvoyer un code
+        </button>
+        <button type="button" className={s.btn2} onClick={() => setEtape("email")} disabled={enCours}>
+          Changer d&apos;adresse
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ── Profil ────────────────────────────────────────────────────────────────
+
+function Choix<T extends string>({ options, valeur, onChange, colonnes = 2 }: { options: [T, string][]; valeur: T | null; onChange: (v: T) => void; colonnes?: 2 | 3 }) {
+  return (
+    <div className={colonnes === 3 ? s.grille3 : s.grille2}>
+      {options.map(([id, label]) => (
+        <button key={id} type="button" className={s.choix} aria-pressed={valeur === id} onClick={() => onChange(id)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ProfilForm({ compte, premier, onEnregistre, onSorti }: { compte: Compte; premier: boolean; onEnregistre: () => Promise<void>; onSorti: () => void }) {
+  const [prenom, setPrenom] = useState(compte.prenom);
+  const [telephone, setTelephone] = useState(compte.telephone);
+  const [frequence, setFrequence] = useState<Frequence>(compte.frequence);
+  const [rythme, setRythme] = useState<Rythme>(compte.rythme ?? "fixes");
+  const [jours, setJours] = useState<number[]>(compte.jours);
+  const [role, setRole] = useState<Role>(compte.role);
+  const [trainAller, setTrainAller] = useState(compte.trainAller ?? "");
+  const [trainRetour, setTrainRetour] = useState(compte.trainRetour ?? "");
+  const [carburant, setCarburant] = useState<Carburant>(compte.carburant);
+  const [notifEmail, setNotifEmail] = useState(compte.notifEmail);
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [confirmerSuppression, setConfirmerSuppression] = useState(false);
+  const reference = useMemo(() => new Date().toISOString().slice(0, 10), []);
+
+  async function enregistrer(e: React.FormEvent) {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    try {
+      await appel("/api/semur-montbard/profil", {
+        method: "PUT",
+        body: JSON.stringify({ prenom, telephone, frequence, rythme, jours, role, trainAller, trainRetour, carburant, notifEmail }),
+      });
+      await onEnregistre();
+    } catch (x) {
+      setErreur((x as Error).message);
+    } finally {
+      setEnCours(false);
+    }
+  }
+
+  async function sortir(supprimer: boolean) {
+    setEnCours(true);
+    try {
+      await appel(supprimer ? "/api/semur-montbard/profil" : "/api/semur-montbard/connexion", { method: "DELETE" });
+      onSorti();
+    } catch (x) {
+      setErreur((x as Error).message);
+      setEnCours(false);
+    }
+  }
+
+  const trains = (sens: "aller" | "retour") =>
+    TRAINS.filter((t) => t.sens === sens).map((t) => [t.id, libelleComplet(t, reference)] as const);
+
+  return (
+    <form onSubmit={enregistrer} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <h1 className={s.h1}>{premier ? "Votre profil" : "Profil"}</h1>
+      <div className={s.grille2}>
+        <div>
+          <label className={s.lab} htmlFor="sm-prenom">
+            Prénom
+          </label>
+          <input id="sm-prenom" className={s.champ} autoComplete="given-name" required maxLength={40} value={prenom} onChange={(e) => setPrenom(e.target.value)} />
+        </div>
+        <div>
+          <label className={s.lab} htmlFor="sm-tel">
+            Téléphone
+          </label>
+          <input id="sm-tel" className={s.champ} type="tel" autoComplete="tel" required value={telephone} onChange={(e) => setTelephone(e.target.value)} />
+        </div>
+      </div>
+      <p className={s.petit} style={{ marginTop: -10 }}>
+        Votre numéro n&apos;est montré qu&apos;à la personne avec qui vous avez convenu d&apos;un trajet.
+      </p>
+
+      <div>
+        <p className={s.lab}>Vous voyagez</p>
+        <Choix options={[["occasionnel", "Occasionnellement"], ["regulier", "Régulièrement"]]} valeur={frequence} onChange={setFrequence} />
+      </div>
+
+      {frequence === "regulier" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div>
+            <p className={s.lab}>Vos jours</p>
+            <Choix options={[["fixes", "Jours fixes"], ["variables", "Jours variables"]]} valeur={rythme} onChange={setRythme} />
+          </div>
+          {rythme === "fixes" ? (
+            <div className={s.grille7}>
+              {JOURS_COURTS.map((label, i) => {
+                const j = i + 1;
+                const on = jours.includes(j);
+                return (
+                  <button
+                    key={j}
+                    type="button"
+                    className={`${s.choix} ${s.jourCoche}`}
+                    aria-pressed={on}
+                    onClick={() => setJours(on ? jours.filter((x) => x !== j) : [...jours, j])}
+                    style={{ fontSize: 12, padding: 0 }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className={s.petit}>Vous serez prévenu des trajets de vos trains habituels, tous les jours.</p>
+          )}
+        </div>
+      )}
+
+      <div>
+        <p className={s.lab}>Vous êtes</p>
+        <Choix options={[["conducteur", "Conducteur"], ["passager", "Passager"], ["les2", "Les deux"]]} valeur={role} onChange={setRole} colonnes={3} />
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <p className={s.lab} style={{ margin: 0 }}>
+          Vos trains habituels (gare de Montbard)
+        </p>
+        <div>
+          <label className={s.petit} htmlFor="sm-aller" style={{ display: "block", marginBottom: 4 }}>
+            Aller vers Paris
+          </label>
+          <select id="sm-aller" className={s.champ} value={trainAller} onChange={(e) => setTrainAller(e.target.value)}>
+            <option value="">Aucun en particulier</option>
+            {trains("aller").map(([id, l]) => (
+              <option key={id} value={id}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={s.petit} htmlFor="sm-retour" style={{ display: "block", marginBottom: 4 }}>
+            Retour de Paris
+          </label>
+          <select id="sm-retour" className={s.champ} value={trainRetour} onChange={(e) => setTrainRetour(e.target.value)}>
+            <option value="">Aucun en particulier</option>
+            {trains("retour").map(([id, l]) => (
+              <option key={id} value={id}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <p className={s.lab}>Votre carburant</p>
+        <Choix options={[["gazole", "Gazole"], ["e10", "SP95-E10"], ["sp98", "SP98"], ["electrique", "Électrique"]]} valeur={carburant} onChange={setCarburant} />
+      </div>
+
+      <div>
+        <p className={s.lab}>Me prévenir par e-mail</p>
+        <Choix
+          options={[
+            ["oui", "Oui"],
+            ["non", "Non"],
+          ]}
+          valeur={notifEmail ? "oui" : "non"}
+          onChange={(v) => setNotifEmail(v === "oui")}
+        />
+        <p className={s.petit} style={{ marginTop: 6 }}>
+          Nouvelle place ou demande sur vos trains, réponse à vos demandes, changement d&apos;horaire. Les notifications sur le téléphone arrivent bientôt.
+        </p>
+      </div>
+
+      {erreur && <p className={s.erreur} role="alert">{erreur}</p>}
+      <button type="submit" className={s.btn} disabled={enCours}>
+        {enCours ? "Enregistrement…" : "Enregistrer"}
+      </button>
+
+      <div className={s.carte} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <p className={s.titreLigne}>Vos données</p>
+        <p className={s.petit}>
+          Gardées : adresse e-mail, prénom, téléphone, habitudes de trajet, annonces. Votre prénom est visible des autres voyageurs ; votre téléphone, seulement
+          de la personne avec qui un trajet est convenu, et l&apos;adresse d&apos;un rendez-vous, seulement des passagers acceptés. Rien n&apos;est vendu ni
+          partagé ailleurs.
+        </p>
+        <button type="button" className={s.btn2} onClick={() => sortir(false)} disabled={enCours}>
+          Se déconnecter
+        </button>
+        {confirmerSuppression ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <p className={s.petit}>Votre compte, vos annonces et vos trajets convenus seront supprimés. C&apos;est définitif.</p>
+            <div className={s.grille2}>
+              <button type="button" className={`${s.btn2} ${s.danger}`} onClick={() => sortir(true)} disabled={enCours}>
+                Supprimer
+              </button>
+              <button type="button" className={s.btn2} onClick={() => setConfirmerSuppression(false)}>
+                Garder
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className={`${s.btn2} ${s.danger}`} onClick={() => setConfirmerSuppression(true)} disabled={enCours}>
+            Supprimer mon compte
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+// ── Trajets ───────────────────────────────────────────────────────────────
+
+function libelleJour(jour: string, aujourdhui: string): string {
+  if (jour === aujourdhui) return "Aujourd'hui";
+  if (jour === ajouterJours(aujourdhui, 1)) return "Demain";
+  return dateLisible(jour);
+}
+
+function Trajets({ etat, onChange, onPublier }: { etat: Etat; onChange: () => Promise<void>; onPublier: (sorte: Sorte) => void }) {
+  const jours = etat.jours ?? [];
+  const aujourdhui = etat.aujourdhui!;
+  const [vue, setVue] = useState<"jour" | "semaine">("jour");
+  const [choisi, setChoisi] = useState(ajouterJours(aujourdhui, 1));
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const jour = jours.find((j) => j.jour === choisi) ?? jours[0];
+  const annonce = ouverte ? jour?.trains.flatMap((t) => t.annonces).find((a) => a.id === ouverte) : null;
+
+  if (annonce)
+    return (
+      <DetailAnnonce
+        annonce={annonce}
+        compte={etat.compte}
+        aujourdhui={aujourdhui}
+        onRetour={() => setOuverte(null)}
+        onChange={async (fermer) => {
+          await onChange();
+          if (fermer) setOuverte(null);
+        }}
+      />
+    );
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <ChangementsHoraires aujourdhui={aujourdhui} compte={etat.compte} />
+      <BandeauRoute jour={choisi <= ajouterJours(aujourdhui, 2) ? choisi : ajouterJours(aujourdhui, 1)} carburant={etat.compte.carburant} />
+
+      <div className={s.segments}>
+        <button type="button" className={s.choix} aria-pressed={vue === "jour"} onClick={() => setVue("jour")}>
+          Par jour
+        </button>
+        <button type="button" className={s.choix} aria-pressed={vue === "semaine"} onClick={() => setVue("semaine")}>
+          Cette semaine
+        </button>
+      </div>
+
+      {vue === "jour" && jour ? (
+        <>
+          <div className={s.jours} role="group" aria-label="Jour">
+            {jours.map((j) => (
+              <button key={j.jour} type="button" className={s.choix} aria-pressed={j.jour === choisi} onClick={() => setChoisi(j.jour)}>
+                {j.jour === aujourdhui ? "Auj." : j.jour === ajouterJours(aujourdhui, 1) ? "Demain" : `${JOURS_COURTS[jourSemaine(j.jour) - 1]} ${+j.jour.slice(8)}`}
+              </button>
+            ))}
+          </div>
+          <p className={s.petit}>{libelleJour(jour.jour, aujourdhui)}{jour.jour !== aujourdhui && jour.jour !== ajouterJours(aujourdhui, 1) ? "" : ` · ${dateLisible(jour.jour)}`}</p>
+          {jour.trains.filter((t) => t.annonces.length > 0).length === 0 && (
+            <p className={`${s.petit} ${s.vide}`}>Personne n&apos;a encore publié pour ce jour. Soyez le premier : proposez ou cherchez une place.</p>
+          )}
+          {jour.trains.filter((t) => t.annonces.length > 0).map((t) => (
+            <section key={t.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                <h2 className={s.h2}>{t.sens === "aller" ? `Aller · ${t.depart}` : `Retour · arr. ${t.arrivee}`}</h2>
+                <span className={s.petit}>{t.sens === "aller" ? `Montbard → Paris ${t.arrivee}` : `Paris ${t.depart} → Montbard`}</span>
+              </div>
+              {t.annonces.map((a) => (
+                  <button key={a.id} type="button" className={`${s.carte} ${s.ligne}`} onClick={() => setOuverte(a.id)}>
+                    <span className={`${s.pastille} ${a.sorte === "offre" ? s.pOffre : s.pDemande}`} aria-hidden="true">
+                      {a.auteur.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                      <span className={s.titreLigne}>{titreAnnonce(a)}</span>
+                      <span className={s.petit}>{sousTitre(a)}</span>
+                    </span>
+                    <span className={s.petit} aria-hidden="true">
+                      ›
+                    </span>
+                  </button>
+                ))}
+            </section>
+          ))}
+          {jour.trains.some((t) => t.annonces.length === 0) && (
+            <p className={s.petit}>
+              Personne encore sur :{" "}
+              {jour.trains
+                .filter((t) => t.annonces.length === 0)
+                .map((t) => (t.sens === "aller" ? `aller ${t.depart}` : `retour arr. ${t.arrivee}`))
+                .join(" · ")}
+              .
+            </p>
+          )}
+        </>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {jours.map((j) => (
+            <button
+              key={j.jour}
+              type="button"
+              className={`${s.carte} ${s.ligne}`}
+              onClick={() => {
+                setChoisi(j.jour);
+                setVue("jour");
+              }}
+            >
+              <span style={{ width: 64 }}>
+                <span className={s.titreLigne} style={{ display: "block" }}>
+                  {JOURS_COURTS[jourSemaine(j.jour) - 1]}
+                </span>
+                <span className={s.petit}>{+j.jour.slice(8)}/{j.jour.slice(5, 7)}</span>
+              </span>
+              <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+                <span style={{ fontSize: 14, fontWeight: 500 }}>{j.places === 0 ? "Aucune place" : `${j.places} place${j.places > 1 ? "s" : ""} proposée${j.places > 1 ? "s" : ""}`}</span>
+                <span className={s.petit}>{j.cherchent === 0 ? "Personne ne cherche" : `${j.cherchent} personne${j.cherchent > 1 ? "s cherchent" : " cherche"}`}</span>
+              </span>
+              {j.moi && (
+                <span style={{ fontSize: 12, fontWeight: 600, color: "#1d4ed8", border: "1px solid #1d4ed8", borderRadius: 4, padding: "3px 6px" }}>Vous</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className={s.grille2}>
+        <button type="button" className={s.btn} onClick={() => onPublier("offre")} disabled={etat.compte.role === "passager"}>
+          Je propose
+        </button>
+        <button type="button" className={s.btn2} onClick={() => onPublier("demande")}>
+          Je cherche
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function titreAnnonce(a: VueAnnonce): string {
+  const qui = a.estMoi ? "Vous" : a.auteur;
+  if (a.sorte === "offre") {
+    const r = a.restantes ?? 0;
+    return r === 0 ? `${qui} · complet` : `${qui} ${a.estMoi ? "proposez" : "propose"} ${r} place${r > 1 ? "s" : ""}`;
+  }
+  return `${qui} ${a.estMoi ? "cherchez" : "cherche"} une place`;
+}
+
+function sousTitre(a: VueAnnonce): string {
+  const parts: string[] = [];
+  if (a.sorte === "offre") parts.push(`Départ ${a.depart}${a.lieu ? ` · ${a.lieu}` : ""}`);
+  else parts.push(a.auteurRegulier ? "Voyageur régulier" : "Voyageur occasionnel");
+  if (a.monAccord?.statut === "envoyee") parts.push("demande envoyée");
+  if (a.monAccord?.statut === "acceptee") parts.push("c'est convenu");
+  const attente = a.recus.filter((r) => r.statut === "envoyee").length;
+  if (attente) parts.push(`${attente} demande${attente > 1 ? "s" : ""} à traiter`);
+  return parts.join(" · ");
+}
+
+function ChangementsHoraires({ aujourdhui, compte }: { aujourdhui: string; compte: Compte }) {
+  const cle = "getgents:semur-montbard:changementsVus";
+  const [vus, setVus] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setVus(JSON.parse(localStorage.getItem(cle) ?? "[]"));
+    } catch {
+      /* stockage indisponible : la carte reste */
+    }
+  }, []);
+  const changements = TRAINS.flatMap((t) =>
+    t.periodes
+      .map((p, i) => ({ t, p, avant: t.periodes[i - 1] }))
+      .filter(({ p }) => p.du && p.du >= aujourdhui && p.du <= ajouterJours(aujourdhui, 21))
+      .filter(({ t }) => compte.trainAller === t.id || compte.trainRetour === t.id)
+  ).filter(({ t, p }) => !vus.includes(`${t.id}@${p.du}`));
+  if (!changements.length) return null;
+  return (
+    <>
+      {changements.map(({ t, p, avant }) => (
+        <div key={`${t.id}@${p.du}`} className={s.info}>
+          <p style={{ margin: 0, fontWeight: 700, fontSize: 14 }}>Changement d&apos;horaire à partir du {dateLisible(p.du!)}</p>
+          <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45 }}>
+            {avant ? `Votre train ${t.sens === "aller" ? `${avant.depart} Montbard → ${avant.arrivee} Paris` : `${avant.depart} Paris → ${avant.arrivee} Montbard`} devient ` : "Nouveau train : "}
+            <strong>{libelleComplet(t, p.du!)}</strong>. Les annonces sur ce train suivent le nouvel horaire.
+          </p>
+          <button
+            type="button"
+            className={s.btn2}
+            style={{ alignSelf: "flex-start" }}
+            onClick={() => {
+              const n = [...vus, `${t.id}@${p.du}`];
+              setVus(n);
+              try {
+                localStorage.setItem(cle, JSON.stringify(n));
+              } catch {
+                /* rien */
+              }
+            }}
+          >
+            J&apos;ai compris
+          </button>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function BandeauRoute({ jour, carburant }: { jour: string; carburant: Carburant }) {
+  const [infos, setInfos] = useState<Infos | null>(null);
+  const [ouvert, setOuvert] = useState(false);
+  useEffect(() => {
+    let vivant = true;
+    appel<Infos>(`/api/semur-montbard/infos?jour=${jour}`)
+      .then((i) => vivant && setInfos(i))
+      .catch(() => vivant && setInfos(null));
+    return () => {
+      vivant = false;
+    };
+  }, [jour, carburant]);
+  if (!infos || (!infos.route && !infos.carburant)) return null;
+  const alerte = infos.route?.niveau === "alerte";
+  return (
+    <div className={`${s.bandeau} ${alerte ? "" : s.bandeauCalme}`}>
+      {infos.route && <p style={{ margin: 0, fontWeight: 500, lineHeight: 1.4 }}>{infos.route.texte}</p>}
+      {infos.carburant && (
+        <>
+          <button type="button" className={s.repli} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
+            {infos.carburant.nom} le moins cher : {infos.carburant.meilleure.prix} · {infos.carburant.meilleure.nom} {ouvert ? "▴" : "▾"}
+          </button>
+          {ouvert && (
+            <div>
+              {infos.carburant.stations.map((st) => (
+                <div key={st.nom} className={s.station}>
+                  <span>{st.nom}</span>
+                  <span style={{ whiteSpace: "nowrap" }}>{st.prix ?? "—"}</span>
+                </div>
+              ))}
+              <p style={{ margin: "4px 0 0", fontSize: 12 }}>
+                Prix officiels (prix-carburants.gouv.fr)
+                {infos.carburant.maj ? `, relevé le plus récent : ${new Date(infos.carburant.maj).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}.
+              </p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ── Détail d'une annonce ──────────────────────────────────────────────────
+
+function DetailAnnonce({
+  annonce: a,
+  compte,
+  aujourdhui,
+  onRetour,
+  onChange,
+}: {
+  annonce: VueAnnonce;
+  compte: Compte;
+  aujourdhui: string;
+  onRetour: () => void;
+  onChange: (fermer: boolean) => Promise<void>;
+}) {
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const train = trainParId(a.trainId);
+
+  async function agir(url: string, init: RequestInit, fermer = false) {
+    setEnCours(true);
+    setErreur(null);
+    try {
+      await appel(url, init);
+      await onChange(fermer);
+    } catch (x) {
+      setErreur((x as Error).message);
+    } finally {
+      setEnCours(false);
+    }
+  }
+  const accord = (id: string, action: string) => agir(`/api/semur-montbard/accords/${id}`, { method: "PATCH", body: JSON.stringify({ action }) });
+
+  const offre = a.sorte === "offre";
+  const peutDemander = !a.estMoi && (!a.monAccord || a.monAccord.statut === "refusee") && (offre ? (a.restantes ?? 0) > 0 : compte.role !== "passager");
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <button type="button" className={s.lien} onClick={onRetour}>
+        ‹ Retour
+      </button>
+      <h1 className={s.h1}>{a.estMoi ? (offre ? "Votre offre" : "Votre demande") : offre ? `${a.auteur} conduit` : `${a.auteur} cherche une place`}</h1>
+      <div className={s.carte} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className={s.detail}>
+          <span className={s.petit}>Jour</span>
+          <b>{libelleJour(a.jour, aujourdhui)}{a.jour === aujourdhui || a.jour === ajouterJours(aujourdhui, 1) ? `, ${dateLisible(a.jour)}` : ""}</b>
+        </div>
+        <div className={s.detail}>
+          <span className={s.petit}>Train</span>
+          <b>{train ? libelleComplet(train, a.jour) : "—"}</b>
+        </div>
+        {offre && (
+          <>
+            <div className={s.detail}>
+              <span className={s.petit}>{train?.sens === "retour" ? "Rendez-vous à" : "Départ"}</span>
+              <b>{a.depart}</b>
+            </div>
+            <div className={s.detail}>
+              <span className={s.petit}>Rendez-vous</span>
+              <b>{a.adresse ?? (a.lieu ? `${a.lieu} (adresse après accord)` : "adresse après accord")}</b>
+            </div>
+            <div className={s.detail}>
+              <span className={s.petit}>Places libres</span>
+              <b>
+                {a.restantes} sur {a.places}
+              </b>
+            </div>
+          </>
+        )}
+        {!a.estMoi && (
+          <div className={s.detail}>
+            <span className={s.petit}>{a.auteur} voyage</span>
+            <b>{a.auteurRegulier ? "Régulièrement" : "Occasionnellement"}</b>
+          </div>
+        )}
+      </div>
+
+      {erreur && <p className={s.erreur} role="alert">{erreur}</p>}
+
+      {a.estMoi ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <h2 className={s.h2}>{offre ? "Demandes de place" : "Propositions"}</h2>
+          {a.recus.length === 0 && <p className={`${s.petit} ${s.vide}`}>Personne pour l&apos;instant. Les voyageurs concernés ont été prévenus.</p>}
+          {a.recus.map((r) => (
+            <div key={r.id} className={s.carte} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <p className={s.titreLigne}>
+                {r.prenom} {r.statut === "envoyee" ? (offre ? "demande une place" : "propose de vous emmener") : r.statut === "acceptee" ? "· c'est convenu" : "· refusé"}
+              </p>
+              {r.statut === "envoyee" && (
+                <div className={s.grille2}>
+                  <button type="button" className={s.btn} disabled={enCours} onClick={() => accord(r.id, "accepter")}>
+                    Accepter
+                  </button>
+                  <button type="button" className={s.btn2} disabled={enCours} onClick={() => accord(r.id, "refuser")}>
+                    Refuser
+                  </button>
+                </div>
+              )}
+              {r.statut === "acceptee" && r.telephone && (
+                <>
+                  <Contact prenom={r.prenom} telephone={r.telephone} />
+                  <button type="button" className={`${s.lien}`} style={{ color: "#b91c1c" }} disabled={enCours} onClick={() => accord(r.id, "annuler")}>
+                    Annuler ce trajet avec {r.prenom}
+                  </button>
+                </>
+              )}
+            </div>
+          ))}
+          <button
+            type="button"
+            className={`${s.btn2} ${s.danger}`}
+            disabled={enCours}
+            onClick={() => agir(`/api/semur-montbard/annonces/${a.id}`, { method: "DELETE" }, true)}
+          >
+            Retirer mon annonce
+          </button>
+        </div>
+      ) : a.monAccord?.statut === "acceptee" && a.contact ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className={s.ok}>
+            <p style={{ margin: 0, fontWeight: 600, fontSize: 15 }}>C&apos;est convenu avec {a.contact.prenom}.</p>
+            <p className={s.numero}>{a.contact.telephone}</p>
+            {a.adresse && (
+              <>
+                <p style={{ margin: "4px 0 0", fontSize: 14 }}>Rendez-vous : {a.adresse}</p>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.adresse)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ fontWeight: 600, fontSize: 14, color: "#065f46", minHeight: 32, display: "inline-flex", alignItems: "center" }}
+                >
+                  Ouvrir dans une carte
+                </a>
+              </>
+            )}
+          </div>
+          <Contact prenom={a.contact.prenom} telephone={a.contact.telephone} sansNumero />
+          <button type="button" className={s.lien} style={{ color: "#b91c1c" }} disabled={enCours} onClick={() => accord(a.monAccord!.id, "annuler")}>
+            {offre ? "Annuler ma place" : "Annuler ce trajet"}
+          </button>
+        </div>
+      ) : a.monAccord?.statut === "envoyee" ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <p className={`${s.p} ${s.carte}`}>Demande envoyée. En attente de la réponse de {a.auteur}.</p>
+          <button type="button" className={s.btn2} disabled={enCours} onClick={() => accord(a.monAccord!.id, "annuler")}>
+            Retirer ma demande
+          </button>
+        </div>
+      ) : peutDemander ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {a.monAccord?.statut === "refusee" && <p className={s.petit}>{a.auteur} n&apos;a pas pu accepter votre précédente demande.</p>}
+          <button type="button" className={s.btn} disabled={enCours} onClick={() => agir(`/api/semur-montbard/annonces/${a.id}/accord`, { method: "POST" })}>
+            {offre ? "Demander une place" : "Proposer de l'emmener"}
+          </button>
+          <p className={s.petit}>
+            {a.auteur} est prévenu. {offre ? "Son numéro et l'adresse du rendez-vous" : "Son numéro"} s&apos;afficheront ici dès qu&apos;il accepte.
+          </p>
+        </div>
+      ) : (
+        <p className={s.petit}>{offre ? "Plus de place libre sur ce trajet." : "Votre profil indique que vous ne conduisez pas."}</p>
+      )}
+    </div>
+  );
+}
+
+function Contact({ prenom, telephone, sansNumero }: { prenom: string; telephone: string; sansNumero?: boolean }) {
+  const intl = telephoneInternational(telephone);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {!sansNumero && (
+        <p className={s.p}>
+          {prenom} : <b>{telephone}</b>
+        </p>
+      )}
+      <div className={s.grille2}>
+        <a className={s.btn} href={`sms:${intl}`}>
+          Envoyer un SMS
+        </a>
+        <a className={s.btn2} href={`tel:${intl}`}>
+          Appeler
+        </a>
+      </div>
+    </div>
+  );
+}
+
+// ── Publier ───────────────────────────────────────────────────────────────
+
+function heureMoins(h: string, minutes: number): string {
+  const [hh, mm] = h.split(":").map(Number);
+  const t = (hh * 60 + mm - minutes + 1440) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+
+function Publier({
+  aujourdhui,
+  compte,
+  sorteInitiale,
+  onPublie,
+  onAnnule,
+}: {
+  aujourdhui: string;
+  compte: Compte;
+  sorteInitiale: Sorte | null;
+  onPublie: () => Promise<void>;
+  onAnnule: () => void;
+}) {
+  const [sorte, setSorte] = useState<Sorte>(compte.role === "passager" ? "demande" : (sorteInitiale ?? "offre"));
+  const [jour, setJour] = useState(ajouterJours(aujourdhui, 1));
+  const jours = Array.from({ length: 15 }, (_, i) => ajouterJours(aujourdhui, i));
+  const trains = TRAINS.filter((t) => periodeLe(t, jour));
+  const [trainChoisi, setTrainId] = useState(compte.trainAller ?? "");
+  // Un train qui ne circule pas le jour choisi retombe sur le premier du jour.
+  const trainId = trains.some((t) => t.id === trainChoisi) ? trainChoisi : (trains[0]?.id ?? "");
+  const train = trainParId(trainId);
+  const periode = train ? periodeLe(train, jour) : null;
+  const [places, setPlaces] = useState(3);
+  const [depart, setDepart] = useState("");
+  const [adresse, setAdresse] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  // Valeurs proposées selon le train : départ 35 min avant le TGV à l'aller,
+  // à l'arrivée au retour ; rendez-vous à la gare de Montbard au retour.
+  useEffect(() => {
+    if (!train || !periode) return;
+    setDepart(train.sens === "aller" ? heureMoins(heureMontbard(train, periode), 35) : periode.arrivee);
+    setAdresse((a) => (train.sens === "retour" && (!a || !a.includes("Semur")) ? "Gare de Montbard, 21500 Montbard" : a === "Gare de Montbard, 21500 Montbard" ? "" : a));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trainId, jour]);
+
+  async function publier(e: React.FormEvent) {
+    e.preventDefault();
+    setEnCours(true);
+    setErreur(null);
+    try {
+      await appel("/api/semur-montbard/annonces", { method: "POST", body: JSON.stringify({ sorte, jour, trainId, places, depart, adresse }) });
+      await onPublie();
+    } catch (x) {
+      setErreur((x as Error).message);
+      setEnCours(false);
+    }
+  }
+
+  return (
+    <form onSubmit={publier} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <button type="button" className={s.lien} onClick={onAnnule}>
+        ‹ Retour
+      </button>
+      <div className={s.segments}>
+        <button type="button" className={s.choix} aria-pressed={sorte === "offre"} onClick={() => setSorte("offre")} disabled={compte.role === "passager"}>
+          Je propose
+        </button>
+        <button type="button" className={s.choix} aria-pressed={sorte === "demande"} onClick={() => setSorte("demande")}>
+          Je cherche
+        </button>
+      </div>
+      <div>
+        <label className={s.lab} htmlFor="sm-jour">
+          Jour
+        </label>
+        <select id="sm-jour" className={s.champ} value={jour} onChange={(e) => setJour(e.target.value)}>
+          {jours.map((j) => (
+            <option key={j} value={j}>
+              {libelleJour(j, aujourdhui)}
+              {j === aujourdhui || j === ajouterJours(aujourdhui, 1) ? ` · ${dateLisible(j)}` : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className={s.lab} htmlFor="sm-train">
+          Train
+        </label>
+        <select id="sm-train" className={s.champ} value={trainId} onChange={(e) => setTrainId(e.target.value)}>
+          {trains.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.sens === "aller" ? "Aller · " : "Retour · "}
+              {libelleComplet(t, jour)}
+            </option>
+          ))}
+        </select>
+      </div>
+      {sorte === "offre" ? (
+        <>
+          <div>
+            <p className={s.lab}>Places libres</p>
+            <div className={s.stepper}>
+              <button type="button" className={s.btn2} aria-label="Une place de moins" onClick={() => setPlaces(Math.max(1, places - 1))}>
+                −
+              </button>
+              <span aria-live="polite">{places}</span>
+              <button type="button" className={s.btn2} aria-label="Une place de plus" onClick={() => setPlaces(Math.min(6, places + 1))}>
+                +
+              </button>
+            </div>
+          </div>
+          <div>
+            <label className={s.lab} htmlFor="sm-depart">
+              {train?.sens === "retour" ? "Rendez-vous à" : "Départ à"}
+            </label>
+            <input id="sm-depart" className={s.champ} type="time" required value={depart} onChange={(e) => setDepart(e.target.value)} />
+          </div>
+          <div>
+            <label className={s.lab} htmlFor="sm-adresse">
+              Adresse du rendez-vous
+            </label>
+            <input
+              id="sm-adresse"
+              className={s.champ}
+              required
+              maxLength={200}
+              placeholder="4 rue …, 21140 Semur-en-Auxois"
+              value={adresse}
+              onChange={(e) => setAdresse(e.target.value)}
+            />
+            <p className={s.petit} style={{ marginTop: 6 }}>
+              Tout le monde voit la commune. L&apos;adresse exacte n&apos;est donnée qu&apos;aux passagers que vous acceptez. Terminez par le code postal et la commune.
+            </p>
+          </div>
+        </>
+      ) : (
+        <p className={s.petit}>Les conducteurs de ce train ce jour-là sont prévenus de votre demande.</p>
+      )}
+      {erreur && <p className={s.erreur} role="alert">{erreur}</p>}
+      <button type="submit" className={s.btn} disabled={enCours || !trainId}>
+        {enCours ? "Publication…" : "Publier"}
+      </button>
+    </form>
+  );
+}

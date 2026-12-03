@@ -1403,6 +1403,41 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   les cacher. Le premier lot (« atelier du film »,
   `d2819e3`, `bae9877`, annulés par `a8d5489`) : rendu MP4 WebCodecs et route
   de voix Mistral à REPRENDRE de l'historique.
+- **Semur-Montbard, covoiturage vers les TGV de Montbard** (03/12, lot 1,
+  écrit, NON déployé ; `/semur-montbard`, `lib/covoit/`, `lib/server/covoit/`,
+  `components/covoit/`, routes `app/api/semur-montbard/*`, migration 043 à
+  passer AVANT — sans elle, 503 « service indisponible », rien d'autre ne
+  dépend de ces tables). Service DÉDIÉ, pas une évolution de Pages ni une
+  mini-app (décision de l'éditeur après discussion : on généralisera sur du
+  vécu). Maquette validée : https://claude.ai/artifact/1ugw8GohQmRL8SfihGUCx5.
+  **Voyageurs SANS compte Getgents** : connexion par code e-mail (Brevo),
+  cookie signé `gg_semur_montbard` (HMAC dérivé de `SECRET_BOX_KEY`, 180 j) —
+  un compte Supabase en aurait fait des comptes « Pages ». Inscription OUVERTE
+  à tout porteur du lien (choix de l'éditeur). **Téléphone et adresse précise
+  du rendez-vous ne sortent qu'entre deux personnes dont l'accord est ACCEPTÉ**
+  (`vueAnnonce`, testé) ; avant, prénom + commune. Annonce = (train, jour) ;
+  l'autre partie DEMANDE, l'auteur accepte (même mécanique pour une offre et
+  une demande). **Horaires = données du dépôt** (`lib/covoit/horaires.ts`),
+  pas d'écran d'admin : l'éditeur les change par une session Claude Code. Un
+  train garde son identifiant ; une période `du` = un changement, annoncé UNE
+  fois par e-mail par la tâche horaire (`annoncerChangementsHoraires`, table
+  `covoit_changements_annonces`). Relevé du 03/12, À RECONFIRMER après le
+  13/12 ; seul le retour du soir est connu (18:52→19:54 devient 19:18→20:19).
+  Notifications : E-MAIL seulement (nouvelle annonce sur le train habituel un
+  jour de voyage, ou sur un train qu'on cherche ; demande, réponse,
+  annulation ; changement d'horaire). Bandeau : alerte DÉDUITE de la météo
+  (Open-Meteo, matin 6-9 h, Semur et Montbard) et prix du carburant choisi
+  aux 5 stations du trajet (flux officiel data.economie.gouv.fr, rapproché par
+  code postal + mot de l'adresse) — les deux hôtes sont REFUSÉS par le réseau
+  de l'agent : noms de champs et rapprochement NON vérifiés, lire
+  `getgents:semur-montbard infos_echouees` au premier essai. Vérifié au
+  navigateur (mémoire locale, deux voyageurs) : code, profil, offre, demande,
+  acceptation, numéro et adresse absents du HTML avant accord, présents après.
+  PAS avec Supabase ni Brevo. **Lot 2, non fait** : notifications push (PWA,
+  clés VAPID ; sur iPhone il faut ajouter l'app à l'écran d'accueil), rappel
+  hebdomadaire des régulier à jours VARIABLES (aujourd'hui prévenus tous les
+  jours), retards du jour (API SNCF, clé à demander ; tâche horaire trop lente
+  pour ça).
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail
