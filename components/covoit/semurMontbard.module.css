@@ -510,3 +510,109 @@
   min-width: 24px;
   text-align: center;
 }
+
+/* ── Accueil « L'horizon » (maquette L1, validée le 03/12) ─────────────── */
+.accueil {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.accueilHaut {
+  padding: 22px 24px 0;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #166534;
+}
+.accueilTitre {
+  padding: 44px 24px 0;
+  margin: 0;
+  font-weight: 800;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.accueilTitre span {
+  color: #166534;
+}
+.accueilSous {
+  padding: 14px 24px 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #334155;
+}
+.accueilDessin {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: auto;
+  padding-top: 24px;
+}
+.accueilLegende {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 24px 0;
+  font-weight: 600;
+  font-size: 12px;
+  color: #475569;
+  background: #f1f5f4;
+}
+.accueilBas {
+  padding: 22px 24px calc(30px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f1f5f4;
+}
+.accueilBas .btn,
+.accueilBas .btn2 {
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Mot de passe avec bouton Afficher / Masquer */
+.mdp {
+  position: relative;
+}
+.mdp .champ {
+  padding-right: 92px;
+}
+.voir {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f5f4;
+  color: #166534;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.retour {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  color: #166534;
+  min-width: 40px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.verifie {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #166534;
+  font-weight: 600;
+  font-size: 13px;
+}

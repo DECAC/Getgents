@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { ajouterJours, aujourdhuiParis, trainsDuJour, heureMontbard } from "@/lib/covoit/horaires";
 import { resumeJour, vueAnnonce, type Compte } from "@/lib/covoit/regles";
-import { COOKIE_SESSION, DUREE_SESSION_MS, lireSession, signerSession } from "@/lib/covoit/session";
+import { COOKIE_SESSION, COOKIE_VERIF, DUREE_SESSION_MS, DUREE_VERIF_MS, lireSession, lireVerif, signerSession, signerVerif } from "@/lib/covoit/session";
 import { accordsDe, annoncesEntre, comptesParIds, CovoitIndisponible, lireAnnonce, lireCompte } from "@/lib/server/covoit/stockage";
 
 /** Clé des sessions, dérivée de SECRET_BOX_KEY (déjà requise en production). */
@@ -13,30 +13,52 @@ export function cleSession(): string {
   return process.env.NODE_ENV === "production" ? "" : "cle-semur-montbard-developpement";
 }
 
-export async function idConnecte(): Promise<string | null> {
-  return lireSession(cleSession(), (await cookies()).get(COOKIE_SESSION)?.value);
-}
-
+/**
+ * Le voyageur connecté. La version du cookie doit être celle du compte : un
+ * nouveau mot de passe l'incrémente, et les autres appareils tombent ici.
+ */
 export async function compteConnecte(): Promise<Compte | null> {
-  const id = await idConnecte();
-  return id ? lireCompte(id) : null;
+  const session = lireSession(cleSession(), (await cookies()).get(COOKIE_SESSION)?.value);
+  if (!session) return null;
+  const c = await lireCompte(session.id);
+  return c && c.sessionVersion === session.version ? c : null;
 }
 
-export function poserSession(r: NextResponse, compteId: string): NextResponse {
-  const expire = Date.now() + DUREE_SESSION_MS;
-  r.cookies.set(COOKIE_SESSION, signerSession(cleSession(), compteId, expire), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: Math.floor(DUREE_SESSION_MS / 1000),
-  });
+export async function idConnecte(): Promise<string | null> {
+  return (await compteConnecte())?.id ?? null;
+}
+
+const optionsCookie = (maxAgeMs: number) => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: Math.floor(maxAgeMs / 1000),
+});
+
+export function poserSession(r: NextResponse, compteId: string, version: number): NextResponse {
+  r.cookies.set(COOKIE_SESSION, signerSession(cleSession(), compteId, version, Date.now() + DUREE_SESSION_MS), optionsCookie(DUREE_SESSION_MS));
+  return r;
+}
+
+/** Preuve d'adresse (code e-mail validé) : autorise un mot de passe sans l'ancien, 15 min. */
+export function poserVerif(r: NextResponse, compteId: string): NextResponse {
+  r.cookies.set(COOKIE_VERIF, signerVerif(cleSession(), compteId, Date.now() + DUREE_VERIF_MS), optionsCookie(DUREE_VERIF_MS));
+  return r;
+}
+
+export async function verifValide(compteId: string): Promise<boolean> {
+  return lireVerif(cleSession(), (await cookies()).get(COOKIE_VERIF)?.value) === compteId;
+}
+
+export function effacerVerif(r: NextResponse): NextResponse {
+  r.cookies.set(COOKIE_VERIF, "", { path: "/", maxAge: 0 });
   return r;
 }
 
 export function effacerSession(r: NextResponse): NextResponse {
   r.cookies.set(COOKIE_SESSION, "", { path: "/", maxAge: 0 });
-  return r;
+  return effacerVerif(r);
 }
 
 export const erreur = (status: number, message: string) => NextResponse.json({ erreur: message }, { status });

@@ -50,6 +50,7 @@ const OUVERTES: Record<string, string> = {
   // horaire de l'instance. Connexion : 5 essais par code, usage unique.
   "app/api/semur-montbard/code/route.ts": "envoi d'un code de connexion — champ piège, plafonds par adresse et par heure",
   "app/api/semur-montbard/connexion/route.ts": "vérification du code (5 essais, usage unique) puis session signée",
+  "app/api/semur-montbard/connexion/mot-de-passe/route.ts": "connexion par mot de passe — message unique, blocage après 5 échecs, plafond par IP",
   "app/api/inscription/route.ts": "inscription d'un visiteur sans compte — plafond INSCRIPTIONS_PLAFOND, plafond horaire, champ piège ; compte créé par la clé de service",
   "app/api/powens/connect/route.ts": "redirection vers la webview bancaire, sans donnée du compte",
   // Salon collaboratif : mêmes règles que /l/<jeton>. Le jeton du lien fait

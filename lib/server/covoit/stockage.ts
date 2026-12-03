@@ -18,8 +18,15 @@ interface EtatCode {
   jourEnvois: string | null;
 }
 
+interface AuthMemoire {
+  mdpHash: string | null;
+  echecs: number;
+  bloqueJusqu: number | null;
+}
+
 interface Memoire {
   comptes: Map<string, Compte>;
+  auth: Map<string, AuthMemoire>;
   codes: Map<string, EtatCode>;
   annonces: Map<string, Annonce>;
   accords: Map<string, Accord>;
@@ -27,30 +34,36 @@ interface Memoire {
 }
 const memoire = (): Memoire => {
   const g = globalThis as unknown as { __covoit?: Memoire };
-  return (g.__covoit ??= { comptes: new Map(), codes: new Map(), annonces: new Map(), accords: new Map(), changements: new Set() });
+  const m = (g.__covoit ??= { comptes: new Map(), auth: new Map(), codes: new Map(), annonces: new Map(), accords: new Map(), changements: new Set() });
+  m.auth ??= new Map(); // mémoire d'avant le mot de passe (rechargement à chaud)
+  return m;
 };
 
 function verifier(error: { code?: string; message?: string } | null): void {
   if (!error) return;
-  if (error.code === "42P01" || error.code === "PGRST205" || /does not exist|could not find the table/i.test(error.message ?? ""))
-    throw new CovoitIndisponible("migration 043 absente");
+  // 42P01 / PGRST205 : table absente (043) ; 42703 : colonne absente (044).
+  if (error.code === "42P01" || error.code === "PGRST205" || error.code === "42703" || /does not exist|could not find the (table|column)/i.test(error.message ?? ""))
+    throw new CovoitIndisponible("migration 043 ou 044 absente");
   throw new Error(error.message);
 }
 
 type LigneCompte = {
   id: string; email: string; complet: boolean; prenom: string; telephone: string; frequence: Compte["frequence"];
   rythme: Compte["rythme"]; jours: number[] | null; role: Compte["role"]; train_aller: string | null; train_retour: string | null;
-  carburant: Compte["carburant"]; notif_email: boolean;
+  carburant: Compte["carburant"]; notif_email: boolean; nom: string; mdp_hash: string | null; session_version: number;
 };
-const COLONNES_COMPTE = "id, email, complet, prenom, telephone, frequence, rythme, jours, role, train_aller, train_retour, carburant, notif_email";
+// mdp_hash est lu pour savoir s'il existe ; il ne sort JAMAIS d'ici (versCompte ne garde qu'un booléen).
+const COLONNES_COMPTE =
+  "id, email, complet, prenom, telephone, frequence, rythme, jours, role, train_aller, train_retour, carburant, notif_email, nom, mdp_hash, session_version";
 const versCompte = (l: LigneCompte): Compte => ({
   id: l.id, email: l.email, complet: l.complet, prenom: l.prenom, telephone: l.telephone, frequence: l.frequence, rythme: l.rythme,
   jours: l.jours ?? [], role: l.role, trainAller: l.train_aller, trainRetour: l.train_retour, carburant: l.carburant, notifEmail: l.notif_email,
+  nom: l.nom ?? "", aMotDePasse: !!l.mdp_hash, sessionVersion: l.session_version ?? 0,
 });
 
 const compteVide = (id: string, email: string): Compte => ({
   id, email, complet: false, prenom: "", telephone: "", frequence: "occasionnel", rythme: null, jours: [], role: "les2",
-  trainAller: null, trainRetour: null, carburant: "gazole", notifEmail: true,
+  trainAller: null, trainRetour: null, carburant: "gazole", notifEmail: true, nom: "", aMotDePasse: false, sessionVersion: 0,
 });
 
 export async function lireCompte(id: string): Promise<Compte | null> {
@@ -102,12 +115,98 @@ export async function enregistrerProfil(id: string, p: Profil): Promise<Compte |
   return data ? versCompte(data as LigneCompte) : null;
 }
 
+// ── Mot de passe ──────────────────────────────────────────────────────────
+
+export interface AuthCompte {
+  id: string;
+  mdpHash: string | null;
+  sessionVersion: number;
+  echecs: number;
+  bloqueJusqu: number | null;
+}
+
+/** Ce qu'il faut pour vérifier un mot de passe ; null si l'adresse n'a pas de compte. */
+export async function lireAuth(email: string): Promise<AuthCompte | null> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const m = memoire();
+    const c = Array.from(m.comptes.values()).find((x) => x.email === email);
+    if (!c) return null;
+    const a = m.auth.get(c.id);
+    return { id: c.id, mdpHash: a?.mdpHash ?? null, sessionVersion: c.sessionVersion, echecs: a?.echecs ?? 0, bloqueJusqu: a?.bloqueJusqu ?? null };
+  }
+  const { data, error } = await sb.from("covoit_comptes").select("id, mdp_hash, session_version, echecs_mdp, bloque_jusqu").eq("email", email).maybeSingle();
+  verifier(error);
+  if (!data) return null;
+  return {
+    id: data.id, mdpHash: data.mdp_hash, sessionVersion: data.session_version ?? 0, echecs: data.echecs_mdp ?? 0,
+    bloqueJusqu: data.bloque_jusqu ? Date.parse(data.bloque_jusqu) : null,
+  };
+}
+
+/** Le hachage du mot de passe d'un compte (vérification de l'ancien avant d'en changer). */
+export async function hachageDe(id: string): Promise<string | null> {
+  const sb = getSupabaseAdmin();
+  if (!sb) return memoire().auth.get(id)?.mdpHash ?? null;
+  const { data, error } = await sb.from("covoit_comptes").select("mdp_hash").eq("id", id).maybeSingle();
+  verifier(error);
+  return data?.mdp_hash ?? null;
+}
+
+/** Compteur d'échecs : remis à zéro (`echecs` = 0) ou noté, avec blocage éventuel. */
+export async function noterEchecs(id: string, echecs: number, bloqueJusqu: number | null): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const m = memoire();
+    const a = m.auth.get(id) ?? { mdpHash: null, echecs: 0, bloqueJusqu: null };
+    m.auth.set(id, { ...a, echecs, bloqueJusqu });
+    return;
+  }
+  const { error } = await sb
+    .from("covoit_comptes")
+    .update({ echecs_mdp: echecs, bloque_jusqu: bloqueJusqu === null ? null : new Date(bloqueJusqu).toISOString() })
+    .eq("id", id);
+  verifier(error);
+}
+
+/**
+ * Nouveau mot de passe (avec prénom et nom à l'inscription) : incrémente la
+ * version de session — les autres appareils sont déconnectés — et lève tout
+ * blocage. Rend le compte à jour.
+ */
+export async function definirMotDePasse(id: string, mdpHash: string, identite?: { prenom: string; nom: string }): Promise<Compte | null> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const m = memoire();
+    const c = m.comptes.get(id);
+    if (!c) return null;
+    const n: Compte = { ...c, ...(identite ?? {}), aMotDePasse: true, sessionVersion: c.sessionVersion + 1 };
+    m.comptes.set(id, n);
+    m.auth.set(id, { mdpHash, echecs: 0, bloqueJusqu: null });
+    return n;
+  }
+  const actuel = await lireCompte(id);
+  if (!actuel) return null;
+  const { data, error } = await sb
+    .from("covoit_comptes")
+    .update({
+      mdp_hash: mdpHash, session_version: actuel.sessionVersion + 1, echecs_mdp: 0, bloque_jusqu: null, maj_le: new Date().toISOString(),
+      ...(identite ? { prenom: identite.prenom, nom: identite.nom } : {}),
+    })
+    .eq("id", id)
+    .select(COLONNES_COMPTE)
+    .maybeSingle();
+  verifier(error);
+  return data ? versCompte(data as LigneCompte) : null;
+}
+
 /** Supprime le compte, ses annonces et ses accords (cascade). */
 export async function supprimerCompte(id: string): Promise<void> {
   const sb = getSupabaseAdmin();
   if (!sb) {
     const m = memoire();
     m.comptes.delete(id);
+    m.auth.delete(id);
     for (const [k, a] of Array.from(m.annonces)) if (a.compteId === id) m.annonces.delete(k);
     for (const [k, a] of Array.from(m.accords)) if (a.compteId === id || !m.annonces.has(a.annonceId)) m.accords.delete(k);
     return;

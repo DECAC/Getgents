@@ -1438,6 +1438,27 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   hebdomadaire des régulier à jours VARIABLES (aujourd'hui prévenus tous les
   jours), retards du jour (API SNCF, clé à demander ; tâche horaire trop lente
   pour ça).
+  **Comptes avec MOT DE PASSE + accueil « L'horizon » (03/12, demande de
+  l'éditeur, contre mon avis : le code seul suffisait ; migration 044 à
+  passer AVANT — sans elle TOUT le service répond 503, les colonnes sont
+  lues partout ; `lib/covoit/motDePasse.ts`, routes `connexion/mot-de-passe`
+  et `compte`)** : maquettes validées dans la toile (planches Connexion et
+  L1-Horizon). Inscription = e-mail → code → prénom, NOM, mot de passe →
+  profil de voyage ; ensuite e-mail + mot de passe ; oubli = e-mail → code →
+  nouveau mot de passe. Le code e-mail ne sert plus qu'à prouver l'adresse :
+  il pose la session ET une preuve d'adresse de 15 min (`COOKIE_VERIF`,
+  signée sur un autre préfixe que la session) qui permet de choisir un mot de
+  passe sans l'ancien. scrypt (N=2^14), longueur seule (8 à 200). Session
+  VERSIONNÉE (`session_version`) : tout nouveau mot de passe déconnecte les
+  autres appareils ; les cookies d'avant (`id.echeance.sig`) restent lus en
+  version 0, et un compte sans mot de passe est envoyé à « Choisissez un mot
+  de passe » à sa prochaine ouverture. Message unique « E-mail ou mot de
+  passe incorrect. » (adresse inconnue = même temps de calcul), blocage
+  15 min après 5 échecs (ce message-là, lui, révèle que le compte existe —
+  accepté), 30 essais / 15 min par IP et par instance. Le NOM n'est montré
+  qu'à son titulaire (carte « Compte » du profil). Vérifié au navigateur
+  (mémoire locale, iPhone émulé) : inscription, refus, oubli qui déconnecte
+  le second appareil, changement depuis le profil. PAS avec Supabase.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail

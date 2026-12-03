@@ -14,12 +14,17 @@ import {
   type Compte,
 } from "@/lib/covoit/regles";
 import { alerteMatin, lireOpenMeteo, moinsChere, rapprocherStations, type HeureMeteo } from "@/lib/covoit/infosRoute";
-import { lireSession, normaliserEmail, signerSession } from "@/lib/covoit/session";
+import { createHmac } from "crypto";
+import { lireSession, lireVerif, normaliserEmail, signerSession, signerVerif } from "@/lib/covoit/session";
+import { hacherMotDePasse, lireMotDePasse, lireNom, verifierMotDePasse } from "@/lib/covoit/motDePasse";
 
 const compte = (id: string, extra: Partial<Compte> = {}): Compte => ({
   id,
   email: `${id}@exemple.fr`,
   complet: true,
+  nom: "",
+  aMotDePasse: true,
+  sessionVersion: 0,
   prenom: id,
   telephone: "06 12 34 56 78",
   frequence: "regulier",
@@ -236,15 +241,48 @@ describe("bandeau route et carburant", () => {
 
 describe("session", () => {
   it("signée, échue, retouchée", () => {
-    const v = signerSession("k", "abc", 2000);
-    expect(lireSession("k", v, 1000)).toBe("abc");
+    const v = signerSession("k", "abc", 3, 2000);
+    expect(lireSession("k", v, 1000)).toEqual({ id: "abc", version: 3 });
+    expect(lireSession("k", v.replace(".3.", ".4."), 1000)).toBeNull();
     expect(lireSession("k", v, 3000)).toBeNull();
     expect(lireSession("autre", v, 1000)).toBeNull();
     expect(lireSession("k", v.replace("abc", "abd"), 1000)).toBeNull();
     expect(lireSession("", v, 1000)).toBeNull();
   });
+  it("lit encore les cookies d'avant le mot de passe, en version 0", () => {
+    const sig = createHmac("sha256", "k").update("semur-montbard:abc:2000").digest("base64url");
+    expect(lireSession("k", `abc.2000.${sig}`, 1000)).toEqual({ id: "abc", version: 0 });
+    expect(lireSession("k", `abc.2000.${sig}x`, 1000)).toBeNull();
+  });
+  it("la preuve d'adresse ne vaut pas session, ni l'inverse", () => {
+    const v = signerVerif("k", "abc", 2000);
+    expect(lireVerif("k", v, 1000)).toBe("abc");
+    expect(lireVerif("k", v, 3000)).toBeNull();
+    expect(lireSession("k", v, 1000)).toBeNull();
+    expect(lireVerif("k", signerSession("k", "abc", 0, 2000), 1000)).toBeNull();
+  });
   it("adresse e-mail", () => {
     expect(normaliserEmail(" Claire@Exemple.FR ")).toBe("claire@exemple.fr");
     expect(normaliserEmail("pas-une-adresse")).toBeNull();
+  });
+});
+
+describe("mot de passe", () => {
+  it("haché puis vérifié, jamais en clair", async () => {
+    const h = await hacherMotDePasse("cheval-batterie");
+    expect(h.startsWith("scrypt$16384$8$1$")).toBe(true);
+    expect(h).not.toContain("cheval");
+    expect(await verifierMotDePasse("cheval-batterie", h)).toBe(true);
+    expect(await verifierMotDePasse("cheval-batteri", h)).toBe(false);
+    expect(await verifierMotDePasse("cheval-batterie", null)).toBe(false);
+    expect(await verifierMotDePasse("x", "md5$abc")).toBe(false);
+    expect(await hacherMotDePasse("cheval-batterie")).not.toBe(h); // sel
+  });
+  it("longueur seulement, prénom et nom bornés", () => {
+    expect(lireMotDePasse("court").ok).toBe(false);
+    expect(lireMotDePasse("huit-car").ok).toBe(true);
+    expect(lireMotDePasse("x".repeat(201)).ok).toBe(false);
+    expect(lireNom("  Jean   Pierre ", "prénom")).toEqual({ ok: true, valeur: "Jean Pierre" });
+    expect(lireNom(" ", "nom").ok).toBe(false);
   });
 });

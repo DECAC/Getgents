@@ -37,6 +37,12 @@ export interface Compte extends Profil {
   email: string;
   /** Faux tant que le profil n'a jamais été enregistré (compte créé au premier code). */
   complet: boolean;
+  /** Nom de famille : jamais montré aux autres voyageurs (prénom seulement). */
+  nom: string;
+  /** Faux pour un compte d'avant le mot de passe : il est invité à en choisir un. */
+  aMotDePasse: boolean;
+  /** Incrémentée à chaque nouveau mot de passe ; une session d'une autre version tombe. */
+  sessionVersion: number;
 }
 
 export interface Annonce {
