@@ -47,6 +47,7 @@ const nextConfig = {
   // embarquer explicitement dans la fonction, le traçage ne les voit pas.
   outputFileTracingIncludes: {
     "/partage/[jeton]/opengraph-image": ["./lib/og/polices/*.ttf"],
+    "/semur-montbard/opengraph-image": ["./lib/og/polices/*.ttf"],
     "/api/pages/[id]/apercu-lien/image": ["./lib/og/polices/*.ttf"],
     // Chromium de l'aperçu par capture : binaire compressé lu par chemin, que le traçage ne voit pas seul.
     "/api/pages/[id]/apercu-lien": ["./node_modules/@sparticuz/chromium/bin/**"],
