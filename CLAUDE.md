@@ -1409,7 +1409,7 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   passer AVANT — sans elle, 503 « service indisponible », rien d'autre ne
   dépend de ces tables). Service DÉDIÉ, pas une évolution de Pages ni une
   mini-app (décision de l'éditeur après discussion : on généralisera sur du
-  vécu). Maquette validée : https://claude.ai/artifact/1ugw8GohQmRL8SfihGUCx5.
+  vécu). Maquette validée : https://claude.ai/artifact/1ugw8GohQmRL8SfihGUCx5. **Habillage « Clair et vivant »** (proposition B parmi trois, même toile, choisie le 03/12) : blanc, vert sapin `#166534`, ambre pour les demandes, avatar coloré par prénom (`teinte`), arrondis 14 px, heure du train en grand sur chaque carte (repris de la proposition A). Police Plus Jakarta Sans (Google Fonts, déjà permis par la CSP).
   **Voyageurs SANS compte Getgents** : connexion par code e-mail (Brevo),
   cookie signé `gg_semur_montbard` (HMAC dérivé de `SECRET_BOX_KEY`, 180 j) —
   un compte Supabase en aurait fait des comptes « Pages ». Inscription OUVERTE

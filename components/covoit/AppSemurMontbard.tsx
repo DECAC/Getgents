@@ -6,7 +6,8 @@ import { ajouterJours, dateLisible, JOURS_COURTS, jourSemaine, libelleComplet, p
 import { telephoneInternational, type Carburant, type Compte, type Frequence, type Role, type Rythme, type Sorte, type VueAnnonce } from "@/lib/covoit/regles";
 
 /**
- * Semur-Montbard — l'application des voyageurs (maquette validée le 03/12).
+ * Semur-Montbard — l'application des voyageurs (maquette validée le 03/12 ;
+ * habillage « Clair et vivant », proposition B, choisi le 03/12).
  * Un seul écran de téléphone, sans fioriture : connexion par code, profil,
  * trajets par train, publier, et l'échange des numéros après accord.
  */
@@ -85,14 +86,18 @@ export default function AppSemurMontbard({ connecte }: { connecte: boolean }) {
       <div className={s.app}>
         <header className={s.entete}>
           <span className={s.marque}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 17h14v-5l-2-5H7l-2 5z" />
               <circle cx="8" cy="17" r="2" />
               <circle cx="16" cy="17" r="2" />
             </svg>
             Semur ⇄ Montbard
           </span>
-          {compte?.complet && <span className={s.qui}>{compte.prenom}</span>}
+          {compte?.complet && (
+            <button type="button" className={s.qui} aria-label={`Profil de ${compte.prenom}`} onClick={() => { setSorteVoulue(null); setEcran("profil"); }}>
+              {compte.prenom.slice(0, 2).toUpperCase()}
+            </button>
+          )}
         </header>
 
         <main className={s.contenu}>
@@ -144,6 +149,7 @@ export default function AppSemurMontbard({ connecte }: { connecte: boolean }) {
               ] as [Ecran, string][]
             ).map(([id, label]) => (
               <button key={id} type="button" className={s.onglet} aria-current={ecran === id ? "page" : undefined} onClick={() => { setSorteVoulue(null); setEcran(id); }}>
+                <IconeOnglet ecran={id} />
                 {label}
               </button>
             ))}
@@ -152,6 +158,37 @@ export default function AppSemurMontbard({ connecte }: { connecte: boolean }) {
       </div>
     </div>
   );
+}
+
+function IconeOnglet({ ecran }: { ecran: Ecran }) {
+  const p = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (ecran === "trajets")
+    return (
+      <svg {...p}>
+        <rect x="3" y="4" width="18" height="17" rx="3" />
+        <path d="M3 9h18M8 2v4M16 2v4" />
+      </svg>
+    );
+  if (ecran === "publier")
+    return (
+      <svg {...p}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 8v8M8 12h8" />
+      </svg>
+    );
+  return (
+    <svg {...p}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </svg>
+  );
+}
+
+/** Couleur d'avatar stable pour un prénom (6 teintes, toutes ≥ 4,5:1). */
+function teinte(nom: string): string {
+  let h = 0;
+  for (const ch of nom.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return s[`av${h % 6}`];
 }
 
 // ── Connexion ─────────────────────────────────────────────────────────────
@@ -352,7 +389,7 @@ function ProfilForm({ compte, premier, onEnregistre, onSorti }: { compte: Compte
                   <button
                     key={j}
                     type="button"
-                    className={`${s.choix} ${s.jourCoche}`}
+                    className={s.choix}
                     aria-pressed={on}
                     onClick={() => setJours(on ? jours.filter((x) => x !== j) : [...jours, j])}
                     style={{ fontSize: 12, padding: 0 }}
@@ -511,37 +548,65 @@ function Trajets({ etat, onChange, onPublier }: { etat: Etat; onChange: () => Pr
         <>
           <div className={s.jours} role="group" aria-label="Jour">
             {jours.map((j) => (
-              <button key={j.jour} type="button" className={s.choix} aria-pressed={j.jour === choisi} onClick={() => setChoisi(j.jour)}>
-                {j.jour === aujourdhui ? "Auj." : j.jour === ajouterJours(aujourdhui, 1) ? "Demain" : `${JOURS_COURTS[jourSemaine(j.jour) - 1]} ${+j.jour.slice(8)}`}
+              <button
+                key={j.jour}
+                type="button"
+                className={s.jour}
+                aria-pressed={j.jour === choisi}
+                aria-label={`${libelleJour(j.jour, aujourdhui)}${j.places + j.cherchent > 0 ? " — des annonces" : ""}`}
+                onClick={() => setChoisi(j.jour)}
+              >
+                {j.jour === aujourdhui ? "Auj." : JOURS_COURTS[jourSemaine(j.jour) - 1]}
+                <b>{+j.jour.slice(8)}</b>
+                {j.places + j.cherchent > 0 && <i className={s.point} aria-hidden="true" />}
               </button>
             ))}
           </div>
-          <p className={s.petit}>{libelleJour(jour.jour, aujourdhui)}{jour.jour !== aujourdhui && jour.jour !== ajouterJours(aujourdhui, 1) ? "" : ` · ${dateLisible(jour.jour)}`}</p>
+          {(() => {
+            const actifs = jour.trains.filter((t) => t.annonces.length > 0);
+            const n = actifs.reduce((k, t) => k + t.annonces.length, 0);
+            const quand = libelleJour(jour.jour, aujourdhui);
+            return (
+              <h1 className={s.titre}>
+                {quand}
+                {n === 0 ? ", rien encore" : <>, <em>{n} annonce{n > 1 ? "s" : ""}</em></>}
+              </h1>
+            );
+          })()}
           {jour.trains.filter((t) => t.annonces.length > 0).length === 0 && (
             <p className={`${s.petit} ${s.vide}`}>Personne n&apos;a encore publié pour ce jour. Soyez le premier : proposez ou cherchez une place.</p>
           )}
-          {jour.trains.filter((t) => t.annonces.length > 0).map((t) => (
-            <section key={t.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-                <h2 className={s.h2}>{t.sens === "aller" ? `Aller · ${t.depart}` : `Retour · arr. ${t.arrivee}`}</h2>
-                <span className={s.petit}>{t.sens === "aller" ? `Montbard → Paris ${t.arrivee}` : `Paris ${t.depart} → Montbard`}</span>
-              </div>
-              {t.annonces.map((a) => (
-                  <button key={a.id} type="button" className={`${s.carte} ${s.ligne}`} onClick={() => setOuverte(a.id)}>
-                    <span className={`${s.pastille} ${a.sorte === "offre" ? s.pOffre : s.pDemande}`} aria-hidden="true">
-                      {a.auteur.slice(0, 1).toUpperCase()}
-                    </span>
-                    <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
-                      <span className={s.titreLigne}>{titreAnnonce(a)}</span>
-                      <span className={s.petit}>{sousTitre(a)}</span>
-                    </span>
-                    <span className={s.petit} aria-hidden="true">
-                      ›
-                    </span>
-                  </button>
-                ))}
-            </section>
-          ))}
+          {(["aller", "retour"] as const).map((sens) => {
+            const trains = jour.trains.filter((t) => t.sens === sens && t.annonces.length > 0);
+            if (!trains.length) return null;
+            return (
+              <section key={sens} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <h2 className={s.h2}>{sens === "aller" ? "Aller · Montbard → Paris" : "Retour · Paris → Montbard"}</h2>
+                {trains.flatMap((t) =>
+                  t.annonces.map((a) => (
+                    <button key={a.id} type="button" className={`${s.carte} ${s.ligne}`} onClick={() => setOuverte(a.id)}>
+                      <span className={`${s.avatar} ${a.estMoi ? s.av3 : teinte(a.auteur)}`} aria-hidden="true">
+                        {a.auteur.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                        <span className={s.titreLigne}>{titreAnnonce(a)}</span>
+                        <span className={s.petit}>{sousTitre(a)}</span>
+                      </span>
+                      <span className={s.train}>
+                        <span className={s.heure}>{t.sens === "aller" ? t.depart : t.arrivee}</span>
+                        <span className={s.petit} style={{ fontSize: 12 }}>
+                          {t.sens === "aller" ? `Paris ${t.arrivee}` : `de Paris ${t.depart}`}
+                        </span>
+                        <span className={`${s.etiquette} ${a.sorte === "demande" ? s.eDemande : (a.restantes ?? 0) > 0 ? s.eOffre : s.eComplet}`}>
+                          {a.sorte === "demande" ? "Cherche" : (a.restantes ?? 0) > 0 ? `${a.restantes} place${(a.restantes ?? 0) > 1 ? "s" : ""}` : "Complet"}
+                        </span>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </section>
+            );
+          })}
           {jour.trains.some((t) => t.annonces.length === 0) && (
             <p className={s.petit}>
               Personne encore sur :{" "}
@@ -576,7 +641,7 @@ function Trajets({ etat, onChange, onPublier }: { etat: Etat; onChange: () => Pr
                 <span className={s.petit}>{j.cherchent === 0 ? "Personne ne cherche" : `${j.cherchent} personne${j.cherchent > 1 ? "s cherchent" : " cherche"}`}</span>
               </span>
               {j.moi && (
-                <span style={{ fontSize: 12, fontWeight: 600, color: "#1d4ed8", border: "1px solid #1d4ed8", borderRadius: 4, padding: "3px 6px" }}>Vous</span>
+                <span className={`${s.etiquette} ${s.eOffre}`}>Vous</span>
               )}
             </button>
           ))}
@@ -597,10 +662,8 @@ function Trajets({ etat, onChange, onPublier }: { etat: Etat; onChange: () => Pr
 
 function titreAnnonce(a: VueAnnonce): string {
   const qui = a.estMoi ? "Vous" : a.auteur;
-  if (a.sorte === "offre") {
-    const r = a.restantes ?? 0;
-    return r === 0 ? `${qui} · complet` : `${qui} ${a.estMoi ? "proposez" : "propose"} ${r} place${r > 1 ? "s" : ""}`;
-  }
+  // Le nombre de places est sur l'étiquette, à côté de l'heure.
+  if (a.sorte === "offre") return `${qui} ${a.estMoi ? "conduisez" : "conduit"}`;
   return `${qui} ${a.estMoi ? "cherchez" : "cherche"} une place`;
 }
 
@@ -679,7 +742,21 @@ function BandeauRoute({ jour, carburant }: { jour: string; carburant: Carburant 
   const alerte = infos.route?.niveau === "alerte";
   return (
     <div className={`${s.bandeau} ${alerte ? "" : s.bandeauCalme}`}>
-      {infos.route && <p style={{ margin: 0, fontWeight: 500, lineHeight: 1.4 }}>{infos.route.texte}</p>}
+      <span className={s.icone} aria-hidden="true">
+        {alerte ? (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c2410c" strokeWidth="2" strokeLinecap="round">
+            <path d="M12 2v20M4 6l16 12M20 6L4 18" />
+          </svg>
+        ) : (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 17h14v-5l-2-5H7l-2 5z" />
+            <circle cx="8" cy="17" r="2" />
+            <circle cx="16" cy="17" r="2" />
+          </svg>
+        )}
+      </span>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+      {infos.route && <p style={{ margin: 0, fontWeight: 600, lineHeight: 1.4 }}>{infos.route.texte}</p>}
       {infos.carburant && (
         <>
           <button type="button" className={s.repli} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
@@ -701,6 +778,7 @@ function BandeauRoute({ jour, carburant }: { jour: string; carburant: Carburant 
           )}
         </>
       )}
+      </div>
     </div>
   );
 }
