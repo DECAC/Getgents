@@ -59,8 +59,22 @@ export async function prixTrajet(): Promise<PrixStation[]> {
   if (c.prix && Date.now() - c.prix.le < DUREE_CACHE_MS) return c.prix.valeur;
   try {
     const brut = (await lireJson(URL_PRIX)) as { results?: unknown[] };
-    const valeur = rapprocherStations(Array.isArray(brut.results) ? brut.results : []);
-    if (!valeur.length) console.error(JSON.stringify({ tag: "getgents:semur-montbard", event: "infos_echouees", source: "carburant", detail: "aucune station rapprochée" }));
+    const lus = Array.isArray(brut.results) ? brut.results : [];
+    const valeur = rapprocherStations(lus);
+    // Une ligne par relecture (toutes les 30 min au plus) : ce que le flux a rendu et ce qui a
+    // été reconnu. Adresses de stations-service = données publiques, rien de personnel.
+    console.log(
+      JSON.stringify({
+        tag: "getgents:semur-montbard",
+        event: "carburant_lu",
+        enregistrements: lus.length,
+        avecPrix: valeur.length,
+        reconnues: valeur.filter((v) => v.connue).map((v) => v.id),
+        nonReconnues: valeur.filter((v) => !v.connue).map((v) => v.nom),
+        champs: lus[0] && typeof lus[0] === "object" ? Object.keys(lus[0] as object).filter((k) => /prix|maj|adresse|ville|cp/.test(k)) : [],
+      })
+    );
+    if (!valeur.length) console.error(JSON.stringify({ tag: "getgents:semur-montbard", event: "infos_echouees", source: "carburant", detail: `aucun prix lu sur ${lus.length} enregistrements` }));
     c.prix = { valeur, le: Date.now() };
     return valeur;
   } catch (e) {

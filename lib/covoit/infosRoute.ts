@@ -87,41 +87,63 @@ export const NOM_CARBURANT: Record<Carburant, string> = { gazole: "Gazole", e10:
 export interface PrixStation {
   id: string;
   nom: string;
+  /** Une des 5 stations choisies par l'éditeur (nom soigné), ou une autre du flux. */
+  connue: boolean;
   /** Prix au litre par carburant ; absent = non vendu ou non déclaré. */
   prix: Partial<Record<Exclude<Carburant, "electrique">, number>>;
   /** Date du relevé le plus récent (ISO), si le flux la donne. */
   maj: string | null;
 }
 
-const sansAccents = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const sansAccents = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** « 1.679 », « 1,679 » ou 1.679 ; prix au litre plausible, sinon undefined. */
+export function lirePrix(v: unknown): number | undefined {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.trim().replace(",", ".")) : NaN;
+  return Number.isFinite(n) && n > 0.5 && n < 5 ? n : undefined;
+}
+
+const enTitre = (s: string) => s.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
 
 /**
  * Enregistrements du flux officiel (jeu « prix-des-carburants-en-france-flux-
- * instantane-v2 ») → nos stations. Rapprochement par code postal et mot de
- * l'adresse : le flux n'a pas de nom de station. Les noms de champs
- * (`gazole_prix`, `gazole_maj`…) sont ceux du jeu v2 — NON vérifiés d'ici
- * (réseau fermé) : une station sans prix lu n'est simplement pas affichée.
+ * instantane-v2 », déjà filtré sur 21140 et 21500) → stations avec prix.
+ * TOUTES les stations du flux sont gardées : le rapprochement avec les 5
+ * stations de l'éditeur (code postal + mot de l'adresse) ne sert plus qu'à
+ * leur donner un nom soigné. Avant, une station mal rapprochée disparaissait
+ * sans bruit (« — » à l'écran, 03/12). Prix lus avec point OU virgule.
  */
 export function rapprocherStations(enregistrements: unknown[]): PrixStation[] {
+  const pris = new Set<string>();
   const sortie: PrixStation[] = [];
-  for (const s of STATIONS) {
-    const r = enregistrements.find((e) => {
-      const x = e as Record<string, unknown>;
-      const adresse = sansAccents(String(x.adresse ?? ""));
-      return String(x.cp ?? "") === s.cp && s.motsAdresse.some((m) => adresse.includes(m));
-    }) as Record<string, unknown> | undefined;
-    if (!r) continue;
+  enregistrements.forEach((e, i) => {
+    const x = e as Record<string, unknown>;
+    const cp = String(x.cp ?? "");
+    const adresseBrute = String(x.adresse ?? "").trim();
+    const adresse = sansAccents(adresseBrute);
     const prix: PrixStation["prix"] = {};
     let maj: string | null = null;
     for (const [c, champ] of Object.entries(CHAMP_PRIX) as [keyof PrixStation["prix"], string][]) {
-      const p = Number(r[`${champ}_prix`]);
-      if (Number.isFinite(p) && p > 0.5 && p < 5) prix[c] = p;
-      const m = r[`${champ}_maj`];
+      const p = lirePrix(x[`${champ}_prix`]);
+      if (p !== undefined) prix[c] = p;
+      const m = x[`${champ}_maj`];
       if (typeof m === "string" && (!maj || m > maj)) maj = m;
     }
-    if (Object.keys(prix).length) sortie.push({ id: s.id, nom: s.nom, prix, maj });
-  }
-  return sortie;
+    if (!Object.keys(prix).length) return;
+    const connue = STATIONS.find((s) => !pris.has(s.id) && s.cp === cp && s.motsAdresse.some((m) => adresse.includes(m)));
+    if (connue) pris.add(connue.id);
+    const ville = enTitre(String(x.ville ?? "").trim());
+    sortie.push({
+      id: connue?.id ?? String(x.id ?? `station-${cp}-${i}`),
+      nom: connue?.nom ?? ([enTitre(adresseBrute), ville].filter(Boolean).join(" · ") || `Station ${cp}`),
+      connue: !!connue,
+      prix,
+      maj,
+    });
+  });
+  // Les 5 stations du trajet d'abord, dans leur ordre ; les autres ensuite.
+  const rang = (p: PrixStation) => (p.connue ? STATIONS.findIndex((s) => s.id === p.id) : STATIONS.length);
+  return sortie.sort((a, b) => rang(a) - rang(b));
 }
 
 /** La station la moins chère pour un carburant, ou null. */

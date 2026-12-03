@@ -212,10 +212,25 @@ describe("bandeau route et carburant", () => {
       { cp: "21500", adresse: "ZAC La Côte", gazole_prix: "abc" },
     ]);
     expect(st.map((x) => x.id)).toEqual(["inter-semur", "total-semur", "total-crepand"]);
+    expect(st.every((x) => x.connue)).toBe(true);
     expect(moinsChere(st, "gazole")).toEqual({ nom: "TotalEnergies · Semur, route de Dijon", prix: 1.669 });
     expect(moinsChere(st, "e10")?.nom).toBe("Intermarché · Semur");
     expect(moinsChere(st, "sp98")).toBeNull();
     expect(moinsChere(st, "electrique")).toBeNull();
+  });
+  it("garde une station non reconnue et lit les prix à virgule", () => {
+    const st = rapprocherStations([
+      { id: "21500004", cp: "21500", ville: "MONTBARD", adresse: "AVENUE MARECHAL FOCH", gazole_prix: "1,712" },
+      { cp: "21140", adresse: "Voie Georges Pompidou", gazole_prix: "1.655", e10_prix: 1.73 },
+      { cp: "21140", adresse: "Rue sans prix" },
+    ]);
+    expect(st.map((x) => [x.id, x.connue])).toEqual([
+      ["avia-semur", true],
+      ["21500004", false],
+    ]);
+    expect(st[1].nom).toBe("Avenue Marechal Foch · Montbard");
+    expect(st[1].prix.gazole).toBe(1.712);
+    expect(moinsChere(st, "gazole")?.prix).toBe(1.655);
   });
 });
 

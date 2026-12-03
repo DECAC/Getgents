@@ -28,11 +28,15 @@ export async function GET(req: Request) {
           : {
               nom: NOM_CARBURANT[c],
               meilleure: { nom: meilleure.nom, prix: prixLisible(meilleure.prix) },
-              stations: STATIONS.map((s) => {
-                const p = prix.find((x) => x.id === s.id);
-                const v = p?.prix[c];
-                return { nom: s.nom, prix: v !== undefined ? prixLisible(v) : null };
-              }),
+              // Toutes les stations lues qui vendent ce carburant, de la moins chère à la plus chère ;
+              // puis celles du trajet sans prix déclaré pour lui (« — »).
+              stations: [
+                ...prix
+                  .filter((p) => p.prix[c] !== undefined)
+                  .sort((x, y) => x.prix[c]! - y.prix[c]!)
+                  .map((p) => ({ nom: p.nom, prix: prixLisible(p.prix[c]!) })),
+                ...STATIONS.filter((s) => !prix.some((p) => p.id === s.id && p.prix[c] !== undefined)).map((s) => ({ nom: s.nom, prix: null })),
+              ],
               maj: prix.map((p) => p.maj).filter((m): m is string => !!m).sort().pop() ?? null,
             },
     });
