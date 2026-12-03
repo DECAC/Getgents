@@ -1459,6 +1459,14 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   qu'à son titulaire (carte « Compte » du profil). Vérifié au navigateur
   (mémoire locale, iPhone émulé) : inscription, refus, oubli qui déconnecte
   le second appareil, changement depuis le profil. PAS avec Supabase.
+  **Aperçu du lien et icônes propres** (03/12, DÉPLOYÉ, essai réel CONCLUANT
+  dans WhatsApp) : `app/semur-montbard/opengraph-image.tsx` (paysage
+  « L'horizon » partagé avec l'accueil, `lib/covoit/dessinHorizon.tsx`),
+  `icon.tsx` et `apple-icon.tsx` (silhouette de Semur). Le layout racine
+  impose les icônes « GG » : la page les NOMME dans ses métadonnées. Pièges
+  de `next/og` : un composant dans un `<svg>` est refusé (appeler
+  `elementsHorizon()` comme une fonction), et « ⇄ » manque à la police
+  (dessiné en SVG).
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail
