@@ -1404,7 +1404,7 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   `d2819e3`, `bae9877`, annulés par `a8d5489`) : rendu MP4 WebCodecs et route
   de voix Mistral à REPRENDRE de l'historique.
 - **Semur-Montbard, covoiturage vers les TGV de Montbard** (03/12, lot 1,
-  écrit, NON déployé ; `/semur-montbard`, `lib/covoit/`, `lib/server/covoit/`,
+  DÉPLOYÉ le 03/12, migration 043 passée, essai réel À FAIRE ; `/semur-montbard`, `lib/covoit/`, `lib/server/covoit/`,
   `components/covoit/`, routes `app/api/semur-montbard/*`, migration 043 à
   passer AVANT — sans elle, 503 « service indisponible », rien d'autre ne
   dépend de ces tables). Service DÉDIÉ, pas une évolution de Pages ni une
