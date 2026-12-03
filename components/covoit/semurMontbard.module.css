@@ -2,8 +2,15 @@
  * 03/12) — blanc, vert sapin, ambre pour les demandes, avatars colorés,
  * arrondis 14 px (cartes) et 12 px (boutons) ; heures du train en grand
  * (repris de la proposition A). Pas de pilule ni de crème. */
+/* La page défile ELLE-MÊME : globals.css fige html/body (overflow: hidden,
+ * pour les coquilles plein écran des gents) — sans ceci, rien ne défilait sur
+ * iPhone (vécu le 03/12). En-tête et barre du bas restent collés à ce cadre. */
 .page {
-  min-height: 100dvh;
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   background: #e7ecea;
   display: flex;
   justify-content: center;
@@ -13,7 +20,7 @@
 .app {
   width: 100%;
   max-width: 480px;
-  min-height: 100dvh;
+  min-height: 100%;
   background: #ffffff;
   display: flex;
   flex-direction: column;
