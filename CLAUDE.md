@@ -1929,6 +1929,16 @@ facture, mais il existe encore — à supprimer si la bascule est abandonnée.
 et la push protection sont gratuits (ils deviendraient payants en privé).
 Aucun secret n'a jamais été committé — vérifié sur 241 commits.
 
+**Réglages de sécurité du dépôt (04/12, audit)** : secret protection et
+CodeQL (configuration par défaut) ACTIVÉS par l'éditeur ; alertes Dependabot
+conseillées au niveau du compte. VOLONTAIREMENT coupés : Dependabot security
+updates (pull requests automatiques — `main` avance en avance rapide, et
+`puppeteer-core` est figé avec `@sparticuz/chromium`), AI Scan et Agentic
+autofix (crédits payants, pull requests). L'agent ne peut PAS lire ces
+alertes d'ici (API Dependabot, code scanning et secret scanning en 403 par le
+proxy) : l'éditeur les transmet. Règle de `main` : suppression et réécriture
+d'historique interdites, rien d'autre.
+
 `LICENSE` pose une réserve de droits explicite. Elle EXCLUT les composants
 tiers : `public/pdfjs/pdf.worker.min.mjs` reste sous Apache 2.0 (Mozilla), et
 les dépendances npm gardent la leur. Ne pas élargir la réserve à ces
