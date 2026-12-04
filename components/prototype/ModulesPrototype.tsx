@@ -620,7 +620,7 @@ const VOYAGE: ModuleItem[] = [
     theme: "Budget & dépenses",
     glyph: "chart",
     size: "large",
-    source: "Powens",
+    source: "Relevés bancaires",
     updatedAt: "il y a 2 h",
     freshness: "fresh",
     status: "ready",
@@ -639,7 +639,7 @@ const VOYAGE: ModuleItem[] = [
       },
       {
         kind: "chart",
-        caption: "Dépenses engagées par mois, en euros · source Powens · 4 derniers mois",
+        caption: "Dépenses engagées par mois, en euros · source relevés bancaires · 4 derniers mois",
         series: [
           { label: "Avr", value: 210 },
           { label: "Mai", value: 480 },

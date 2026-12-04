@@ -37,7 +37,6 @@ export type ConnectorToolKind =
   | "mcp"
   | "dataset"
   | "prim"
-  | "powens"
   | "gmail"
   | "ordinateur";
 

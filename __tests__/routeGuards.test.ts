@@ -52,7 +52,6 @@ const OUVERTES: Record<string, string> = {
   "app/api/semur-montbard/connexion/route.ts": "vérification du code (5 essais, usage unique) puis session signée",
   "app/api/semur-montbard/connexion/mot-de-passe/route.ts": "connexion par mot de passe — message unique, blocage après 5 échecs, plafond par IP",
   "app/api/inscription/route.ts": "inscription d'un visiteur sans compte — plafond INSCRIPTIONS_PLAFOND, plafond horaire, champ piège ; compte créé par la clé de service",
-  "app/api/powens/connect/route.ts": "redirection vers la webview bancaire, sans donnée du compte",
   // Salon collaboratif : mêmes règles que /l/<jeton>. Le jeton du lien fait
   // l'authentification (resolveCollabLink + canChat), puis l'identité du
   // participant est vérifiée dans la session — 401 sans elle, 403 si elle est

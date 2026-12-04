@@ -10,8 +10,8 @@ import { parseDatasetUrl } from "@/lib/opendatasoft";
 import type { ConnectorToolKind, GentToolInstance } from "@/lib/types/builder";
 import styles from "./ConnectorsTab.module.css";
 
-/** Types réellement appelés en production (MCP, dataset open data, API REST, PRIM, Powens sandbox, Gmail). */
-const REAL_KINDS: ConnectorToolKind[] = ["mcp", "dataset", "api-rest", "prim", "powens", "gmail"];
+/** Types réellement appelés en production (MCP, dataset open data, API REST, PRIM, Gmail). */
+const REAL_KINDS: ConnectorToolKind[] = ["mcp", "dataset", "api-rest", "prim", "gmail"];
 
 function isRealConnector(instance: GentToolInstance): boolean {
   if (instance.toolKind === "mcp") {
@@ -24,7 +24,6 @@ function isRealConnector(instance: GentToolInstance): boolean {
     return !!instance.restConfig && /^https?:\/\//.test(instance.restConfig.baseUrl);
   }
   if (instance.toolKind === "prim") return true;
-  if (instance.toolKind === "powens") return true;
   if (instance.toolKind === "gmail") return true;
   return false;
 }
@@ -38,7 +37,6 @@ function metaLine(instance: GentToolInstance): string | null {
     return `${instance.restConfig.method} ${instance.restConfig.baseUrl}`;
   }
   if (instance.toolKind === "prim") return "PRIM (temps réel) — transports IDF";
-  if (instance.toolKind === "powens") return "Powens SANDBOX — secrets côté serveur (POWENS_*)";
   if (instance.toolKind === "gmail") return "Gmail — OAuth Google (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET)";
   if (instance.detail) return instance.detail;
   return null;
@@ -116,12 +114,6 @@ export function ConnectorsTab() {
         detail: "https://prim.iledefrance-mobilites.fr/marketplace",
       });
     }
-    if (kind === "powens") {
-      addToolInstance("powens", {
-        name: "Powens — comptes & transactions (sandbox)",
-        detail: "https://webview.powens.com (sandbox)",
-      });
-    }
     if (kind === "gmail") {
       addToolInstance("gmail", {
         name: "Gmail — boîte mail",
@@ -153,11 +145,6 @@ export function ConnectorsTab() {
                     </div>
                     <div className={styles.typeTag}>{type?.name ?? instance.toolKind}</div>
                     {meta ? <div className={styles.metaLine}>{meta}</div> : null}
-                    {instance.toolKind === "powens" && (
-                      <a className={styles.rowAction} href="/api/powens/connect" target="_blank" rel="noopener noreferrer">
-                        🔗 Lier un compte bancaire sandbox (webview de consentement)
-                      </a>
-                    )}
                     {instance.toolKind === "gmail" && (
                       <>
                         {gmailStatus?.connected ? (

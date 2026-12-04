@@ -1040,7 +1040,6 @@ export function EspaceProvider({
     const mcpServers = espace.mcpServers;
     const datasets = espace.datasets;
     const prim = espace.prim;
-    const powens = espace.powens;
     const gmail = espace.gmail;
     const restApis = espace.restApis;
     const webSearch = espace.webSearch;
@@ -1153,7 +1152,6 @@ export function EspaceProvider({
         mcpServers,
         datasets,
         prim,
-        powens,
         gmail,
         gentId: id,
         restApis,
@@ -1175,9 +1173,7 @@ export function EspaceProvider({
           // pas toujours MCP : PRIM et datasets sont des outils intégrés).
           const kind = call.startsWith("prim_")
             ? "PRIM"
-            : call.startsWith("powens_")
-              ? "Powens"
-              : call.startsWith("gmail_")
+            : call.startsWith("gmail_")
                 ? "Gmail"
                 : call.startsWith("dataset_")
                 ? "Dataset"

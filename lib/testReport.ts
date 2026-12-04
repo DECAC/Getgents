@@ -21,7 +21,6 @@ function connectorBadge(toolKind: string, detail?: string): string {
   if (toolKind === "dataset" && detail && parseDatasetUrl(detail)) return "● réel";
   if (toolKind === "api-rest") return "● réel (API REST configurée)";
   if (toolKind === "prim") return "● réel (clé serveur requise)";
-  if (toolKind === "powens") return "● réel — SANDBOX (secrets serveur requis)";
   return "○ simulé";
 }
 
@@ -198,7 +197,6 @@ export function buildEspaceReport(
   );
   lines.push(`- **Connecteur IDFM PRIM** : ${espace.prim ? "actif (transit temps réel, clé côté serveur)" : "inactif"}`);
   lines.push(`- **Connecteur Gmail** : ${espace.gmail ? "actif (compte Google du créateur)" : "inactif"}`);
-  lines.push(`- **Connecteur Powens** : ${espace.powens ? "actif — MODE SANDBOX (agrégation bancaire de test, secrets côté serveur)" : "inactif"}`);
   lines.push(
     `- **Formulaire jump** : ${
       espace.jumpForm

@@ -165,7 +165,6 @@ export async function POST(req: Request, props: Params) {
       mcpServers: espace.mcpServers,
       datasets: espace.datasets,
       prim: espace.prim,
-      powens: espace.powens,
       gmail: espace.gmail,
       gentId: link.gentId,
       restApis: espace.restApis,

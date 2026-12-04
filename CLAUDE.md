@@ -1477,6 +1477,13 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   VISITEURS à éditer et restaurer leurs artefacts. Chacun modifie SA copie,
   dans son navigateur — ce n'est PAS de la co-édition, qui exigera des
   artefacts stockés côté serveur.
+- **Connecteur Powens RETIRÉ** (04/12, décision de l'éditeur après l'audit de
+  sécurité) : agrégation bancaire en bac à sable, avec UN seul utilisateur
+  Powens pour tout le serveur, et `/api/powens/connect` ouvert sans
+  connexion — n'importe qui pouvait y relier une banque, lue ensuite par tout
+  gent qui activait le connecteur. Aucun usage réel. Un brouillon qui portait
+  encore un connecteur `powens` l'affiche comme un connecteur inconnu, sans
+  outil. Le reprendre exigerait un utilisateur Powens PAR compte.
 - **Facturation LLM** : `lib/server/openRouterKey.ts` est le SEUL endroit qui
   lit `OPENROUTER_API_KEY`. Un `ContexteLlm` explicite est passé en paramètre,
   jamais un `AsyncLocalStorage` : un chemin oublié serait un bug de

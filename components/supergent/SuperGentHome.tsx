@@ -164,7 +164,6 @@ export function SuperGentHome() {
           mcpServers: espace.mcpServers,
           datasets: espace.datasets,
           prim: espace.prim,
-          powens: espace.powens,
           gmail: espace.gmail,
           gentId: gentId ?? undefined,
           restApis: espace.restApis,

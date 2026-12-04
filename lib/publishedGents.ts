@@ -665,16 +665,6 @@ export function draftToEspace(draft: GentDraft): Espace {
     );
   }
 
-  // Connecteur Powens (sandbox) : comptes & transactions bancaires de test.
-  const powens = draft.connectors.some((c) => c.toolKind === "powens");
-  if (powens) {
-    platformBlocks.push(
-      "Tu disposes des outils bancaires Powens (MODE SANDBOX — données de test, jamais de vraies données) : powens_accounts() pour lister les comptes et soldes, powens_transactions(min_date?, limit?) pour l'historique de transactions. " +
-      "Analyse uniquement les données renvoyées par ces outils — n'invente jamais une transaction ni un montant. Masque tout identifiant de compte sensible (ex. FR76****1234). " +
-        "Si les outils renvoient une erreur de configuration ou zéro compte, explique que le créateur doit configurer les variables POWENS_* côté serveur puis lier une banque sandbox via l'onglet Connecteurs."
-    );
-  }
-
   const gmail = draft.connectors.some((c) => c.toolKind === "gmail");
   if (gmail) {
     platformBlocks.push(GMAIL_PROMPT_INSTRUCTION);
@@ -739,7 +729,6 @@ export function draftToEspace(draft: GentDraft): Espace {
     mcpServers: mcpServers.length ? mcpServers : undefined,
     datasets: datasets.length ? datasets : undefined,
     prim: prim || undefined,
-    powens: powens || undefined,
     gmail: gmail || undefined,
     amorcesAuto: draft.amorcesAuto,
     // Explicite, `false` compris : décocher doit pouvoir dire « plus privé »

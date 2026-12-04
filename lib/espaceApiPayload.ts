@@ -261,7 +261,6 @@ export function espaceForStarters(espace: Espace): Espace {
     mcpServers: espace.mcpServers,
     restApis: espace.restApis,
     prim: espace.prim,
-    powens: espace.powens,
     routine: espace.routine,
     pinnedArtefact: espace.pinnedArtefact,
     // Onglets et titres seulement : assez pour coller les amorces à l'aperçu,
