@@ -71,6 +71,11 @@ export function destinationApresConnexion(next: string | null | undefined): stri
   // Le CHEMIN doit être interne ; la requête, elle, peut porter une adresse
   // (consentement OAuth : `redirect_uri=https://claude.ai/…` non encodé).
   // Refuser tout `://` renvoyait alors le commercial sur « Mes gents ».
+  // Tabulations, sauts de ligne et autres caractères de contrôle : le
+  // navigateur les SUPPRIME en lisant l'adresse, donc « /\t/evil.com »
+  // devient « //evil.com » — une redirection vers l'extérieur.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(next)) return "/accueil";
   const chemin = next.split(/[?#]/)[0];
   if (!chemin.startsWith("/") || chemin.startsWith("//") || chemin.includes("\\") || chemin.includes("://")) {
     return "/accueil";

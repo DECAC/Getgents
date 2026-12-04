@@ -5,6 +5,7 @@ import { slugProbleme } from "@/lib/slug";
 import { SharedGentShell } from "@/components/shared-link/SharedGentShell";
 import { GentPublicVitrine } from "@/components/public/GentPublicVitrine";
 import { headers } from "next/headers";
+import { jsonPourScript } from "@/lib/jsonPourScript";
 
 /**
  * Page publique d'un gent : `getgents.ai/<slug>`.
@@ -92,8 +93,9 @@ export default async function GentPublicPage(props: Props) {
         // disparaîtrait alors des résultats enrichis de Google.
         nonce={(await headers()).get("x-nonce") ?? undefined}
         // Contenu construit par nous à partir de champs déjà projetés par la
-        // liste blanche publique : aucune donnée du créateur n'y transite.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(donneesStructurees) }}
+        // liste blanche publique. Nom et résumé sont écrits par le créateur :
+        // `jsonPourScript` échappe « < » pour qu'un « </script> » ne ferme pas la balise.
+        dangerouslySetInnerHTML={{ __html: jsonPourScript(donneesStructurees) }}
       />
       {token ? (
         <SharedGentShell token={token} espace={gent.espace} />
