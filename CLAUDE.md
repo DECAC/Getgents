@@ -1929,7 +1929,7 @@ facture, mais il existe encore — à supprimer si la bascule est abandonnée.
 et la push protection sont gratuits (ils deviendraient payants en privé).
 Aucun secret n'a jamais été committé — vérifié sur 241 commits.
 
-**Réglages de sécurité du dépôt (04/12, audit)** : secret protection et
+**Réglages de sécurité du dépôt (04/12, audit)** : secret protection, push protection et
 CodeQL (configuration par défaut) ACTIVÉS par l'éditeur ; alertes Dependabot
 conseillées au niveau du compte. VOLONTAIREMENT coupés : Dependabot security
 updates (pull requests automatiques — `main` avance en avance rapide, et
