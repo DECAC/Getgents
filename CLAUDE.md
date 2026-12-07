@@ -1471,7 +1471,7 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   **Parcours ALLÉGÉ, SANS mot de passe (07/12, retour d'un testeur : inscription
   trop lourde ; maquettes validées, toile
   https://claude.ai/artifact/1ugw8GohQmRL8SfihGUCx5, planches Allégé et
-  Profil ; migration 045 à passer AVANT — sans elle TOUT le service répond 503,
+  Profil ; DÉPLOYÉ le 07/12, migration 045 passée avant — sans elle TOUT le service répondrait 503,
   `trains_suivis` est lue partout)**. Revient sur le mot de passe du 03/12 :
   routes `connexion/mot-de-passe` et `compte`, `lib/covoit/motDePasse.ts` et
   la preuve d'adresse SUPPRIMÉS ; la 045 vide `mdp_hash` (colonnes gardées).
