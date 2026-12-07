@@ -121,20 +121,16 @@ describe("saisies", () => {
     expect(ok.ok).toBe(true);
   });
 
-  it("lot : aller et retour sur des jours différents, un seul par sens et par jour", () => {
+  it("lot : un aller et un retour, chacun sur un jour, le même ou un autre", () => {
     const j = "2026-12-03";
     const d = (jour: string, trainId: string) => ({ sorte: "demande", jour, trainId });
-    const ok = lireLot([d("2026-12-10", "retour-1652"), d("2026-12-08", "aller-0705"), d("2026-12-09", "aller-0705")], j);
-    expect(ok.ok && ok.valeur.map((x) => `${x.jour} ${x.trainId}`)).toEqual([
-      "2026-12-08 aller-0705",
-      "2026-12-09 aller-0705",
-      "2026-12-10 retour-1652",
-    ]);
-    const meme = lireLot([d("2026-12-08", "aller-0705"), d("2026-12-08", "retour-1652")], j);
+    const ok = lireLot([d("2026-12-09", "retour-1652"), d("2026-12-07", "aller-0705")], j);
+    expect(ok.ok && ok.valeur.map((x) => `${x.jour} ${x.trainId}`)).toEqual(["2026-12-07 aller-0705", "2026-12-09 retour-1652"]);
+    const meme = lireLot([d("2026-12-08", "retour-1652"), d("2026-12-08", "aller-0705")], j);
     expect(meme.ok && meme.valeur.map((x) => x.trainId)).toEqual(["aller-0705", "retour-1652"]);
-    const double = lireLot([d("2026-12-08", "aller-0705"), d("2026-12-08", "aller-0805")], j);
-    expect(!double.ok && double.erreur).toBe("Un seul aller et un seul retour par jour.");
-    const melange = lireLot([d("2026-12-08", "aller-0705"), { sorte: "offre", jour: "2026-12-09", trainId: "aller-0705", places: 2, depart: "06:30", adresse: "Place, 21140 Semur" }], j);
+    const deuxAllers = lireLot([d("2026-12-08", "aller-0705"), d("2026-12-09", "aller-0705")], j);
+    expect(!deuxAllers.ok && deuxAllers.erreur).toBe("Un seul aller et un seul retour à la fois.");
+    const melange = lireLot([d("2026-12-08", "aller-0705"), { sorte: "offre", jour: "2026-12-09", trainId: "retour-1652", places: 2, depart: "16:54", adresse: "Gare, 21500 Montbard" }], j);
     expect(melange.ok).toBe(false);
     expect(lireLot([], j).ok).toBe(false);
     expect(lireLot([d("2026-12-08", "aller-0705"), d("2026-12-30", "retour-1652")], j).ok).toBe(false);

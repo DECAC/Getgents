@@ -897,10 +897,9 @@ const SENS: Sens[] = ["aller", "retour"];
 const jourAbrege = (j: string) => `${JOURS_COURTS[jourSemaine(j) - 1].toLowerCase()} ${Number(j.slice(8))}`;
 
 /**
- * Publier : dans chaque sens, UN train puis un ou plusieurs JOURS — « aller
- * mardi, retour jeudi » comme « aller du lundi au vendredi ». Au plus un
- * aller et un retour par jour (`lireLot` le revérifie au serveur). Heure et
- * lieu valent pour tous les jours d'un même sens.
+ * Publier : dans chaque sens, UN train et UN jour — « aller le 7, retour le
+ * 9 », ou le même jour. Jamais plusieurs jours pour un même sens (décision de
+ * l'éditeur, 07/12 ; `lireLot` le revérifie au serveur).
  */
 function EcranPublier({
   etat,
@@ -914,9 +913,9 @@ function EcranPublier({
   onPublie: (toast: string, jour: string) => Promise<void>;
 }) {
   const [sorte, setSorte] = useState<Sorte>("offre");
-  const [sel, setSel] = useState<Record<Sens, { train: string | null; jours: string[] }>>({
-    aller: { train: null, jours: [] },
-    retour: { train: null, jours: [] },
+  const [sel, setSel] = useState<Record<Sens, { train: string | null; jour: string | null }>>({
+    aller: { train: null, jour: null },
+    retour: { train: null, jour: null },
   });
   const [places, setPlaces] = useState(3);
   const [etapes, setEtapes] = useState<Partial<Record<Sens, Etape>>>({});
@@ -934,29 +933,25 @@ function EcranPublier({
   };
   const choisis = SENS.map((sens) => {
     const train = trainsDuSens(sens).find((t) => t.id === sel[sens].train);
-    return train && sel[sens].jours.length ? { train, jours: [...sel[sens].jours].sort() } : null;
-  }).filter((x): x is { train: TrainDuJour; jours: string[] } => !!x);
-  const lignes = choisis.flatMap((c) => c.jours.map((jour) => ({ train: c.train, jour })));
-  const n = lignes.length;
-  const tousJours = [...new Set(lignes.map((l) => l.jour))].sort();
-  const allerRetourMemeJour = n === 2 && choisis.length === 2 && tousJours.length === 1;
+    const jour = sel[sens].jour;
+    return train && jour ? { train, jour } : null;
+  }).filter((x): x is { train: TrainDuJour; jour: string } => !!x);
+  const n = choisis.length;
+  const tousJours = [...new Set(choisis.map((c) => c.jour))].sort();
+  const memeJour = tousJours.length === 1;
 
   const choisirTrain = (sens: Sens, id: string) => {
     const avant = sel[sens];
-    if (avant.train === id) return setSel({ ...sel, [sens]: { train: null, jours: [] } });
-    let jours = avant.jours.filter((j) => circule(id, j));
-    if (!jours.length) {
-      const autre = sel[sens === "aller" ? "retour" : "aller"].jours;
-      const proposes = autre.length ? autre : [jourInitial];
-      jours = proposes.filter((j) => circule(id, j));
-      if (!jours.length) jours = etat.jours.filter((j) => circule(id, j.jour)).slice(0, 1).map((j) => j.jour);
-    }
-    setSel({ ...sel, [sens]: { train: id, jours } });
+    if (avant.train === id) return setSel({ ...sel, [sens]: { train: null, jour: null } });
+    // Jour gardé s'il convient ; sinon celui de l'autre sens, le jour ouvert, puis le premier où le train roule.
+    const autre = sel[sens === "aller" ? "retour" : "aller"].jour;
+    const jour =
+      [avant.jour, autre, jourInitial].find((j): j is string => !!j && circule(id, j)) ??
+      etat.jours.find((j) => circule(id, j.jour))?.jour ??
+      null;
+    setSel({ ...sel, [sens]: { train: id, jour } });
   };
-  const basculerJour = (sens: Sens, jour: string) => {
-    const { train, jours } = sel[sens];
-    setSel({ ...sel, [sens]: { train, jours: jours.includes(jour) ? jours.filter((j) => j !== jour) : [...jours, jour] } });
-  };
+  const choisirJour = (sens: Sens, jour: string) => setSel({ ...sel, [sens]: { ...sel[sens], jour } });
 
   // Valeurs proposées : départ 35 min avant le train à l'aller, l'arrivée au retour.
   const etapeDe = (t: TrainDuJour): Etape =>
@@ -971,7 +966,7 @@ function EcranPublier({
     setEnCours(true);
     setErreur(null);
     try {
-      const annonces = lignes.map(({ train: t, jour }) =>
+      const annonces = choisis.map(({ train: t, jour }) =>
         offre ? { sorte, jour, trainId: t.id, places, depart: etapeDe(t).heure, adresse: etapeDe(t).adresse } : { sorte, jour, trainId: t.id }
       );
       await appel("/api/semur-montbard/annonces", { method: "POST", body: JSON.stringify({ annonces }) });
@@ -979,12 +974,12 @@ function EcranPublier({
       if (offre && depart) ecrireLocal(CLE_ADRESSE, etapeDe(depart.train).adresse);
       let quoi: string;
       if (n === 1) quoi = `${offre ? "Votre place est publiée" : "Votre demande est publiée"} pour ${dateLisible(tousJours[0])}`;
-      else if (allerRetourMemeJour)
+      else if (memeJour)
         quoi = `${offre ? "Votre aller et votre retour sont publiés" : "Vos deux demandes sont publiées"} pour ${dateLisible(tousJours[0])}`;
       else
-        quoi = `${offre ? `Vos ${n} trajets sont publiés` : `Vos ${n} demandes sont publiées`} (${choisis
-          .map((c) => `${c.train.sens} : ${c.jours.map(jourAbrege).join(", ")}`)
-          .join(" ; ")})`;
+        quoi = `${offre ? "Votre aller et votre retour sont publiés" : "Vos deux demandes sont publiées"} (aller ${jourAbrege(
+          choisis[0].jour
+        )}, retour ${jourAbrege(choisis[1].jour)})`;
       await onPublie(
         `${quoi}. ${offre ? "Vous serez prévenu par e-mail de chaque demande." : "Vous suivez ces trains : un e-mail dès qu'une place y apparaît."}`,
         tousJours[0]
@@ -996,7 +991,7 @@ function EcranPublier({
   }
 
   const blocSens = (sens: Sens) => {
-    const { train, jours } = sel[sens];
+    const { train, jour } = sel[sens];
     return (
       <>
         <p className={s.sousT} style={sens === "retour" ? { marginTop: 4 } : undefined}>
@@ -1011,18 +1006,18 @@ function EcranPublier({
         {train && (
           <div className={s.joursSens}>
             <p className={s.petit} style={{ margin: 0 }}>
-              {sens === "aller" ? "Jours de l'aller" : "Jours du retour"} · plusieurs possibles
+              {sens === "aller" ? "Jour de l'aller" : "Jour du retour"}
             </p>
-            <div className={s.ligneJours} role="group" aria-label={sens === "aller" ? "Jours de l'aller" : "Jours du retour"}>
+            <div className={s.ligneJours} role="group" aria-label={sens === "aller" ? "Jour de l'aller" : "Jour du retour"}>
               {etat.jours.map((x) => (
                 <button
                   key={x.jour}
                   type="button"
                   className={s.jb}
-                  aria-pressed={jours.includes(x.jour)}
+                  aria-pressed={jour === x.jour}
                   aria-label={dateLisible(x.jour)}
                   disabled={!circule(train, x.jour)}
-                  onClick={() => basculerJour(sens, x.jour)}
+                  onClick={() => choisirJour(sens, x.jour)}
                 >
                   {JOURS_COURTS[jourSemaine(x.jour) - 1]}
                   <b>{Number(x.jour.slice(8))}</b>
@@ -1071,13 +1066,13 @@ function EcranPublier({
               </button>
             </div>
           </div>
-          {choisis.map(({ train: t, jours }) => {
+          {choisis.map(({ train: t, jour }) => {
             const e = etapeDe(t);
             const versParis = t.sens === "aller";
             return (
               <div key={t.id} className={s.carte} style={{ gap: 12 }}>
                 <p className={s.titreC}>
-                  {versParis ? "Aller" : "Retour"} · {t.heureMontbard} · {jours.map(jourAbrege).join(", ")}
+                  {versParis ? "Aller" : "Retour"} · {t.heureMontbard} · {jourAbrege(jour)}
                 </p>
                 <div>
                   <label className={s.lab} htmlFor={`h-${t.id}`}>
@@ -1086,7 +1081,6 @@ function EcranPublier({
                   <input id={`h-${t.id}`} className={s.champ} type="time" required value={e.heure} onChange={(x) => changerEtape(t, { heure: x.target.value })} />
                   <p className={s.petit} style={{ marginTop: 6 }}>
                     {versParis ? "Proposé : 35 minutes avant le train. Modifiable." : "Proposé : l'arrivée du train. Modifiable."}
-                    {jours.length > 1 ? " Vaut pour chacun de ces jours." : ""}
                   </p>
                 </div>
                 <div>
@@ -1124,13 +1118,9 @@ function EcranPublier({
               ? offre
                 ? "Publier ma place"
                 : "Publier ma demande"
-              : allerRetourMemeJour
-                ? offre
-                  ? "Publier l'aller et le retour"
-                  : "Publier mes deux demandes"
-                : offre
-                  ? `Publier ${n} trajets`
-                  : `Publier mes ${n} demandes`}
+              : offre
+                ? "Publier l'aller et le retour"
+                : "Publier mes deux demandes"}
       </button>
     </div>
   );

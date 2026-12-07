@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST { annonces: [...] } (ou une seule annonce, forme d'avant) : publie des
- * allers et des retours, sur un ou plusieurs jours (`lireLot`). Tout est
+ * un aller et/ou un retour, chacun sur un jour (`lireLot`). Tout est
  * vérifié AVANT de créer quoi que ce soit : jamais un aller publié sans son
  * retour refusé.
  * Une DEMANDE fait suivre son train (cloche) : on est prévenu dès qu'une place
