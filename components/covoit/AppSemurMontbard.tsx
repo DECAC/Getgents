@@ -897,11 +897,10 @@ const SENS: Sens[] = ["aller", "retour"];
 const jourAbrege = (j: string) => `${JOURS_COURTS[jourSemaine(j) - 1].toLowerCase()} ${Number(j.slice(8))}`;
 
 /**
- * Publier : l'écran d'origine (une frise de jours, puis les trains), avec un
- * SECOND jour possible — « aller le 7, retour le 9 ». Un jour coché : aller et
- * retour ce jour-là ; deux jours : l'aller le premier, le retour le second.
- * Jamais plus de deux (décision de l'éditeur, 07/12 ; `lireLot` revérifie au
- * serveur : au plus un aller et un retour par envoi).
+ * Publier : deux blocs, « Aller » puis « Retour », chacun avec SA frise de
+ * jours puis ses horaires de ce jour — « aller le 7, retour le 9 », ou le
+ * même jour (décision de l'éditeur, 07/12 ; `lireLot` revérifie au serveur :
+ * au plus un aller et un retour par envoi).
  */
 function EcranPublier({
   etat,
@@ -915,15 +914,14 @@ function EcranPublier({
   onPublie: (toast: string, jour: string) => Promise<void>;
 }) {
   const [sorte, setSorte] = useState<Sorte>("offre");
-  const [jours, setJours] = useState<string[]>([jourInitial]);
+  const [jours, setJours] = useState<Record<Sens, string>>({ aller: jourInitial, retour: jourInitial });
   const [choix, setChoix] = useState<Record<Sens, string | null>>({ aller: null, retour: null });
   const [places, setPlaces] = useState(3);
   const [etapes, setEtapes] = useState<Record<string, Etape>>({});
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  const deuxJours = jours.length === 2;
-  const jourDe = (sens: Sens) => (sens === "aller" ? jours[0] : jours[jours.length - 1]);
+  const jourDe = (sens: Sens) => jours[sens];
   const trainsDe = (sens: Sens) => (etat.jours.find((j) => j.jour === jourDe(sens))?.trains ?? []).filter((t) => t.sens === sens);
   const choisis = SENS.map((sens) => {
     const t = trainsDe(sens).find((x) => x.id === choix[sens]);
@@ -932,19 +930,12 @@ function EcranPublier({
   const deux = choisis.length === 2;
   const offre = sorte === "offre";
 
-  // Un jour touché : coché s'il reste de la place (deux au plus), décoché sinon.
-  // Un troisième remplace le second. Le dernier jour coché reste coché.
-  const toucherJour = (j: string) => {
-    let suivants: string[];
-    if (jours.includes(j)) suivants = jours.length > 1 ? jours.filter((x) => x !== j) : jours;
-    else suivants = (jours.length < 2 ? [...jours, j] : [jours[0], j]).sort();
-    setJours(suivants);
-    // Un train choisi reste choisi s'il circule encore le jour de son sens.
-    const roule = (sens: Sens, id: string | null) => {
-      const jour = sens === "aller" ? suivants[0] : suivants[suivants.length - 1];
-      return id && etat.jours.find((x) => x.jour === jour)?.trains.some((t) => t.id === id) ? id : null;
-    };
-    setChoix({ aller: roule("aller", choix.aller), retour: roule("retour", choix.retour) });
+  // Changer le jour d'un sens garde son train s'il circule ce jour-là.
+  const choisirJour = (sens: Sens, j: string) => {
+    setJours({ ...jours, [sens]: j });
+    const id = choix[sens];
+    const roule = !!id && !!etat.jours.find((x) => x.jour === j)?.trains.some((t) => t.id === id);
+    if (!roule) setChoix({ ...choix, [sens]: null });
   };
 
   // Valeurs proposées : départ 35 min avant le train à l'aller, l'arrivée au retour.
@@ -996,7 +987,7 @@ function EcranPublier({
       </button>
     );
   };
-  const quandSens = (sens: Sens) => (deuxJours ? ` · ${jourAbrege(jourDe(sens))}` : "");
+  const quandSens = (sens: Sens) => ` · ${jourAbrege(jourDe(sens))}`;
 
   return (
     <div className={s.corps}>
@@ -1012,41 +1003,37 @@ function EcranPublier({
           Je cherche une place
         </button>
       </div>
-      <div>
-        <p className={s.lab}>Jour</p>
-        <div className={s.ligneJours} role="group" aria-label="Jour">
-          {etat.jours.map((x) => (
-            <button
-              key={x.jour}
-              type="button"
-              className={s.jb}
-              aria-pressed={jours.includes(x.jour)}
-              aria-label={dateLisible(x.jour)}
-              onClick={() => toucherJour(x.jour)}
-            >
-              {JOURS_COURTS[jourSemaine(x.jour) - 1]}
-              <b>{Number(x.jour.slice(8))}</b>
-            </button>
-          ))}
-        </div>
-        <p className={s.petit} style={{ marginTop: 6 }}>
-          {deuxJours
-            ? `Aller le ${jourAbrege(jours[0])}, retour le ${jourAbrege(jours[1])}.`
-            : "Retour un autre jour ? Touchez un second jour."}
-        </p>
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <p className={s.lab} style={{ margin: 0 }}>
-          Trains
-        </p>
-        <p className={s.petit}>Un aller, un retour, ou les deux. Touchez à nouveau pour retirer.</p>
-        <p className={s.sousT}>Aller{quandSens("aller")} · Montbard → Paris</p>
-        {trainsDe("aller").map(carteTrain)}
-        <p className={s.sousT} style={{ marginTop: 4 }}>
-          Retour{quandSens("retour")} · Paris → Montbard
-        </p>
-        {trainsDe("retour").map(carteTrain)}
-      </div>
+      <p className={s.petit}>Un aller, un retour, ou les deux. Touchez un horaire à nouveau pour le retirer.</p>
+      {SENS.map((sens) => {
+        const trains = trainsDe(sens);
+        const nom = sens === "aller" ? "Aller" : "Retour";
+        return (
+          <div key={sens} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <p className={s.lab} style={{ margin: 0 }}>
+              {nom} · {sens === "aller" ? "Montbard → Paris" : "Paris → Montbard"}
+            </p>
+            <div className={s.ligneJours} role="group" aria-label={sens === "aller" ? "Jour de l'aller" : "Jour du retour"}>
+              {etat.jours.map((x) => (
+                <button
+                  key={x.jour}
+                  type="button"
+                  className={s.jb}
+                  aria-pressed={x.jour === jours[sens]}
+                  aria-label={dateLisible(x.jour)}
+                  onClick={() => choisirJour(sens, x.jour)}
+                >
+                  {JOURS_COURTS[jourSemaine(x.jour) - 1]}
+                  <b>{Number(x.jour.slice(8))}</b>
+                </button>
+              ))}
+            </div>
+            <p className={s.sousT} style={{ marginTop: 4 }}>
+              Horaire · {jourAbrege(jours[sens])}
+            </p>
+            {trains.length ? trains.map(carteTrain) : <p className={s.petit}>Aucun train ce jour-là.</p>}
+          </div>
+        );
+      })}
       {offre ? (
         <>
           <div>
