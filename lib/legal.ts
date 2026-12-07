@@ -131,12 +131,6 @@ export const SOUS_TRAITANTS: readonly SousTraitant[] = [
     donnees: "Numéro de téléphone et contenu des messages échangés.",
     optionnel: true,
   },
-  {
-    nom: "Powens",
-    role: "Connecteur bancaire, en environnement de test",
-    donnees: "Données de comptes de démonstration uniquement.",
-    optionnel: true,
-  },
 ] as const;
 
 /** Date de dernière révision des textes légaux, affichée en pied de page. */

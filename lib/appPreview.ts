@@ -68,7 +68,7 @@ export interface AppModuleSpec {
   /** Onglet dans lequel le module se range (doit figurer dans `themes`). */
   theme: string;
   size: AppModuleSize;
-  /** D'où vient la donnée, tel qu'affiché sous le titre (ex. « Powens »). */
+  /** D'où vient la donnée, tel qu'affiché sous le titre (ex. « Open data Paris »). */
   source?: string;
   blocks: AppBlock[];
 }
@@ -86,7 +86,7 @@ export const APP_PREVIEW_PROMPT_INSTRUCTION =
   "APERÇU DE L'APPLICATION — le créateur dispose d'un onglet « Aperçu » qui montre, avec des DONNÉES SIMULÉES, l'application que son gent produira à l'usage : une barre d'onglets thématiques et des tuiles de contenu. " +
   "Quand on te le demande (bouton « Générer l'aperçu » ou une phrase du créateur), émets le bloc EN PREMIER — avant toute phrase — pour que l'écran se remplisse tout de suite. " +
   "Format, sur sa propre ligne :\n" +
-  '<!--APERCU: {"appName":"Nom de l\'app","themes":["Onglet 1","Onglet 2"],"modules":[{"id":"identifiant-stable","title":"Titre du module","theme":"Onglet 1","size":"large","source":"Powens","blocks":[…]}]}-->\n' +
+  '<!--APERCU: {"appName":"Nom de l\'app","themes":["Onglet 1","Onglet 2"],"modules":[{"id":"identifiant-stable","title":"Titre du module","theme":"Onglet 1","size":"large","source":"Open data Paris","blocks":[…]}]}-->\n' +
   "Règles : `themes` = 2 à 3 onglets concrets (jamais « Onglet 1 » littéralement) ; `size` vaut compact, standard, large ou full (compte 12 colonnes : compact=3, standard=4, large=6, full=12) ; chaque module a un `id` stable en minuscules-tirets. " +
   "Première génération : 3 onglets, 4 modules, 2 blocs par module — pas plus. Ensuite, un module ré-émis avec le MÊME id le remplace ; un id nouveau l'ajoute. Maximum 8 modules. " +
   "Blocs disponibles (n'en invente aucun autre) :\n" +

@@ -56,7 +56,6 @@ export function describeGent(id: string, espace: Espace): GentDescriptor {
   if (espace.restApis?.length) capacites.push(`API : ${espace.restApis.map((r) => r.name).join(", ")}`);
   if (espace.datasets?.length) capacites.push("données open data");
   if (espace.prim) capacites.push("transports Île-de-France");
-  if (espace.powens) capacites.push("données bancaires");
   if (espace.gmail) capacites.push("Gmail");
   if (espace.visionneuse?.enabled) capacites.push("lecture d'un document de référence");
   if (espace.files?.some((f) => f.date === "Base de connaissance")) capacites.push("base de connaissance documentaire");

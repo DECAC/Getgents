@@ -639,9 +639,6 @@ function connectorsFromPublishedEspace(espace: Espace): GentDraft["connectors"] 
   if (espace.prim) {
     connectors.push({ id: `restored-${n++}`, toolKind: "prim", name: "IDFM PRIM" });
   }
-  if (espace.powens) {
-    connectors.push({ id: `restored-${n++}`, toolKind: "powens", name: "Powens (sandbox)" });
-  }
   for (const r of espace.restApis ?? []) {
     connectors.push({
       id: `restored-${n++}`,

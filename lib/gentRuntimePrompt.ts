@@ -100,7 +100,6 @@ export function buildGentSystemPrompt(espace: Espace, options: GentPromptOptions
     !!espace.mcpServers?.length ||
     !!espace.webSearch ||
     !!espace.prim ||
-    !!espace.powens ||
     !!espace.gmail ||
     !!espace.restApis?.length;
   if (!hasRealSource) {

@@ -54,6 +54,13 @@ describe("destination après connexion", () => {
     expect(destinationApresConnexion(oauth)).toBe(oauth);
   });
 
+  it("refuse les caractères de contrôle que le navigateur supprime", () => {
+    // new URL("/\t/evil.com", origine) → https://evil.com/
+    expect(destinationApresConnexion("/\t/evil.com")).toBe("/accueil");
+    expect(destinationApresConnexion("/\n/evil.com")).toBe("/accueil");
+    expect(destinationApresConnexion("/\r/evil.com")).toBe("/accueil");
+  });
+
   it("refuse une redirection vers l'extérieur", () => {
     // Sinon /connexion?next=https://faux-site devient un hameçonnage qui
     // commence sur le vrai domaine.

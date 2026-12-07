@@ -83,7 +83,6 @@ export function describeGentForStarters(espace: Espace): string {
     capabilities.push(`API métier : ${espace.restApis.map((r) => r.name).join(", ")}`);
   }
   if (espace.prim) capabilities.push("transports Île-de-France en temps réel (PRIM)");
-  if (espace.powens) capabilities.push("agrégation bancaire (Powens)");
   if (espace.routine?.enabled) capabilities.push("routine planifiée produisant une note automatique");
   if (capabilities.length) {
     lines.push(`\nCapacités actives : ${capabilities.join(" ; ")}.`);
