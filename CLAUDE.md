@@ -1497,15 +1497,17 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   visiteur sans fuite, demande, bandeau ambre, acceptation, numéros échangés,
   cloche d'un visiteur, profil, carburant retenu. PAS avec Supabase ni Brevo,
   ni sur un vrai téléphone.
-  **Publication aller ET retour, UN jour chacun (07/12, demande de l'éditeur)** :
-  dans chaque sens, UN train et UN jour — « aller le 7, retour le 9 », ou le
-  même jour. Une première version permettait plusieurs jours par sens :
-  REFUSÉE par l'éditeur (« pas plusieurs sélections sur plusieurs jours ») ;
-  ne pas la réintroduire sans demande. Le serveur l'impose aussi (`lireLot` :
-  au plus un aller et un retour par envoi, même sorte). Jour où le train ne
-  circule pas : grisé. Vérifié au navigateur (mémoire locale) : aller lun 7 +
-  retour mer 9 publiés, second clic sur un jour REMPLACE le premier, deux
-  allers refusés (400).
+  **Aller et retour sur DEUX jours (07/12, demande de l'éditeur)** : l'écran
+  « Publier » reste celui du 07/12 (UNE frise « Jour » en haut, puis les
+  trains) ; la frise accepte un SECOND jour — un jour coché : aller et retour
+  ce jour-là ; deux : l'aller le premier, le retour le second (« aller le 7,
+  retour le 9 »). Un troisième remplace le second ; le dernier coché ne se
+  décoche pas. Deux versions ÉCARTÉES par l'éditeur le même jour : plusieurs
+  jours par sens, et une frise de jours sous chaque train (« garde l'écran tel
+  quel »). Le serveur limite un envoi à un aller et un retour (`lireLot`).
+  Limite assumée : un retour AVANT l'aller (Paris d'abord) ne se saisit pas
+  en une fois. Vérifié au navigateur (mémoire locale) : lun 7 + mer 9 publiés
+  sur les bons jours.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail
