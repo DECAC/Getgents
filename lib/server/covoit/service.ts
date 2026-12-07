@@ -1,8 +1,9 @@
 import { createHmac } from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { ajouterJours, aujourdhuiParis, trainsDuJour, heureReference } from "@/lib/covoit/horaires";
-import { vueAnnonce, type Compte } from "@/lib/covoit/regles";
+import { ajouterJours, aujourdhuiParis, trainsDuJour, heureReference, periodeLe, trainParId } from "@/lib/covoit/horaires";
+import type { DonneesPartage } from "@/lib/covoit/partage";
+import { communeDe, placesRestantes, vueAnnonce, type Compte } from "@/lib/covoit/regles";
 import { COOKIE_SESSION, DUREE_SESSION_MS, lireSession, signerSession } from "@/lib/covoit/session";
 import { accordsDe, annoncesEntre, comptesParIds, CovoitIndisponible, lireAnnonce, lireCompte } from "@/lib/server/covoit/stockage";
 
@@ -99,3 +100,23 @@ export async function annonceActive(id: string) {
   return a;
 }
 
+
+/**
+ * Ce que montre l'aperçu d'une PLACE partagée (WhatsApp…) : null pour une
+ * demande, une annonce retirée ou passée, ou si le service est indisponible —
+ * l'aperçu retombe alors sur celui de l'application.
+ */
+export async function donneesPartage(id: string): Promise<DonneesPartage | null> {
+  try {
+    const a = await annonceActive(id);
+    if (!a || a.sorte !== "offre") return null;
+    const train = trainParId(a.trainId);
+    const periode = train ? periodeLe(train, a.jour) : null;
+    if (!train || !periode) return null;
+    const [accords, auteur] = await Promise.all([accordsDe([a.id]), lireCompte(a.compteId)]);
+    return { train, periode, jour: a.jour, restantes: placesRestantes(a, accords) ?? 0, prenom: auteur?.prenom || null, lieu: communeDe(a.adresse) };
+  } catch (e) {
+    console.warn(JSON.stringify({ source: "getgents:semur-montbard", event: "apercu_annonce_echoue", erreur: (e as Error).message }));
+    return null;
+  }
+}

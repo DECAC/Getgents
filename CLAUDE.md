@@ -1509,6 +1509,18 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   demande de l'éditeur ; `heureReference`, champ `heure` de l'état) : en grand
   et pour le tri, « arrivée Montbard 19:54 » en détail. Le rendez-vous proposé
   d'un retour reste l'ARRIVÉE à Montbard.
+  **Partager une place sur WhatsApp** (07/12, demande de l'éditeur ;
+  `lib/covoit/partage.ts`, `app/semur-montbard/annonce/[id]`) : chaque OFFRE a
+  son adresse, dont l'aperçu dit « 3 places pour le mercredi 9 décembre, train
+  de 07:05 » (places LIBRES au moment de la lecture) avec une vignette dédiée ;
+  la page ouvre l'application sur l'annonce (retirée ou passée : les trajets,
+  aperçu générique). Bouton « Partager sur WhatsApp » (`wa.me/?text=`, aucune
+  API) et « Copier le lien » sur l'annonce de son auteur, tant qu'il reste une
+  place. L'aperçu ne montre que ce qu'un visiteur voit déjà (prénom, commune,
+  train) : jamais adresse ni numéro. WhatsApp garde l'aperçu en cache PAR
+  ADRESSE : le nombre de places de l'aperçu peut dater du premier partage.
+  Vérifié en local (vignette, métadonnées, visiteur sans adresse), PAS dans
+  WhatsApp.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail

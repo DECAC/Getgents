@@ -1,4 +1,5 @@
 import { ajouterJours, changementsAAnnoncer, dateLisible, jourSemaine, libelleComplet, libelleCourt, periodeLe, trainParId, trainsDuJour, TRAINS } from "@/lib/covoit/horaires";
+import { lienWhatsApp, messageWhatsApp, sousTitrePartage, titrePartage } from "@/lib/covoit/partage";
 import {
   basculerSuivi,
   communeDe,
@@ -289,5 +290,24 @@ describe("session", () => {
   it("adresse e-mail", () => {
     expect(normaliserEmail(" Claire@Exemple.FR ")).toBe("claire@exemple.fr");
     expect(normaliserEmail("pas-une-adresse")).toBeNull();
+  });
+});
+
+describe("partage d'une place", () => {
+  const base = (id: string, restantes: number) => {
+    const train = trainParId(id)!;
+    return { train, periode: periodeLe(train, "2026-12-09")!, jour: "2026-12-09", restantes, prenom: "Marie", lieu: "Semur-en-Auxois" };
+  };
+  it("titre : places, date, heure de départ du train", () => {
+    expect(titrePartage(base("aller-0705", 3))).toBe("3 places pour le mercredi 9 décembre, train de 07:05");
+    expect(titrePartage(base("retour-soir", 1))).toBe("1 place pour le mercredi 9 décembre, train de 18:52");
+    expect(titrePartage(base("aller-0705", 0))).toBe("Complet pour le mercredi 9 décembre, train de 07:05");
+  });
+  it("le message WhatsApp finit par le lien, sans adresse ni numéro", () => {
+    const m = messageWhatsApp(base("aller-0705", 2), "https://getgents.ai/semur-montbard/annonce/x");
+    expect(m.endsWith("https://getgents.ai/semur-montbard/annonce/x")).toBe(true);
+    expect(m.startsWith("🚗 2 places pour le mercredi 9 décembre, train de 07:05\n")).toBe(true);
+    expect(sousTitrePartage(base("aller-0705", 2))).toContain("au départ de Semur-en-Auxois");
+    expect(lienWhatsApp(m)).toMatch(/^https:\/\/wa\.me\/\?text=/);
   });
 });

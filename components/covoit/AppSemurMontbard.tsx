@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import s from "./semurMontbard.module.css";
 import { ajouterJours, dateLisible, JOURS_COURTS, jourSemaine, libelleComplet, TRAINS, trainParId } from "@/lib/covoit/horaires";
+import { cheminAnnonce, lienWhatsApp, messageWhatsApp } from "@/lib/covoit/partage";
 import { CARBURANTS, telephoneInternational, type Carburant, type Compte, type Sorte, type VueAnnonce } from "@/lib/covoit/regles";
 
 /**
@@ -145,10 +146,10 @@ function annonceDe(id: string, etat: Etat | null): { a: VueAnnonce; train: Train
 
 // ── L'application ─────────────────────────────────────────────────────────
 
-export default function AppSemurMontbard({ connecte }: { connecte: boolean }) {
+export default function AppSemurMontbard({ connecte, annonceInitiale }: { connecte: boolean; annonceInitiale?: string }) {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [erreurChargement, setErreurChargement] = useState<string | null>(null);
-  const [ecran, setEcran] = useState<Ecran>({ nom: "trajets" });
+  const [ecran, setEcran] = useState<Ecran>(annonceInitiale ? { nom: "annonce", id: annonceInitiale } : { nom: "trajets" });
   const [jour, setJour] = useState<string | null>(null);
   const [toast, setToast] = useState<{ texte: string; erreur?: boolean } | null>(null);
   const [feuille, setFeuille] = useState(false);
@@ -186,8 +187,19 @@ export default function AppSemurMontbard({ connecte }: { connecte: boolean }) {
   const compte = etat?.compte ?? null;
   const jourAffiche = jour ?? etat?.aujourdhui ?? null;
 
+  // Ouvert par le lien partagé d'une annonce : le jour affiché derrière est le sien.
+  const annonceVue = useRef(false);
+  useEffect(() => {
+    if (!annonceInitiale || !etat || annonceVue.current) return;
+    annonceVue.current = true;
+    const trouve = annonceDe(annonceInitiale, etat);
+    if (trouve) setJour(trouve.a.jour);
+  }, [annonceInitiale, etat]);
+
   const aller = (e: Ecran) => {
     setToast(null);
+    // Quitter l'annonce du lien partagé : l'adresse redevient celle de l'application.
+    if (annonceInitiale && location.pathname !== "/semur-montbard") history.replaceState(null, "", "/semur-montbard");
     setEcran(e);
     document.querySelector(`.${s.page}`)?.scrollTo({ top: 0 });
   };
@@ -1206,6 +1218,7 @@ function EcranAnnonce({
         ) : (
           lignes
         )}
+        {offre && !modifier && <PartagerAnnonce annonce={a} train={train} />}
         {erreur && (
           <p className={s.erreur} role="alert">
             {erreur}
@@ -1428,6 +1441,49 @@ function ModifierAnnonce({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Partager une place proposée sur un groupe WhatsApp : le lien de l'annonce,
+ * dont l'aperçu dit « 3 places pour le …, train de 07:05 ». Aucune API :
+ * WhatsApp s'ouvre avec le message prérempli, on choisit le groupe.
+ */
+function PartagerAnnonce({ annonce: a, train }: { annonce: VueAnnonce; train: TrainDuJour }) {
+  const [copie, setCopie] = useState(false);
+  const t = trainParId(train.id);
+  if (!t || !a.restantes) return null;
+  const lien = location.origin + cheminAnnonce(a.id);
+  const texte = messageWhatsApp(
+    { train: t, periode: { depart: train.depart, arrivee: train.arrivee }, jour: a.jour, restantes: a.restantes, prenom: a.auteur, lieu: a.lieu },
+    lien,
+  );
+  return (
+    <div className={s.partage}>
+      <a className={s.btnWa} href={lienWhatsApp(texte)} target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.3Z"
+          />
+        </svg>
+        Partager sur WhatsApp
+      </a>
+      <button
+        type="button"
+        className={s.lien}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(lien);
+            setCopie(true);
+          } catch {
+            prompt("Copiez le lien :", lien);
+          }
+        }}
+      >
+        {copie ? "Lien copié ✓" : "Copier le lien"}
+      </button>
+    </div>
   );
 }
 

@@ -798,3 +798,28 @@
   height: 1px;
   overflow: hidden;
 }
+
+/* Partager une place sur WhatsApp */
+.partage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.btnWa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: #25d366;
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.btnWa:active {
+  background: #1ebe5b;
+}
