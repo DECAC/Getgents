@@ -5,6 +5,7 @@ import {
   destinatairesChangement,
   destinatairesNouvelleAnnonce,
   lireAnnonce,
+  lireLot,
   lireModification,
   lireProfil,
   normaliserTelephone,
@@ -118,6 +119,25 @@ describe("saisies", () => {
     expect(lireAnnonce({ sorte: "offre", jour: "2026-12-08", trainId: "aller-0705", places: 3, depart: "6h30", adresse: "Semur" }, j).ok).toBe(false);
     const ok = lireAnnonce({ sorte: "offre", jour: "2026-12-08", trainId: "aller-0705", places: 3, depart: "06:30", adresse: "Place, 21140 Semur-en-Auxois" }, j);
     expect(ok.ok).toBe(true);
+  });
+
+  it("lot : aller et retour sur des jours différents, un seul par sens et par jour", () => {
+    const j = "2026-12-03";
+    const d = (jour: string, trainId: string) => ({ sorte: "demande", jour, trainId });
+    const ok = lireLot([d("2026-12-10", "retour-1652"), d("2026-12-08", "aller-0705"), d("2026-12-09", "aller-0705")], j);
+    expect(ok.ok && ok.valeur.map((x) => `${x.jour} ${x.trainId}`)).toEqual([
+      "2026-12-08 aller-0705",
+      "2026-12-09 aller-0705",
+      "2026-12-10 retour-1652",
+    ]);
+    const meme = lireLot([d("2026-12-08", "aller-0705"), d("2026-12-08", "retour-1652")], j);
+    expect(meme.ok && meme.valeur.map((x) => x.trainId)).toEqual(["aller-0705", "retour-1652"]);
+    const double = lireLot([d("2026-12-08", "aller-0705"), d("2026-12-08", "aller-0805")], j);
+    expect(!double.ok && double.erreur).toBe("Un seul aller et un seul retour par jour.");
+    const melange = lireLot([d("2026-12-08", "aller-0705"), { sorte: "offre", jour: "2026-12-09", trainId: "aller-0705", places: 2, depart: "06:30", adresse: "Place, 21140 Semur" }], j);
+    expect(melange.ok).toBe(false);
+    expect(lireLot([], j).ok).toBe(false);
+    expect(lireLot([d("2026-12-08", "aller-0705"), d("2026-12-30", "retour-1652")], j).ok).toBe(false);
   });
 
   it("commune : seulement ce qui suit le code postal, sinon rien", () => {

@@ -890,6 +890,18 @@ interface Etape {
   adresse: string;
 }
 
+type Sens = "aller" | "retour";
+const SENS: Sens[] = ["aller", "retour"];
+
+/** « mar 8 » : un jour abrégé, pour les récapitulatifs. */
+const jourAbrege = (j: string) => `${JOURS_COURTS[jourSemaine(j) - 1].toLowerCase()} ${Number(j.slice(8))}`;
+
+/**
+ * Publier : dans chaque sens, UN train puis un ou plusieurs JOURS — « aller
+ * mardi, retour jeudi » comme « aller du lundi au vendredi ». Au plus un
+ * aller et un retour par jour (`lireLot` le revérifie au serveur). Heure et
+ * lieu valent pour tous les jours d'un même sens.
+ */
 function EcranPublier({
   etat,
   jourInitial,
@@ -902,47 +914,80 @@ function EcranPublier({
   onPublie: (toast: string, jour: string) => Promise<void>;
 }) {
   const [sorte, setSorte] = useState<Sorte>("offre");
-  const [jour, setJour] = useState(jourInitial);
-  const [choix, setChoix] = useState<{ aller: string | null; retour: string | null }>({ aller: null, retour: null });
+  const [sel, setSel] = useState<Record<Sens, { train: string | null; jours: string[] }>>({
+    aller: { train: null, jours: [] },
+    retour: { train: null, jours: [] },
+  });
   const [places, setPlaces] = useState(3);
-  const [etapes, setEtapes] = useState<Record<string, Etape>>({});
+  const [etapes, setEtapes] = useState<Partial<Record<Sens, Etape>>>({});
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-
-  const trainsDuJour = etat.jours.find((j) => j.jour === jour)?.trains ?? [];
-  const choisis = (["aller", "retour"] as const).map((sens) => trainsDuJour.find((t) => t.id === choix[sens])).filter((t): t is TrainDuJour => !!t);
-  const deux = choisis.length === 2;
   const offre = sorte === "offre";
+
+  const circule = (trainId: string, jour: string) => !!etat.jours.find((j) => j.jour === jour)?.trains.some((t) => t.id === trainId);
+  // Les trains d'un sens sur toute la fenêtre (le jour ouvert d'abord, pour ses horaires).
+  const trainsDuSens = (sens: Sens): TrainDuJour[] => {
+    const vus = new Map<string, TrainDuJour>();
+    const jours = [...etat.jours].sort((a, b) => (a.jour === jourInitial ? -1 : b.jour === jourInitial ? 1 : 0));
+    for (const j of jours) for (const t of j.trains) if (t.sens === sens && !vus.has(t.id)) vus.set(t.id, t);
+    return [...vus.values()].sort((a, b) => (a.heureMontbard < b.heureMontbard ? -1 : 1));
+  };
+  const choisis = SENS.map((sens) => {
+    const train = trainsDuSens(sens).find((t) => t.id === sel[sens].train);
+    return train && sel[sens].jours.length ? { train, jours: [...sel[sens].jours].sort() } : null;
+  }).filter((x): x is { train: TrainDuJour; jours: string[] } => !!x);
+  const lignes = choisis.flatMap((c) => c.jours.map((jour) => ({ train: c.train, jour })));
+  const n = lignes.length;
+  const tousJours = [...new Set(lignes.map((l) => l.jour))].sort();
+  const allerRetourMemeJour = n === 2 && choisis.length === 2 && tousJours.length === 1;
+
+  const choisirTrain = (sens: Sens, id: string) => {
+    const avant = sel[sens];
+    if (avant.train === id) return setSel({ ...sel, [sens]: { train: null, jours: [] } });
+    let jours = avant.jours.filter((j) => circule(id, j));
+    if (!jours.length) {
+      const autre = sel[sens === "aller" ? "retour" : "aller"].jours;
+      const proposes = autre.length ? autre : [jourInitial];
+      jours = proposes.filter((j) => circule(id, j));
+      if (!jours.length) jours = etat.jours.filter((j) => circule(id, j.jour)).slice(0, 1).map((j) => j.jour);
+    }
+    setSel({ ...sel, [sens]: { train: id, jours } });
+  };
+  const basculerJour = (sens: Sens, jour: string) => {
+    const { train, jours } = sel[sens];
+    setSel({ ...sel, [sens]: { train, jours: jours.includes(jour) ? jours.filter((j) => j !== jour) : [...jours, jour] } });
+  };
 
   // Valeurs proposées : départ 35 min avant le train à l'aller, l'arrivée au retour.
   const etapeDe = (t: TrainDuJour): Etape =>
-    etapes[t.id] ??
+    etapes[t.sens] ??
     (t.sens === "aller"
       ? { heure: heureMoins(t.heureMontbard, 35), adresse: lireLocal(CLE_ADRESSE) ?? "" }
       : { heure: t.heureMontbard, adresse: "Gare de Montbard, 21500 Montbard" });
-  const changerEtape = (t: TrainDuJour, x: Partial<Etape>) => setEtapes({ ...etapes, [t.id]: { ...etapeDe(t), ...x } });
+  const changerEtape = (t: TrainDuJour, x: Partial<Etape>) => setEtapes({ ...etapes, [t.sens]: { ...etapeDe(t), ...x } });
 
   async function publier() {
-    if (!choisis.length) return;
+    if (!n) return;
     setEnCours(true);
     setErreur(null);
     try {
-      const annonces = choisis.map((t) =>
+      const annonces = lignes.map(({ train: t, jour }) =>
         offre ? { sorte, jour, trainId: t.id, places, depart: etapeDe(t).heure, adresse: etapeDe(t).adresse } : { sorte, jour, trainId: t.id }
       );
       await appel("/api/semur-montbard/annonces", { method: "POST", body: JSON.stringify({ annonces }) });
-      const depart = choisis.find((t) => t.sens === "aller");
-      if (offre && depart) ecrireLocal(CLE_ADRESSE, etapeDe(depart).adresse);
-      const quoi = offre
-        ? deux
-          ? "Votre aller et votre retour sont publiés"
-          : "Votre place est publiée"
-        : deux
-          ? "Vos deux demandes sont publiées"
-          : "Votre demande est publiée";
+      const depart = choisis.find((c) => c.train.sens === "aller");
+      if (offre && depart) ecrireLocal(CLE_ADRESSE, etapeDe(depart.train).adresse);
+      let quoi: string;
+      if (n === 1) quoi = `${offre ? "Votre place est publiée" : "Votre demande est publiée"} pour ${dateLisible(tousJours[0])}`;
+      else if (allerRetourMemeJour)
+        quoi = `${offre ? "Votre aller et votre retour sont publiés" : "Vos deux demandes sont publiées"} pour ${dateLisible(tousJours[0])}`;
+      else
+        quoi = `${offre ? `Vos ${n} trajets sont publiés` : `Vos ${n} demandes sont publiées`} (${choisis
+          .map((c) => `${c.train.sens} : ${c.jours.map(jourAbrege).join(", ")}`)
+          .join(" ; ")})`;
       await onPublie(
-        `${quoi} pour ${dateLisible(jour)}. ${offre ? "Vous serez prévenu par e-mail de chaque demande." : "Vous suivez ces trains : un e-mail dès qu'une place y apparaît."}`,
-        jour
+        `${quoi}. ${offre ? "Vous serez prévenu par e-mail de chaque demande." : "Vous suivez ces trains : un e-mail dès qu'une place y apparaît."}`,
+        tousJours[0]
       );
     } catch (x) {
       setErreur((x as Error).message);
@@ -950,13 +995,43 @@ function EcranPublier({
     }
   }
 
-  const carteTrain = (t: TrainDuJour) => {
-    const on = choix[t.sens] === t.id;
+  const blocSens = (sens: Sens) => {
+    const { train, jours } = sel[sens];
     return (
-      <button key={t.id} type="button" className={s.tr} aria-pressed={on} onClick={() => setChoix({ ...choix, [t.sens]: on ? null : t.id })}>
-        <span className={s.trh}>{t.heureMontbard}</span>
-        <span className={s.trd}>{detailTrain(t)}</span>
-      </button>
+      <>
+        <p className={s.sousT} style={sens === "retour" ? { marginTop: 4 } : undefined}>
+          {sens === "aller" ? "Aller · Montbard → Paris" : "Retour · Paris → Montbard"}
+        </p>
+        {trainsDuSens(sens).map((t) => (
+          <button key={t.id} type="button" className={s.tr} aria-pressed={train === t.id} onClick={() => choisirTrain(sens, t.id)}>
+            <span className={s.trh}>{t.heureMontbard}</span>
+            <span className={s.trd}>{detailTrain(t)}</span>
+          </button>
+        ))}
+        {train && (
+          <div className={s.joursSens}>
+            <p className={s.petit} style={{ margin: 0 }}>
+              {sens === "aller" ? "Jours de l'aller" : "Jours du retour"} · plusieurs possibles
+            </p>
+            <div className={s.ligneJours} role="group" aria-label={sens === "aller" ? "Jours de l'aller" : "Jours du retour"}>
+              {etat.jours.map((x) => (
+                <button
+                  key={x.jour}
+                  type="button"
+                  className={s.jb}
+                  aria-pressed={jours.includes(x.jour)}
+                  aria-label={dateLisible(x.jour)}
+                  disabled={!circule(train, x.jour)}
+                  onClick={() => basculerJour(sens, x.jour)}
+                >
+                  {JOURS_COURTS[jourSemaine(x.jour) - 1]}
+                  <b>{Number(x.jour.slice(8))}</b>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </>
     );
   };
 
@@ -974,38 +1049,13 @@ function EcranPublier({
           Je cherche une place
         </button>
       </div>
-      <div>
-        <p className={s.lab}>Jour</p>
-        <div className={s.ligneJours} role="group" aria-label="Jour">
-          {etat.jours.map((x) => (
-            <button
-              key={x.jour}
-              type="button"
-              className={s.jb}
-              aria-pressed={x.jour === jour}
-              aria-label={dateLisible(x.jour)}
-              onClick={() => {
-                setJour(x.jour);
-                setChoix({ aller: null, retour: null });
-              }}
-            >
-              {JOURS_COURTS[jourSemaine(x.jour) - 1]}
-              <b>{Number(x.jour.slice(8))}</b>
-            </button>
-          ))}
-        </div>
-      </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <p className={s.lab} style={{ margin: 0 }}>
-          Trains
+          Trains et jours
         </p>
-        <p className={s.petit}>Un aller, un retour, ou les deux. Touchez à nouveau pour retirer.</p>
-        <p className={s.sousT}>Aller · Montbard → Paris</p>
-        {trainsDuJour.filter((t) => t.sens === "aller").map(carteTrain)}
-        <p className={s.sousT} style={{ marginTop: 4 }}>
-          Retour · Paris → Montbard
-        </p>
-        {trainsDuJour.filter((t) => t.sens === "retour").map(carteTrain)}
+        <p className={s.petit}>Un aller, un retour, ou les deux — le même jour ou des jours différents. Touchez à nouveau pour retirer.</p>
+        {blocSens("aller")}
+        {blocSens("retour")}
       </div>
       {offre ? (
         <>
@@ -1021,13 +1071,13 @@ function EcranPublier({
               </button>
             </div>
           </div>
-          {choisis.map((t) => {
+          {choisis.map(({ train: t, jours }) => {
             const e = etapeDe(t);
             const versParis = t.sens === "aller";
             return (
               <div key={t.id} className={s.carte} style={{ gap: 12 }}>
                 <p className={s.titreC}>
-                  {versParis ? "Aller" : "Retour"} · {t.heureMontbard}
+                  {versParis ? "Aller" : "Retour"} · {t.heureMontbard} · {jours.map(jourAbrege).join(", ")}
                 </p>
                 <div>
                   <label className={s.lab} htmlFor={`h-${t.id}`}>
@@ -1036,6 +1086,7 @@ function EcranPublier({
                   <input id={`h-${t.id}`} className={s.champ} type="time" required value={e.heure} onChange={(x) => changerEtape(t, { heure: x.target.value })} />
                   <p className={s.petit} style={{ marginTop: 6 }}>
                     {versParis ? "Proposé : 35 minutes avant le train. Modifiable." : "Proposé : l'arrivée du train. Modifiable."}
+                    {jours.length > 1 ? " Vaut pour chacun de ces jours." : ""}
                   </p>
                 </div>
                 <div>
@@ -1057,25 +1108,29 @@ function EcranPublier({
           <p className={s.petit}>Tout le monde voit la commune (écrivez le code postal). L&apos;adresse exacte n&apos;est donnée qu&apos;aux passagers que vous acceptez.</p>
         </>
       ) : (
-        <p className={s.petit}>Les conducteurs de ces trains ce jour-là sont prévenus de votre demande. Vous suivez aussi ces trains : un e-mail dès qu&apos;une place y apparaît.</p>
+        <p className={s.petit}>Les conducteurs de ces trains ces jours-là sont prévenus de votre demande. Vous suivez aussi ces trains : un e-mail dès qu&apos;une place y apparaît.</p>
       )}
       {erreur && (
         <p className={s.erreur} role="alert">
           {erreur}
         </p>
       )}
-      <button type="button" className={s.btn} disabled={!choisis.length || enCours} onClick={publier}>
+      <button type="button" className={s.btn} disabled={!n || enCours} onClick={publier}>
         {enCours
           ? "Publication…"
-          : !choisis.length
-            ? "Choisissez au moins un train"
-            : offre
-              ? deux
-                ? "Publier l'aller et le retour"
-                : "Publier ma place"
-              : deux
-                ? "Publier mes deux demandes"
-                : "Publier ma demande"}
+          : !n
+            ? "Choisissez un train et un jour"
+            : n === 1
+              ? offre
+                ? "Publier ma place"
+                : "Publier ma demande"
+              : allerRetourMemeJour
+                ? offre
+                  ? "Publier l'aller et le retour"
+                  : "Publier mes deux demandes"
+                : offre
+                  ? `Publier ${n} trajets`
+                  : `Publier mes ${n} demandes`}
       </button>
     </div>
   );

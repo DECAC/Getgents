@@ -129,6 +129,35 @@ export function lireAnnonce(brut: unknown, aujourdhui: string): Resultat<SaisieA
   return { ok: true, valeur: { sorte, jour, trainId: train.id, places, depart: d.depart, adresse } };
 }
 
+/** Au plus un aller et un retour par jour, sur tout l'horizon. */
+export const LOT_MAX = 2 * (HORIZON_JOURS + 1);
+
+/**
+ * Une publication groupée : des allers et des retours, sur un ou plusieurs
+ * jours (« aller mardi, retour jeudi », ou « aller du lundi au vendredi »).
+ * Tout est lu AVANT de créer quoi que ce soit. Même sorte partout (une offre
+ * et une demande ne se publient pas ensemble) ; au plus UN train par sens et
+ * par jour : on ne conduit pas deux allers le même matin.
+ */
+export function lireLot(brutes: unknown[], aujourdhui: string): Resultat<SaisieAnnonce[]> {
+  if (!brutes.length) return { ok: false, erreur: "Choisissez au moins un train." };
+  if (brutes.length > LOT_MAX) return { ok: false, erreur: "Trop de trajets d'un coup." };
+  const saisies: SaisieAnnonce[] = [];
+  const pris = new Set<string>();
+  for (const b of brutes) {
+    const lu = lireAnnonce(b, aujourdhui);
+    if (!lu.ok) return lu;
+    const x = lu.valeur;
+    if (saisies.length && x.sorte !== saisies[0].sorte) return { ok: false, erreur: "Annonce illisible." };
+    const cle = `${trainParId(x.trainId)?.sens}|${x.jour}`;
+    if (pris.has(cle)) return { ok: false, erreur: "Un seul aller et un seul retour par jour." };
+    pris.add(cle);
+    saisies.push(x);
+  }
+  saisies.sort((a, b) => (a.jour === b.jour ? (trainParId(a.trainId)?.sens === "aller" ? -1 : 1) : a.jour < b.jour ? -1 : 1));
+  return { ok: true, valeur: saisies };
+}
+
 export interface Modification {
   places: number;
   depart: string;

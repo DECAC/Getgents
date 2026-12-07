@@ -117,6 +117,16 @@
 .jb[aria-pressed="true"] b {
   color: #fff;
 }
+.jb:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.joursSens {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
 .meteo {
   margin: 0 20px 12px;
   border-radius: 14px;
