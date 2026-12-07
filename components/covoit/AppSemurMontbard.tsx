@@ -24,7 +24,7 @@ interface TrainDuJour {
   sens: "aller" | "retour";
   depart: string;
   arrivee: string;
-  heureMontbard: string;
+  heure: string;
   annonces: VueAnnonce[];
 }
 interface Jour {
@@ -103,7 +103,7 @@ function ilYa(iso: string): string {
   return `il y a ${pluriel(Math.round(h / 24), "jour")}`;
 }
 /** « arrivée Paris 08:09 » / « TGV de Paris 19:18 » : la seconde heure d'un train, la première étant celle de Montbard. */
-const detailTrain = (t: Pick<TrainDuJour, "sens" | "depart" | "arrivee">) => (t.sens === "aller" ? `arrivée Paris ${t.arrivee}` : `TGV de Paris ${t.depart}`);
+const detailTrain = (t: Pick<TrainDuJour, "sens" | "depart" | "arrivee">) => (t.sens === "aller" ? `arrivée Paris ${t.arrivee}` : `arrivée Montbard ${t.arrivee}`);
 const lireLocal = (cle: string) => {
   try {
     return localStorage.getItem(cle);
@@ -132,7 +132,7 @@ function Cloche({ taille = 20, pleine }: { taille?: number; pleine: boolean }) {
 function heureDuTrain(trainId: string, etat: Etat | null): string {
   for (const j of etat?.jours ?? []) {
     const t = j.trains.find((x) => x.id === trainId);
-    if (t) return t.heureMontbard;
+    if (t) return t.heure;
   }
   return "";
 }
@@ -403,13 +403,13 @@ export default function AppSemurMontbard({ connecte }: { connecte: boolean }) {
                   return (
                     <div key={t.id} className={s.bloc}>
                       <div className={s.th}>
-                        <span className={s.hh}>{t.heureMontbard}</span>
+                        <span className={s.hh}>{t.heure}</span>
                         <span className={s.hd}>{detailTrain(t)}</span>
                         <button
                           type="button"
                           className={s.clocheI}
                           aria-pressed={suivi}
-                          aria-label={`${suivi ? "Ne plus suivre" : "Suivre"} le train de ${t.heureMontbard}`}
+                          aria-label={`${suivi ? "Ne plus suivre" : "Suivre"} le train de ${t.heure}`}
                           onClick={() => agir({ type: "suivre", trainId: t.id })}
                         >
                           <Cloche pleine={suivi} />
@@ -432,11 +432,11 @@ export default function AppSemurMontbard({ connecte }: { connecte: boolean }) {
                           type="button"
                           className={s.cloche}
                           aria-pressed={suivi}
-                          aria-label={`${suivi ? "Ne plus suivre" : "Suivre"} le train de ${t.heureMontbard}`}
+                          aria-label={`${suivi ? "Ne plus suivre" : "Suivre"} le train de ${t.heure}`}
                           onClick={() => agir({ type: "suivre", trainId: t.id })}
                         >
                           <Cloche taille={16} pleine={suivi} />
-                          {t.heureMontbard}
+                          {t.heure}
                         </button>
                       );
                     })}
@@ -512,7 +512,7 @@ function rappelDe(i: Intention, etat: Etat | null): Rappel {
   if (i.type === "accord") {
     const trouve = annonceDe(i.annonceId, etat);
     const qui = trouve?.a.auteur ?? "ce voyageur";
-    const h = trouve?.train.heureMontbard ?? "";
+    const h = trouve?.train.heure ?? "";
     return trouve?.a.sorte === "demande"
       ? {
           titre: `Proposer une place à ${qui}`,
@@ -942,8 +942,8 @@ function EcranPublier({
   const etapeDe = (t: TrainDuJour): Etape =>
     etapes[t.id] ??
     (t.sens === "aller"
-      ? { heure: heureMoins(t.heureMontbard, 35), adresse: lireLocal(CLE_ADRESSE) ?? "" }
-      : { heure: t.heureMontbard, adresse: "Gare de Montbard, 21500 Montbard" });
+      ? { heure: heureMoins(t.heure, 35), adresse: lireLocal(CLE_ADRESSE) ?? "" }
+      : { heure: t.arrivee, adresse: "Gare de Montbard, 21500 Montbard" });
   const changerEtape = (t: TrainDuJour, x: Partial<Etape>) => setEtapes({ ...etapes, [t.id]: { ...etapeDe(t), ...x } });
 
   async function publier() {
@@ -982,7 +982,7 @@ function EcranPublier({
     const on = choix[t.sens] === t.id;
     return (
       <button key={t.id} type="button" className={s.tr} aria-pressed={on} onClick={() => setChoix({ ...choix, [t.sens]: on ? null : t.id })}>
-        <span className={s.trh}>{t.heureMontbard}</span>
+        <span className={s.trh}>{t.heure}</span>
         <span className={s.trd}>{detailTrain(t)}</span>
       </button>
     );
@@ -1055,7 +1055,7 @@ function EcranPublier({
               <div key={t.id} className={s.carte} style={{ gap: 12 }}>
                 <p className={s.titreC}>
                   {versParis ? "Aller" : "Retour"}
-                  {quandSens(t.sens)} · {t.heureMontbard}
+                  {quandSens(t.sens)} · {t.heure}
                 </p>
                 <div>
                   <label className={s.lab} htmlFor={`h-${t.id}`}>
@@ -1150,7 +1150,7 @@ function EcranAnnonce({
       <div className={s.ligne}>
         <span>Train</span>
         <b>
-          {train.heureMontbard} · {detailTrain(train)}
+          {train.heure} · {detailTrain(train)}
         </b>
       </div>
       {offre && (
@@ -1189,7 +1189,7 @@ function EcranAnnonce({
             {offre ? "Votre place" : "Votre demande"} · {dateLisible(a.jour)}
           </p>
           <h1 className={s.h}>
-            {versParis ? "Aller" : "Retour"} · {train.heureMontbard}
+            {versParis ? "Aller" : "Retour"} · {train.heure}
           </h1>
         </div>
         {modifier && offre ? (
@@ -1546,12 +1546,12 @@ function EcranProfil({
         {suivis.map((t) => (
           <div key={t.id} className={s.trs}>
             <span className={s.hh} style={{ fontSize: 18 }}>
-              {t.heureMontbard}
+              {t.heure}
             </span>
             <span className={s.hd}>
               {t.sens === "aller" ? "Aller" : "Retour"} · {detailTrain(t)}
             </span>
-            <button type="button" className={s.clocheI} aria-pressed="true" aria-label={`Ne plus suivre le train de ${t.heureMontbard}`} onClick={() => nePlusSuivre(t.id)}>
+            <button type="button" className={s.clocheI} aria-pressed="true" aria-label={`Ne plus suivre le train de ${t.heure}`} onClick={() => nePlusSuivre(t.id)}>
               <Cloche pleine />
             </button>
           </div>

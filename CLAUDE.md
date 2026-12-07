@@ -1505,6 +1505,10 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   serveur limite un envoi à un aller et un retour (`lireLot`). Changer le jour
   d'un sens garde son horaire s'il circule ce jour-là. Vérifié au navigateur
   (mémoire locale) : lun 7 + mer 9 publiés sur les bons jours.
+  **Heure de RÉFÉRENCE d'un retour = son DÉPART de Paris-Gare-de-Lyon** (07/12,
+  demande de l'éditeur ; `heureReference`, champ `heure` de l'état) : en grand
+  et pour le tri, « arrivée Montbard 19:54 » en détail. Le rendez-vous proposé
+  d'un retour reste l'ARRIVÉE à Montbard.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail

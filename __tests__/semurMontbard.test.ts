@@ -1,4 +1,4 @@
-import { ajouterJours, changementsAAnnoncer, dateLisible, jourSemaine, libelleComplet, periodeLe, trainParId, trainsDuJour, TRAINS } from "@/lib/covoit/horaires";
+import { ajouterJours, changementsAAnnoncer, dateLisible, jourSemaine, libelleComplet, libelleCourt, periodeLe, trainParId, trainsDuJour, TRAINS } from "@/lib/covoit/horaires";
 import {
   basculerSuivi,
   communeDe,
@@ -56,9 +56,10 @@ describe("horaires", () => {
     expect(libelleComplet(t, "2026-12-14")).toBe("19:18 Paris → 20:19 Montbard");
   });
 
-  it("les trains du jour sont triés par heure à Montbard", () => {
+  it("les trains du jour sont triés par heure de DÉPART (Paris pour un retour)", () => {
     const heures = trainsDuJour("2026-12-08").map((x) => x.train.id);
-    expect(heures.slice(0, 3)).toEqual(["aller-0705", "retour-0652", "aller-0805"]); // le retour de 06:52 arrive à 07:55
+    expect(heures.slice(0, 3)).toEqual(["retour-0652", "aller-0705", "aller-0805"]); // le retour part de Paris à 06:52
+    expect(libelleCourt(trainParId("retour-soir")!, "2026-12-08")).toBe("Retour · 18:52");
     expect(heures).toHaveLength(TRAINS.length);
   });
 

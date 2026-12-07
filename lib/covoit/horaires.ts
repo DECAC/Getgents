@@ -74,14 +74,19 @@ export function periodeLe(train: Train, jour: string): Periode | null {
   return courante;
 }
 
-/** Heure qui compte pour le covoiturage : départ de Montbard à l'aller, arrivée à Montbard au retour. */
-export const heureMontbard = (train: Train, p: Periode) => (train.sens === "aller" ? p.depart : p.arrivee);
+/**
+ * Heure de RÉFÉRENCE d'un train, celle qu'on affiche en grand et par laquelle
+ * on trie : son DÉPART — de Montbard à l'aller, de Paris-Gare-de-Lyon au
+ * retour (décision de l'éditeur, 07/12 : c'est l'heure du billet). L'arrivée
+ * à Montbard reste l'heure du rendez-vous d'un retour.
+ */
+export const heureReference = (_train: Train, p: Periode) => p.depart;
 
-/** « Aller · 07:05 » / « Retour · arr. 20:19 ». */
+/** « Aller · 07:05 » / « Retour · 19:18 » (départ de Paris). */
 export function libelleCourt(train: Train, jour: string): string {
   const p = periodeLe(train, jour);
   if (!p) return train.sens === "aller" ? "Aller" : "Retour";
-  return train.sens === "aller" ? `Aller · ${p.depart}` : `Retour · arr. ${p.arrivee}`;
+  return train.sens === "aller" ? `Aller · ${p.depart}` : `Retour · ${p.depart}`;
 }
 
 /** « 07:05 Montbard → 08:09 Paris » / « 19:18 Paris → 20:19 Montbard ». */
@@ -91,11 +96,11 @@ export function libelleComplet(train: Train, jour: string): string {
   return train.sens === "aller" ? `${p.depart} Montbard → ${p.arrivee} Paris` : `${p.depart} Paris → ${p.arrivee} Montbard`;
 }
 
-/** Trains qui circulent un jour donné, dans l'ordre de l'heure à Montbard. */
+/** Trains qui circulent un jour donné, dans l'ordre de leur heure de départ. */
 export function trainsDuJour(jour: string): { train: Train; periode: Periode }[] {
   return TRAINS.map((train) => ({ train, periode: periodeLe(train, jour) }))
     .filter((x): x is { train: Train; periode: Periode } => !!x.periode)
-    .sort((a, b) => heureMontbard(a.train, a.periode).localeCompare(heureMontbard(b.train, b.periode)));
+    .sort((a, b) => heureReference(a.train, a.periode).localeCompare(heureReference(b.train, b.periode)));
 }
 
 export interface Changement {

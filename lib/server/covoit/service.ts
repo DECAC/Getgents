@@ -1,7 +1,7 @@
 import { createHmac } from "crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { ajouterJours, aujourdhuiParis, trainsDuJour, heureMontbard } from "@/lib/covoit/horaires";
+import { ajouterJours, aujourdhuiParis, trainsDuJour, heureReference } from "@/lib/covoit/horaires";
 import { vueAnnonce, type Compte } from "@/lib/covoit/regles";
 import { COOKIE_SESSION, DUREE_SESSION_MS, lireSession, signerSession } from "@/lib/covoit/session";
 import { accordsDe, annoncesEntre, comptesParIds, CovoitIndisponible, lireAnnonce, lireCompte } from "@/lib/server/covoit/stockage";
@@ -85,7 +85,7 @@ export async function etatPour(moi: Compte | null) {
         sens: train.sens,
         depart: periode.depart,
         arrivee: periode.arrivee,
-        heureMontbard: heureMontbard(train, periode),
+        heure: heureReference(train, periode),
         annonces: annonces.filter((a) => a.jour === jour && a.trainId === train.id).map((a) => vueAnnonce(a, accords, comptes, moi?.id ?? null)),
       })),
     })),
