@@ -1923,6 +1923,16 @@ Next, source-map-js) : ils ne jouent que sur nos propres feuilles de style.
 Inscription OAuth dynamique plafonnée à 200 par heure, refus journalisés
 (`getgents:oauth-mcp inscription_refusee`).
 
+**Alertes Dependabot triées (07/12), mises de côté par l'éditeur** : aucune
+n'est exploitable en production. cross-spawn (critique, Windows seulement,
+via Jest) corrigé en 7.1.2 sur la branche `claude/clever-gates-2nmi25`
+(commit `5791fdd`, PAS encore sur `main`). Restent : postcss (copie interne
+de Next, construction seulement, exige Next 16), glob (Jest), zod (via
+`chromium-bidi` de Puppeteer, chargé SEULEMENT avec le protocole BiDi — la
+capture lance Chrome en CDP). Corriger zod = puppeteer-core 25.19 ET
+`@sparticuz/chromium` 158 ensemble (versions appariées) : à faire le jour où
+on retouche la capture, pas avant.
+
 Historique : **deux avis de sécurité restaient ouverts**, et ils exigeaient Next 16 — deux
 majeures d'écart. « DoS via Image Optimizer » ne vise que les applications
 **auto-hébergées** : sur Vercel l'optimiseur est celui de la plateforme, donc
