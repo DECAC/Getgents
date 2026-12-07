@@ -1497,7 +1497,7 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   visiteur sans fuite, demande, bandeau ambre, acceptation, numéros échangés,
   cloche d'un visiteur, profil, carburant retenu. PAS avec Supabase ni Brevo,
   ni sur un vrai téléphone.
-  **Aller et retour sur DEUX jours (07/12, demande de l'éditeur)** : l'écran
+  **Aller et retour sur DEUX jours (07/12, demande de l'éditeur ; DÉPLOYÉ le 07/12, sans migration)** : l'écran
   « Publier » reste celui du 07/12 (UNE frise « Jour » en haut, puis les
   trains) ; la frise accepte un SECOND jour — un jour coché : aller et retour
   ce jour-là ; deux : l'aller le premier, le retour le second (« aller le 7,
@@ -1937,7 +1937,7 @@ Inscription OAuth dynamique plafonnée à 200 par heure, refus journalisés
 **Alertes Dependabot triées (07/12), mises de côté par l'éditeur** : aucune
 n'est exploitable en production. cross-spawn (critique, Windows seulement,
 via Jest) corrigé en 7.1.2 sur la branche `claude/clever-gates-2nmi25`
-(commit `5791fdd`, PAS encore sur `main`). Restent : postcss (copie interne
+(commit `5791fdd`, en production depuis le 07/12). Restent : postcss (copie interne
 de Next, construction seulement, exige Next 16), glob (Jest), zod (via
 `chromium-bidi` de Puppeteer, chargé SEULEMENT avec le protocole BiDi — la
 capture lance Chrome en CDP). Corriger zod = puppeteer-core 25.19 ET
