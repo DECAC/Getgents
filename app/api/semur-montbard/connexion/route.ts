@@ -3,15 +3,14 @@ import { timingSafeEqual } from "crypto";
 import { codeSaisi } from "@/lib/accesCode";
 import { empreinteCode, ESSAIS_MAX, normaliserEmail } from "@/lib/covoit/session";
 import { compteDeEmail, ecrireCode, lireCode } from "@/lib/server/covoit/stockage";
-import { effacerSession, enveloppe, erreur, poserSession, poserVerif } from "@/lib/server/covoit/service";
+import { effacerSession, enveloppe, erreur, poserSession } from "@/lib/server/covoit/service";
 
 export const dynamic = "force-dynamic";
 
 /**
- * POST { email, code } : vérifie le code, crée le compte au premier passage,
- * pose la session ET la preuve d'adresse (15 min) qui permet de choisir un
- * mot de passe sans l'ancien. Sert à l'inscription et à l'oubli du mot de
- * passe ; la connexion ordinaire passe par /connexion/mot-de-passe.
+ * POST { email, code } : vérifie le code, crée le compte au premier passage et
+ * pose la session (180 jours). C'est la SEULE façon de se connecter : pas de
+ * mot de passe (retiré le 07/12) — un code par nouvel appareil.
  */
 export async function POST(req: Request) {
   return enveloppe(async () => {
@@ -33,8 +32,7 @@ export async function POST(req: Request) {
     // Usage unique : le code est effacé dès qu'il a servi.
     await ecrireCode(email, { ...e, codeHash: null, codeExpire: null, essais: 0 });
     const compte = await compteDeEmail(email);
-    const r = NextResponse.json({ ok: true, complet: compte.complet, aMotDePasse: compte.aMotDePasse });
-    return poserVerif(poserSession(r, compte.id, compte.sessionVersion), compte.id);
+    return poserSession(NextResponse.json({ ok: true, complet: compte.complet }), compte.id, compte.sessionVersion);
   });
 }
 

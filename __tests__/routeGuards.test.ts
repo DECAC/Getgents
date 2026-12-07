@@ -45,12 +45,15 @@ const OUVERTES: Record<string, string> = {
   "app/api/gmail/callback/route.ts": "atterrissage OAuth Google — état signé + requireUser",
   "app/api/whatsapp/webhook/route.ts": "webhook Meta — vérifié par WHATSAPP_VERIFY_TOKEN",
   "app/api/demande-acces/route.ts": "demande d'accès d'un visiteur sans compte — champ piège et plafonds lus dans la table",
-  // Semur-Montbard : on se connecte SANS compte, par un code e-mail. Code :
-  // champ piège, 60 s entre deux envois, 8 par adresse et par jour, plafond
-  // horaire de l'instance. Connexion : 5 essais par code, usage unique.
+  // Semur-Montbard : on se connecte SANS compte Getgents ni mot de passe, par
+  // un code e-mail. Code : champ piège, 60 s entre deux envois, 8 par adresse
+  // et par jour, plafond horaire de l'instance. Connexion : 5 essais par code,
+  // usage unique. Trajets et bandeau se REGARDENT sans compte (07/12) : prénom,
+  // train, heure, commune — jamais un numéro ni une adresse (vueAnnonce).
   "app/api/semur-montbard/code/route.ts": "envoi d'un code de connexion — champ piège, plafonds par adresse et par heure",
   "app/api/semur-montbard/connexion/route.ts": "vérification du code (5 essais, usage unique) puis session signée",
-  "app/api/semur-montbard/connexion/mot-de-passe/route.ts": "connexion par mot de passe — message unique, blocage après 5 échecs, plafond par IP",
+  "app/api/semur-montbard/etat/route.ts": "trajets vus par un visiteur : prénom, train, heure, commune — numéros et adresses filtrés par vueAnnonce",
+  "app/api/semur-montbard/infos/route.ts": "météo et prix publics, lus en cache de 30 min",
   "app/api/inscription/route.ts": "inscription d'un visiteur sans compte — plafond INSCRIPTIONS_PLAFOND, plafond horaire, champ piège ; compte créé par la clé de service",
   // Salon collaboratif : mêmes règles que /l/<jeton>. Le jeton du lien fait
   // l'authentification (resolveCollabLink + canChat), puis l'identité du

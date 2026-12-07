@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
-import { compteConnecte, enveloppe, erreur, etatPour } from "@/lib/server/covoit/service";
+import { compteConnecte, enveloppe, etatPour } from "@/lib/server/covoit/service";
 
 export const dynamic = "force-dynamic";
 
-/** GET : le profil et les trajets des 8 prochains jours, vus par ce voyageur. */
+/**
+ * GET : les trajets des 8 prochains jours. OUVERTE (parcours allégé, 07/12) :
+ * sans session, on voit ce que voit tout le monde — prénom, train, heure,
+ * commune ; jamais un numéro ni une adresse (`vueAnnonce`). Avec session, le
+ * compte en plus, et ses propres annonces et accords.
+ */
 export async function GET() {
   return enveloppe(async () => {
     const moi = await compteConnecte();
-    if (!moi) return erreur(401, "Connectez-vous.");
-    return NextResponse.json({ compte: moi, ...(moi.complet ? await etatPour(moi) : {}) });
+    return NextResponse.json({ compte: moi, ...(await etatPour(moi)) });
   });
 }

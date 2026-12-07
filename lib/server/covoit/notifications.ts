@@ -28,7 +28,7 @@ function gabarit(titre: string, lignes: string[]): string {
     lignes.map((l) => `<p style="margin:0 0 10px">${esc(l)}</p>`).join("") +
     `<p style="margin:18px 0"><a href="${adresseService()}" style="background:#111827;color:#ffffff;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:600">Ouvrir Semur-Montbard</a></p>` +
     `<p style="color:#4B5563;font-size:13px;margin:0">Vous recevez cet e-mail parce que vous utilisez Semur-Montbard. ` +
-    `Pour ne plus en recevoir : Profil → « Me prévenir par e-mail ».</p></div>`
+    `Pour ne plus en recevoir : votre profil → « Me prévenir par e-mail ».</p></div>`
   );
 }
 
@@ -60,7 +60,8 @@ export async function prevenirNouvelleAnnonce(annonce: Annonce, auteur: Compte):
       : `${auteur.prenom} cherche une place`;
     const lignes = [
       `Pour ${quand(annonce)}.`,
-      offre ? `Départ ${annonce.depart}. Rendez-vous communiqué après accord.` : "Si vous conduisez ce jour-là, proposez-lui de l'emmener.",
+      offre ? `Départ ${annonce.depart}. Rendez-vous communiqué après accord.` : "Si vous conduisez ce jour-là, proposez-lui une place.",
+      "Vous recevez cet e-mail parce que vous suivez ce train (la cloche), ou que vous y avez une annonce.",
     ];
     const res = await Promise.all(cibles.map((c) => envoyer(c, `${titre} — ${dateLisible(annonce.jour)}`, titre, lignes, "nouvelle_annonce")));
     const n = res.filter(Boolean).length;
@@ -75,7 +76,7 @@ export async function prevenirNouvelleAnnonce(annonce: Annonce, auteur: Compte):
 /** Une demande d'accord vient d'arriver : l'auteur de l'annonce est prévenu. */
 export async function prevenirDemande(annonce: Annonce, auteur: Compte, demandeur: Compte): Promise<void> {
   const offre = annonce.sorte === "offre";
-  const titre = offre ? `${demandeur.prenom} demande une place` : `${demandeur.prenom} propose de vous emmener`;
+  const titre = offre ? `${demandeur.prenom} demande une place` : `${demandeur.prenom} vous propose une place`;
   await envoyer(auteur, titre, titre, [`Pour ${quand(annonce)}.`, "Acceptez ou refusez dans l'application. Vos numéros ne sont échangés qu'après votre accord."], "demande");
 }
 
@@ -91,6 +92,13 @@ export async function prevenirReponse(annonce: Annonce, auteur: Compte, demandeu
 export async function prevenirAnnulation(annonce: Annonce, qui: Compte, autre: Compte): Promise<void> {
   const titre = `${qui.prenom} a annulé`;
   await envoyer(autre, titre, titre, [`Le trajet prévu pour ${quand(annonce)} n'a plus lieu.`, "Regardez dans l'application si d'autres trajets sont proposés."], "annulation");
+}
+
+/** L'auteur a modifié son offre : les passagers acceptés lisent la nouvelle heure et le nouveau lieu. */
+export async function prevenirModification(annonce: Annonce, auteur: Compte, passagers: Compte[]): Promise<void> {
+  const titre = `${auteur.prenom} a modifié le rendez-vous`;
+  const lignes = [`Pour ${quand(annonce)} : ${annonce.depart}, ${annonce.adresse}.`, `${annonce.places} place${(annonce.places ?? 0) > 1 ? "s" : ""} en tout.`];
+  for (const p of passagers) await envoyer(p, titre, titre, lignes, "modification");
 }
 
 /** Une annonce avec des accords est annulée par son auteur : chacun est prévenu. */

@@ -3,9 +3,10 @@
  *
  * Les voyageurs n'ont PAS de compte Getgents : un compte Supabase ferait d'eux
  * des comptes « Getgents Pages » (rubrique Pages ouverte, plafond
- * d'inscriptions contourné). Inscription par un code reçu par e-mail, puis
- * connexion par e-mail et mot de passe ; le cookie signé porte l'identifiant
- * du voyageur, la version de sa session et une échéance.
+ * d'inscriptions contourné). Connexion par un code reçu par e-mail, SANS mot
+ * de passe (retiré le 07/12) : un code par nouvel appareil, puis on reste
+ * connecté. Le cookie signé porte l'identifiant du voyageur, la version de sa
+ * session et une échéance.
  */
 import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
 
@@ -28,8 +29,8 @@ export function normaliserEmail(v: unknown): string | null {
 
 /**
  * Cookie de session : `id.version.echeance.signature`. La version est celle
- * du compte (`session_version`) au moment de la connexion : un nouveau mot de
- * passe l'incrémente, et les sessions des autres appareils tombent.
+ * du compte (`session_version`) au moment de la connexion : l'incrémenter fait
+ * tomber les sessions de tous les appareils.
  * Les cookies d'avant le mot de passe (`id.echeance.signature`) restent lus,
  * en version 0 — personne n'est déconnecté par la mise à jour.
  */
@@ -68,25 +69,4 @@ export function lireSession(cle: string, valeur: string | undefined, maintenant 
   const expire = Number(exp);
   if (!id || !sig || !Number.isInteger(version) || version < 0 || !Number.isFinite(expire) || expire < maintenant) return null;
   return egales(sig, signerSession(cle, id, version, expire).split(".")[3]) ? { id, version } : null;
-}
-
-/**
- * Preuve d'adresse, posée quand un code e-mail est validé (15 min) : elle
- * permet de choisir un mot de passe SANS l'ancien — inscription et oubli.
- * Signée sur un autre préfixe que la session : l'une ne vaut jamais l'autre.
- */
-export const COOKIE_VERIF = "gg_semur_montbard_verif";
-export const DUREE_VERIF_MS = 15 * 60 * 1000;
-
-export function signerVerif(cle: string, compteId: string, expire: number): string {
-  const sig = createHmac("sha256", cle).update(`semur-montbard-verif:${compteId}:${expire}`).digest("base64url");
-  return `${compteId}.${expire}.${sig}`;
-}
-
-export function lireVerif(cle: string, valeur: string | undefined, maintenant = Date.now()): string | null {
-  if (!cle || !valeur) return null;
-  const [id, exp, sig, reste] = valeur.split(".");
-  const expire = Number(exp);
-  if (reste !== undefined || !id || !sig || !Number.isFinite(expire) || expire < maintenant) return null;
-  return egales(sig, signerVerif(cle, id, expire).split(".")[2]) ? id : null;
 }

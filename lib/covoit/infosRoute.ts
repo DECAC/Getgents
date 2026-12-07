@@ -81,6 +81,15 @@ export const STATIONS = [
   { id: "inter-montbard", nom: "Intermarché · Montbard", cp: "21500", motsAdresse: ["cote"] },
 ] as const;
 
+/** Nom court, pour la ligne « le moins cher » du bandeau (qui doit tenir sur une ligne de téléphone). */
+export const NOM_COURT: Record<string, string> = {
+  "inter-semur": "Intermarché Semur",
+  "avia-semur": "Avia Semur",
+  "total-semur": "Total Semur",
+  "total-crepand": "Total Crépand",
+  "inter-montbard": "Intermarché Montbard",
+};
+
 export const CHAMP_PRIX: Record<Exclude<Carburant, "electrique">, string> = { gazole: "gazole", e10: "e10", sp98: "sp98" };
 export const NOM_CARBURANT: Record<Carburant, string> = { gazole: "Gazole", e10: "SP95-E10", sp98: "SP98", electrique: "Électrique" };
 
@@ -147,12 +156,12 @@ export function rapprocherStations(enregistrements: unknown[]): PrixStation[] {
 }
 
 /** La station la moins chère pour un carburant, ou null. */
-export function moinsChere(stations: PrixStation[], carburant: Carburant): { nom: string; prix: number } | null {
+export function moinsChere(stations: PrixStation[], carburant: Carburant): { id: string; nom: string; prix: number } | null {
   if (carburant === "electrique") return null;
-  let meilleure: { nom: string; prix: number } | null = null;
+  let meilleure: { id: string; nom: string; prix: number } | null = null;
   for (const s of stations) {
     const p = s.prix[carburant];
-    if (p !== undefined && (!meilleure || p < meilleure.prix)) meilleure = { nom: s.nom, prix: p };
+    if (p !== undefined && (!meilleure || p < meilleure.prix)) meilleure = { id: s.id, nom: s.nom, prix: p };
   }
   return meilleure;
 }

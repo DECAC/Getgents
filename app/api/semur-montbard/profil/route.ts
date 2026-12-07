@@ -5,7 +5,7 @@ import { effacerSession, enveloppe, erreur, idConnecte } from "@/lib/server/covo
 
 export const dynamic = "force-dynamic";
 
-/** PUT : enregistre le profil. */
+/** PUT { prenom, telephone, notifEmail } : la « Dernière étape » de l'inscription, puis le profil. */
 export async function PUT(req: Request) {
   return enveloppe(async () => {
     const id = await idConnecte();

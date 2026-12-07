@@ -1,9 +1,11 @@
 import { ajouterJours, changementsAAnnoncer, dateLisible, jourSemaine, libelleComplet, periodeLe, trainParId, trainsDuJour, TRAINS } from "@/lib/covoit/horaires";
 import {
+  basculerSuivi,
   communeDe,
   destinatairesChangement,
   destinatairesNouvelleAnnonce,
   lireAnnonce,
+  lireModification,
   lireProfil,
   normaliserTelephone,
   placesRestantes,
@@ -15,26 +17,17 @@ import {
 } from "@/lib/covoit/regles";
 import { alerteMatin, lireOpenMeteo, moinsChere, rapprocherStations, type HeureMeteo } from "@/lib/covoit/infosRoute";
 import { createHmac } from "crypto";
-import { lireSession, lireVerif, normaliserEmail, signerSession, signerVerif } from "@/lib/covoit/session";
-import { hacherMotDePasse, lireMotDePasse, lireNom, verifierMotDePasse } from "@/lib/covoit/motDePasse";
+import { lireSession, normaliserEmail, signerSession } from "@/lib/covoit/session";
 
 const compte = (id: string, extra: Partial<Compte> = {}): Compte => ({
   id,
   email: `${id}@exemple.fr`,
   complet: true,
-  nom: "",
-  aMotDePasse: true,
   sessionVersion: 0,
   prenom: id,
   telephone: "06 12 34 56 78",
-  frequence: "regulier",
-  rythme: "fixes",
-  jours: [1, 2, 4],
-  role: "les2",
-  trainAller: "aller-0705",
-  trainRetour: "retour-soir",
-  carburant: "gazole",
   notifEmail: true,
+  trainsSuivis: [],
   ...extra,
 });
 
@@ -91,13 +84,30 @@ describe("saisies", () => {
     expect(telephoneInternational("06 12 34 56 78")).toBe("+33612345678");
   });
 
-  it("profil : un régulier à jours fixes doit cocher un jour ; un train du mauvais sens est ignoré", () => {
-    const base = { prenom: " Claire ", telephone: "0611223344", frequence: "regulier", rythme: "fixes", role: "passager" };
-    expect(lireProfil({ ...base, jours: [] }).ok).toBe(false);
-    const ok = lireProfil({ ...base, jours: [2, 2, 9, 1], trainAller: "retour-soir", trainRetour: "retour-soir" });
-    expect(ok.ok && ok.valeur).toMatchObject({ prenom: "Claire", jours: [1, 2], trainAller: null, trainRetour: "retour-soir", carburant: "gazole" });
-    const occ = lireProfil({ ...base, frequence: "occasionnel", jours: [1] });
-    expect(occ.ok && occ.valeur).toMatchObject({ rythme: null, jours: [] });
+  it("profil : prénom et téléphone, rien d'autre ; l'e-mail est activé par défaut", () => {
+    expect(lireProfil({ prenom: " ", telephone: "0611223344" }).ok).toBe(false);
+    expect(lireProfil({ prenom: "Claire", telephone: "12" }).ok).toBe(false);
+    const ok = lireProfil({ prenom: " Claire ", telephone: "0611223344", role: "passager", nom: "Martin" });
+    expect(ok.ok && ok.valeur).toEqual({ prenom: "Claire", telephone: "06 11 22 33 44", notifEmail: true });
+    const muet = lireProfil({ prenom: "Claire", telephone: "0611223344", notifEmail: false });
+    expect(muet.ok && muet.valeur.notifEmail).toBe(false);
+  });
+
+  it("cloches : un train connu, ajouté ou retiré, dans l'ordre de l'horaire", () => {
+    expect(basculerSuivi(["retour-soir"], "aller-0705", true)).toEqual(["aller-0705", "retour-soir"]);
+    expect(basculerSuivi(["aller-0705", "aller-0705"], "aller-0705", true)).toEqual(["aller-0705"]);
+    expect(basculerSuivi(["aller-0705", "retour-soir"], "aller-0705", false)).toEqual(["retour-soir"]);
+    expect(basculerSuivi(["supprime-depuis"], "retour-soir", true)).toEqual(["retour-soir"]);
+  });
+
+  it("modifier une offre : pas sous le nombre de passagers acceptés", () => {
+    const m = { places: 1, depart: "06:40", adresse: "Place Notre-Dame, 21140 Semur-en-Auxois" };
+    expect(lireModification(m, 0).ok).toBe(true);
+    const refus = lireModification(m, 2);
+    expect(refus.ok).toBe(false);
+    expect(!refus.ok && refus.erreur).toContain("2 passagers sont déjà acceptés");
+    expect(lireModification({ ...m, depart: "6h40" }, 0).ok).toBe(false);
+    expect(lireModification({ ...m, places: 7 }, 0).ok).toBe(false);
   });
 
   it("annonce : jour dans l'horizon, train en circulation, offre complète", () => {
@@ -139,10 +149,17 @@ describe("ce que chacun voit", () => {
     expect(JSON.stringify(vJ)).not.toContain("06 11");
     const vM = vueAnnonce(annonce("a1"), accords, comptes, "marc");
     expect(vM.recus).toEqual([
-      { id: "x", prenom: "sophie", statut: "acceptee", telephone: "06 11 22 33 44" },
-      { id: "y", prenom: "julien", statut: "envoyee", telephone: null },
+      { id: "x", prenom: "sophie", statut: "acceptee", telephone: "06 11 22 33 44", creeLe: "" },
+      { id: "y", prenom: "julien", statut: "envoyee", telephone: null, creeLe: "" },
     ]);
     expect(vM.restantes).toBe(2);
+  });
+
+  it("un visiteur sans compte voit ce que voit tout le monde, même d'une annonce acceptée", () => {
+    const accords = [accord("x", "sophie", "acceptee")];
+    const v = vueAnnonce(annonce("a1"), accords, comptes, null);
+    expect(v).toMatchObject({ estMoi: false, monAccord: null, contact: null, adresse: null, recus: [], lieu: "Semur-en-Auxois", auteur: "marc" });
+    expect(JSON.stringify(v)).not.toMatch(/06 \d\d|Tanneries/);
   });
 
   it("places restantes : seules les acceptées comptent", () => {
@@ -151,16 +168,14 @@ describe("ce que chacun voit", () => {
 });
 
 describe("qui prévenir", () => {
-  it("une offre : les passagers réguliers de ce train ce jour-là, et ceux qui le cherchent", () => {
+  it("une offre : ceux qui suivent ce train (tous les jours), et ceux qui le cherchent ce jour-là", () => {
     const comptes = [
-      compte("marc"),
-      compte("sophie", { role: "passager" }), // mardi, train habituel : oui
-      compte("paul", { role: "passager", jours: [3] }), // pas le mardi
-      compte("lea", { role: "conducteur" }), // ne monte pas
-      compte("zoe", { role: "passager", trainAller: "aller-0805" }), // autre train
-      compte("tom", { frequence: "occasionnel", rythme: null, jours: [], trainAller: null }), // cherche ce train
-      compte("ana", { role: "passager", notifEmail: false }),
-      compte("eve", { role: "passager", complet: false }),
+      compte("marc", { trainsSuivis: ["aller-0705"] }), // l'auteur : jamais
+      compte("sophie", { trainsSuivis: ["aller-0705"] }),
+      compte("zoe", { trainsSuivis: ["aller-0805"] }), // autre train
+      compte("tom"), // cherche ce train
+      compte("ana", { trainsSuivis: ["aller-0705"], notifEmail: false }),
+      compte("eve", { trainsSuivis: ["aller-0705"], complet: false }),
     ];
     const offre = annonce("a1");
     const demandeTom = annonce("d1", { compteId: "tom", sorte: "demande", places: null, depart: null, adresse: null });
@@ -168,8 +183,8 @@ describe("qui prévenir", () => {
     expect(ids.sort()).toEqual(["sophie", "tom"]);
   });
 
-  it("une demande : les conducteurs réguliers, et ceux qui proposent ce train avec une place", () => {
-    const comptes = [compte("tom", { role: "passager" }), compte("marc", { role: "conducteur" }), compte("lea", { role: "passager" }), compte("max", { role: "conducteur", jours: [5], trainAller: null })];
+  it("une demande : ceux qui suivent ce train, et ceux qui le proposent avec une place libre", () => {
+    const comptes = [compte("tom"), compte("marc", { trainsSuivis: ["aller-0705"] }), compte("lea"), compte("max")];
     const demande = annonce("d1", { compteId: "tom", sorte: "demande", places: null });
     const offreMax = annonce("o1", { compteId: "max" });
     const ids = destinatairesNouvelleAnnonce(demande, comptes, [demande, offreMax], []).map((c) => c.id);
@@ -179,8 +194,8 @@ describe("qui prévenir", () => {
     expect(plein).toEqual(["marc"]);
   });
 
-  it("un changement d'horaire : train habituel, annonces et accords sur ce train", () => {
-    const comptes = [compte("a"), compte("b", { trainRetour: null }), compte("c", { trainRetour: null }), compte("d", { trainRetour: null })];
+  it("un changement d'horaire : train suivi, annonces et accords sur ce train", () => {
+    const comptes = [compte("a", { trainsSuivis: ["retour-soir"] }), compte("b"), compte("c"), compte("d")];
     const an = annonce("r1", { compteId: "b", trainId: "retour-soir", jour: "2026-12-14" });
     const avant = annonce("r0", { compteId: "d", trainId: "retour-soir", jour: "2026-12-10" });
     const ids = destinatairesChangement("retour-soir", "2026-12-13", comptes, [an, avant], [accord("q", "c", "acceptee", "r1")]).map((c) => c.id);
@@ -218,7 +233,7 @@ describe("bandeau route et carburant", () => {
     ]);
     expect(st.map((x) => x.id)).toEqual(["inter-semur", "total-semur", "total-crepand"]);
     expect(st.every((x) => x.connue)).toBe(true);
-    expect(moinsChere(st, "gazole")).toEqual({ nom: "TotalEnergies · Semur, route de Dijon", prix: 1.669 });
+    expect(moinsChere(st, "gazole")).toMatchObject({ nom: "TotalEnergies · Semur, route de Dijon", prix: 1.669 });
     expect(moinsChere(st, "e10")?.nom).toBe("Intermarché · Semur");
     expect(moinsChere(st, "sp98")).toBeNull();
     expect(moinsChere(st, "electrique")).toBeNull();
@@ -249,40 +264,13 @@ describe("session", () => {
     expect(lireSession("k", v.replace("abc", "abd"), 1000)).toBeNull();
     expect(lireSession("", v, 1000)).toBeNull();
   });
-  it("lit encore les cookies d'avant le mot de passe, en version 0", () => {
+  it("lit encore les cookies sans version, en version 0", () => {
     const sig = createHmac("sha256", "k").update("semur-montbard:abc:2000").digest("base64url");
     expect(lireSession("k", `abc.2000.${sig}`, 1000)).toEqual({ id: "abc", version: 0 });
     expect(lireSession("k", `abc.2000.${sig}x`, 1000)).toBeNull();
   });
-  it("la preuve d'adresse ne vaut pas session, ni l'inverse", () => {
-    const v = signerVerif("k", "abc", 2000);
-    expect(lireVerif("k", v, 1000)).toBe("abc");
-    expect(lireVerif("k", v, 3000)).toBeNull();
-    expect(lireSession("k", v, 1000)).toBeNull();
-    expect(lireVerif("k", signerSession("k", "abc", 0, 2000), 1000)).toBeNull();
-  });
   it("adresse e-mail", () => {
     expect(normaliserEmail(" Claire@Exemple.FR ")).toBe("claire@exemple.fr");
     expect(normaliserEmail("pas-une-adresse")).toBeNull();
-  });
-});
-
-describe("mot de passe", () => {
-  it("haché puis vérifié, jamais en clair", async () => {
-    const h = await hacherMotDePasse("cheval-batterie");
-    expect(h.startsWith("scrypt$16384$8$1$")).toBe(true);
-    expect(h).not.toContain("cheval");
-    expect(await verifierMotDePasse("cheval-batterie", h)).toBe(true);
-    expect(await verifierMotDePasse("cheval-batteri", h)).toBe(false);
-    expect(await verifierMotDePasse("cheval-batterie", null)).toBe(false);
-    expect(await verifierMotDePasse("x", "md5$abc")).toBe(false);
-    expect(await hacherMotDePasse("cheval-batterie")).not.toBe(h); // sel
-  });
-  it("longueur seulement, prénom et nom bornés", () => {
-    expect(lireMotDePasse("court").ok).toBe(false);
-    expect(lireMotDePasse("huit-car").ok).toBe(true);
-    expect(lireMotDePasse("x".repeat(201)).ok).toBe(false);
-    expect(lireNom("  Jean   Pierre ", "prénom")).toEqual({ ok: true, valeur: "Jean Pierre" });
-    expect(lireNom(" ", "nom").ok).toBe(false);
   });
 });

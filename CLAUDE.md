@@ -1438,7 +1438,8 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   hebdomadaire des régulier à jours VARIABLES (aujourd'hui prévenus tous les
   jours), retards du jour (API SNCF, clé à demander ; tâche horaire trop lente
   pour ça).
-  **Comptes avec MOT DE PASSE + accueil « L'horizon » (03/12, demande de
+  **Comptes avec MOT DE PASSE + accueil « L'horizon » (03/12 — RETIRÉ le
+  07/12, voir « Parcours allégé » ci-dessous ; demande de
   l'éditeur, contre mon avis : le code seul suffisait ; DÉPLOYÉ le 03/12,
   migration 044 passée avant — sans elle TOUT le service répondrait 503,
   les colonnes sont lues partout ; `lib/covoit/motDePasse.ts`, routes `connexion/mot-de-passe`
@@ -1467,6 +1468,35 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   de `next/og` : un composant dans un `<svg>` est refusé (appeler
   `elementsHorizon()` comme une fonction), et « ⇄ » manque à la police
   (dessiné en SVG).
+  **Parcours ALLÉGÉ, SANS mot de passe (07/12, retour d'un testeur : inscription
+  trop lourde ; maquettes validées, toile
+  https://claude.ai/artifact/1ugw8GohQmRL8SfihGUCx5, planches Allégé et
+  Profil ; migration 045 à passer AVANT — sans elle TOUT le service répond 503,
+  `trains_suivis` est lue partout)**. Revient sur le mot de passe du 03/12 :
+  routes `connexion/mot-de-passe` et `compte`, `lib/covoit/motDePasse.ts` et
+  la preuve d'adresse SUPPRIMÉS ; la 045 vide `mdp_hash` (colonnes gardées).
+  Connexion = e-mail → code, c'est tout ; un compte d'avant se connecte par
+  code. On REGARDE sans compte : `etat` et `infos` sont OUVERTES (liste
+  justifiée dans `routeGuards.test.ts`) ; un visiteur voit prénom, train,
+  heure, commune — jamais téléphone ni adresse (`vueAnnonce` avec
+  `moiId: null`, testé, et vérifié dans le HTML). Agir sans compte ouvre une
+  FEUILLE (e-mail), puis le code, puis « Dernière étape » (prénom +
+  téléphone), et l'action en attente REPREND (`agir` / `accomplir`). Fini le
+  profil de voyage (fréquence, rôle, trains habituels) : des CLOCHES ambre par
+  train (`trains_suivis`, reprise des trains habituels par la 045 ;
+  `PUT /suivis`). Prévenus d'une nouvelle annonce : les suiveurs du train
+  (TOUS les jours) + ceux qui ont l'annonce inverse ce jour-là ; un
+  changement d'horaire : suiveurs + annonces et accords sur le train. Une
+  demande suit ses trains d'office. Publication aller ET retour en une fois
+  (`POST /annonces {annonces: [1 ou 2]}`, tout validé avant de rien créer).
+  Annonce modifiable (`PATCH`, places ≥ passagers acceptés ; heure ou lieu
+  changé → e-mail aux acceptés, `prevenirModification`). Carburant choisi SUR
+  L'APPAREIL (localStorage `getgents:semur-montbard:carburant`,
+  `?carburant=`), plus en base. Vérifié au navigateur (mémoire locale, iPhone
+  émulé, deux voyageurs) : feuille, code, dernière étape, aller + retour,
+  visiteur sans fuite, demande, bandeau ambre, acceptation, numéros échangés,
+  cloche d'un visiteur, profil, carburant retenu. PAS avec Supabase ni Brevo,
+  ni sur un vrai téléphone.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail
