@@ -398,8 +398,11 @@
   flex-wrap: wrap;
 }
 
+/* Base de 260 px, pas 0 : avec `flex: 1` et le titre en `overflow-wrap:
+   anywhere`, le bloc rétrécissait jusqu'à ~5 px sur téléphone (une lettre par
+   ligne) au lieu de renvoyer les boutons à la ligne. */
 .enteteTexte {
-  flex: 1;
+  flex: 1 1 260px;
   min-width: 0;
 }
 
