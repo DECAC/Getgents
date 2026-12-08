@@ -1124,6 +1124,36 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   `utilise` de `GET /fichiers`) — cas d'un son INTÉGRÉ au code en `data:` :
   il faut alors demander à Claude (`mettre_a_jour_page`) d'appeler le fichier
   par son nom. Le connecteur ne peut PAS envoyer de fichier (texte seulement).
+- **Chat INTÉGRÉ d'une page : `window.claude.complete` servi par l'assistant**
+  (08/12, demande de l'éditeur après son CV « candidat qu'on interroge » pour
+  Dust ; `useAssistantIntegre`, `lib/server/assistantPage.ts`,
+  `app/api/pages/[id]/assistant`, aucune migration). Une page qui DESSINE sa
+  propre conversation garde son interface ; l'amorce définit
+  `window.claude.complete` (chaîne ou historique `{role, content}`), relayé
+  au parent (`assistant?`/`assistant!`, puis un message par question) qui
+  pose la question à l'assistant de la page et rend le texte ENTIER, marqueur
+  « hors page » retiré. Même chemin que le panneau : consigne fixe, Haiku,
+  payé par l'auteur, 100 questions par lien, 500 par mois, questions gardées
+  et marquées dans l'onglet Assistant, précisions lues. Le texte de la page
+  reste la QUESTION du lecteur, jamais une consigne (sinon la page devient un
+  ChatGPT gratuit payé par l'auteur) — prix : un artefact qui attend du JSON
+  de `complete` ne marchera pas. `integre: true` ajoute à la consigne : la VOIX
+  que la page donne (première personne si elle fait parler son auteur),
+  langue de la DERNIÈRE question (vécu avec Haiku : une question anglaise
+  recevait une réponse française, consigne écrite en français), pas de méta
+  sur la page, markdown léger, pas de « Source : ». Le panneau
+  « ✦ Poser une question » s'efface quand le code appelle `complete`
+  (`utiliseChatIntegre`) ; `complete` n'est plus « branché sur Claude »
+  (`dependClaude`), signalé pour INFORMATION à l'import et au connecteur.
+  Chez l'auteur (fiche, plein écran) : sa propre route, ses questions non
+  gardées, refus explicite si l'assistant est coupé. Sans relais (assistant
+  coupé, vignette, brouillon collé) : rejet lisible en 1,5 s, dans la langue
+  de la page. La page doit savoir se REPLIER : le CV v2 de l'éditeur
+  (hors dépôt, il porte ses coordonnées) répond aux suggestions par ses
+  réponses scriptées, aux questions tapées par l'IA, et revient au mot-clé
+  si `complete` échoue. Vérifié au navigateur (mémoire locale, VRAI modèle
+  via le proxy OpenRouter) : lecteur, plein écran de l'auteur, suivi des
+  questions, assistant coupé. PAS en production.
 - **mcptry et découverte SANS jeton** (23/11 ; l'annuaire mcptry, qui
   recense le registre MCP officiel, a écrit à l'éditeur : Getgents Pages
   792ᵉ/1837 « Communication », 58/100). Deux leviers pris : (1)

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { lireArtefact } from "@/lib/server/artefactsPartages";
 import { cookies } from "next/headers";
 import VuePartage from "./VuePartage";
+import { utiliseChatIntegre } from "@/lib/mcpPartage";
 import EcranCode from "./EcranCode";
 import { ChoixLangue } from "./ChoixLangue";
 import { amorcesParDefaut, dateLisible, heureLisible, textes } from "@/lib/langueLecteur";
@@ -107,6 +108,7 @@ export default async function PagePartage(props: { params: Promise<{ jeton: stri
       jeton={a.jeton}
       titre={a.titre}
       assistant={assistant}
+      chatIntegre={utiliseChatIntegre(a.contenu)}
       amorces={amorces}
       bandeau={
         <>

@@ -23,6 +23,7 @@ export function PleinEcran({ id }: { id: string }) {
           src={src}
           titre="Aperçu en plein écran"
           stockage={{ url: `/api/pages/${encodeURIComponent(id)}/stockage`, portee: `auteur:${id}` }}
+            assistant={`/api/pages/${encodeURIComponent(id)}/assistant`}
         />
       )}
     </div>

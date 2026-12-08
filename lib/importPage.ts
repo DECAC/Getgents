@@ -113,6 +113,11 @@ export function alertesImport(contenu: string, format: FormatArtefact): AlerteIm
       niveau: "attention",
       texte: "Cette page lit ses données en direct dans Claude : chez vos destinataires, ces parties resteront vides. Demandez à Claude une version figée, avec les données écrites dans la page.",
     });
+  if (f.chatIntegre)
+    a.push({
+      niveau: "info",
+      texte: "Cette page appelle une IA (window.claude.complete) : chez Getgents, c'est l'assistant de la page qui répond, à partir de la page et de vos précisions. Il ne lit ni votre agenda ni vos e-mails. Activez-le dans l'onglet Assistant de la fiche pour que ce chat réponde.",
+    });
   if (f.abreviationSuspecte)
     a.push({ niveau: "attention", texte: "Le code contient une marque d'abréviation (« … reste du code ») : il est probablement incomplet. Recopiez l'artefact entier." });
   const d = donneesPersonnelles(contenu);

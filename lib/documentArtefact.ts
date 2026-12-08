@@ -62,6 +62,15 @@ const TETE = '<meta charset="utf-8"><meta name="viewport" content="width=device-
  * dans le navigateur de la page parente. Sans réponse en 1,5 s (vignette,
  * brouillon collé), mémoire de la page comme avant.
  *
+ * Chat intégré (08/12) : une page qui dessine sa propre conversation appelle
+ * `window.claude.complete(question)` (l'appel qu'écrit Claude pour une IA
+ * dans un artefact). La demande passe par la PAGE PARENTE (`assistant?` /
+ * `assistant!`, puis un message par question — `useAssistantIntegre`), qui
+ * la confie à l'assistant de la page : même consigne, mêmes plafonds, payé
+ * par l'auteur. Le texte envoyé reste la question du lecteur. Sans relais
+ * (assistant coupé, vignette, brouillon collé), la promesse est rejetée
+ * avec un message lisible, que la page peut afficher.
+ *
  * Toute erreur restante s'affiche dans un bandeau discret au lieu de laisser
  * une page muette : c'est le témoin de l'essai.
  *
@@ -93,6 +102,18 @@ function decider(r){if(relais!==null)return;relais=r;var f=file;file=[];f.forEac
 window.addEventListener("message",function(e){if(e.source!==parent||!e.data)return;var d=e.data;if(d.getgents==="stockage!")decider(true);else if(d.getgents==="stockage:reponse"&&attente[d.id]){var a=attente[d.id];delete attente[d.id];d.ok?a.ok(d.resultat===undefined?null:d.resultat):a.ko(new Error(d.erreur||"stockage refusé"))}});
 try{parent.postMessage({getgents:"stockage?"},"*")}catch(e){}setTimeout(function(){decider(false)},1500);
 window.storage={get:function(k,sh){return op("get",k,null,"",sh)},set:function(k,v,sh){return op("set",k,v,"",sh)},delete:function(k,sh){return op("delete",k,null,"",sh)},list:function(p,sh){return op("list",null,null,p,sh)}};
+})();}
+if(!window.claude||typeof window.claude.complete!=="function"){(function(){
+var relais=null,file=[],attente=Object.create(null),seq=0,demande=false,en=/^en/i.test(document.documentElement.getAttribute("lang")||"");
+function err(fr,e){return new Error(en?e:fr)}
+function absent(){return err("L'assistant n'est pas disponible sur cette page.","The assistant is not available on this page.")}
+function envoyer(m,ok,ko){var id="a"+(++seq);attente[id]={ok:ok,ko:ko};try{parent.postMessage({getgents:"assistant",id:id,messages:m},"*")}catch(e){delete attente[id];ko(absent());return}setTimeout(function(){if(attente[id]){delete attente[id];ko(err("L'assistant n'a pas répondu à temps.","The assistant did not answer in time."))}},120000)}
+function decider(r){if(relais!==null)return;relais=r;var f=file;file=[];f.forEach(function(x){x()})}
+window.addEventListener("message",function(e){if(e.source!==parent||!e.data)return;var d=e.data;if(d.getgents==="assistant!")decider(true);else if(d.getgents==="assistant:reponse"&&attente[d.id]){var a=attente[d.id];delete attente[d.id];d.ok?a.ok(String(d.texte==null?"":d.texte)):a.ko(d.erreur?new Error(String(d.erreur)):err("L'assistant n'a pas pu répondre.","The assistant could not answer."))}});
+function texte(c){return typeof c==="string"?c:c==null?"":Array.isArray(c)?c.map(function(x){return x&&typeof x.text==="string"?x.text:""}).join(""):String(c)}
+function complete(p){var m=Array.isArray(p)?p.map(function(x){return{role:x&&x.role==="assistant"?"assistant":"user",content:texte(x&&x.content)}}):[{role:"user",content:texte(p)}];
+return new Promise(function(ok,ko){if(relais===false)return ko(absent());if(relais===true)return envoyer(m,ok,ko);file.push(function(){relais?envoyer(m,ok,ko):ko(absent())});if(!demande){demande=true;try{parent.postMessage({getgents:"assistant?"},"*")}catch(e){}setTimeout(function(){decider(false)},1500)}})}
+try{if(!window.claude)window.claude={};window.claude.complete=complete}catch(e){try{Object.defineProperty(window,"claude",{value:{complete:complete},configurable:true})}catch(x){}}
 })();}
 var vues=0;function signaler(m){if(vues++>2)return;function poser(){var b=document.createElement("div");b.setAttribute("data-getgents-erreur","");b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;padding:8px 12px;border-radius:8px;background:#fff4f2;color:#7a1c12;font:12px/1.4 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.15)";b.textContent="Erreur dans l'artefact : "+m;(document.body||document.documentElement).appendChild(b)}document.body?poser():document.addEventListener("DOMContentLoaded",poser)}
 var pmax=-1;function mesurer(e,force){try{var t=e&&e.target&&e.target!==document&&e.target.scrollHeight?e.target:document.scrollingElement||document.documentElement;var h=t.scrollHeight,v=t===document.scrollingElement||t===document.documentElement?window.innerHeight:t.clientHeight;if(!h)return;var p=Math.min(100,Math.round((t.scrollTop+v)/h*100));if(p>pmax+4||(p===100&&pmax<100)||force){pmax=Math.max(pmax,p);parent.postMessage({getgents:"profondeur",v:pmax},"*")}}catch(x){}}

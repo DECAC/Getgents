@@ -54,8 +54,12 @@ export interface Fidelite {
    * chez le client, il s'affichera VIDE. Vécu au premier essai (12/11) : un
    * « Poste de pilotage » branché sur l'agenda et les e-mails, partagé tel quel.
    * `window.storage` n'en est PLUS (23/11) : Getgents le sert (votes communs).
+   * `window.claude.complete` non plus (08/12) : servi par l'assistant de la
+   * page quand l'auteur l'a activé (`utiliseChatIntegre`).
    */
   dependClaude: boolean;
+  /** La page appelle une IA (`window.claude.complete`) : c'est l'assistant de la page qui répondra. */
+  chatIntegre: boolean;
   /** Adresses e-mail et téléphones écrits dans la page (repérage simple). */
   donnees: DonneesPersonnelles;
   /** Fichiers locaux (musique, photo…) que la page appelle par leur nom : à joindre depuis la fiche. */
@@ -77,6 +81,25 @@ const ABREVIATIONS = [
 /** Ce qu'on peut dire de la copie reçue, sans l'original sous les yeux. */
 const APPELS_CLAUDE = [/\bwindow\.claude\b/, /depuis claude\.ai/i, /\bclaude\.ai\b.{0,40}\bdonn[ée]es\b/i];
 
+/** `window.claude.complete(`, `claude.complete(`, `window.claude?.complete(`… */
+const APPEL_COMPLETE = /\b(?:window\s*\.\s*)?claude\s*\??\.\s*complete\b/g;
+
+/**
+ * La page dessine son PROPRE chat et l'appuie sur `window.claude.complete`
+ * (08/12, CV « candidat qu'on interroge ») : Getgents le sert avec
+ * l'assistant de la page, et le bouton « Poser une question » s'efface —
+ * deux assistants sur la même page seraient deux portes pour la même chose.
+ */
+export function utiliseChatIntegre(contenu: string): boolean {
+  return new RegExp(APPEL_COMPLETE.source).test(contenu);
+}
+
+/** Branchée sur Claude : `window.claude` pour AUTRE chose que `complete` (agenda, e-mails…). */
+function dependDeClaude(contenu: string): boolean {
+  const sansComplete = contenu.replace(APPEL_COMPLETE, "");
+  return APPELS_CLAUDE.some((re) => re.test(sansComplete));
+}
+
 export function controleFidelite(contenu: string, format: FormatArtefact): Fidelite {
   const net = contenu.trim();
   let finPresente: boolean | null = null;
@@ -88,7 +111,8 @@ export function controleFidelite(contenu: string, format: FormatArtefact): Fidel
     lignes: contenu === "" ? 0 : contenu.split("\n").length,
     finPresente,
     abreviationSuspecte: ABREVIATIONS.some((re) => re.test(contenu)),
-    dependClaude: APPELS_CLAUDE.some((re) => re.test(contenu)),
+    dependClaude: dependDeClaude(contenu),
+    chatIntegre: utiliseChatIntegre(contenu),
     donnees: donneesPersonnelles(contenu),
     fichiers: fichiersReferences(contenu),
     debut: net.slice(0, 80),
@@ -245,6 +269,8 @@ export const DESCRIPTION_OUTIL =
   "ce que la page contient, données personnelles comprises (agenda, e-mails, contacts) ; la réponse signale " +
   "les coordonnées repérées. Le stockage des artefacts (window.storage) fonctionne chez Getgents : les " +
   "données partagées (`shared`, des votes par exemple) sont communes à tous les lecteurs de la page. " +
+  "window.claude.complete fonctionne aussi quand l'assistant de la page est activé : il répond à partir de la page " +
+  "et des précisions de son auteur, et une page qui dessine sa propre conversation peut s'en servir. " +
   "Les fichiers (musique, photo, vidéo, PDF) ne passent pas par `contenu` : la page les appelle par leur nom " +
   "de fichier (src=\"musique.mp3\"), l'utilisateur les ajoute ensuite dans la fiche de la page, et l'outil " +
   "liste les noms repérés. " +
@@ -382,6 +408,10 @@ function alertesFidelite(f: Fidelite): string[] {
   if (f.dependClaude)
     alertes.push(
       "la page lit ses données EN DIRECT dans Claude : chez le client, ces blocs resteront vides. Propose une version FIGÉE (données actuelles écrites dans la page, datées), et vérifie avec l'utilisateur qu'elle ne contient rien de personnel"
+    );
+  if (f.chatIntegre)
+    alertes.push(
+      "la page appelle une IA (window.claude.complete) : chez Getgents, c'est l'assistant de la page qui répond, à partir de la page et des précisions de l'auteur ; il ne lit ni agenda ni e-mails. Il répond seulement si l'assistant de la page est activé (option `assistant`)"
     );
   return alertes;
 }

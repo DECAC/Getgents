@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adresseDirecte, useCadreAvecRepli } from "@/components/shared/useCadreAvecRepli";
 import { useStockagePartage } from "@/components/shared/useStockagePartage";
+import { useAssistantIntegre } from "@/components/shared/useAssistantIntegre";
 import AssistantDocument from "./AssistantDocument";
 import Confidentialite from "./Confidentialite";
 import EngagementLecteur from "./EngagementLecteur";
@@ -88,7 +89,8 @@ function useLecture(jeton: string, cadre: React.RefObject<HTMLIFrameElement | nu
 export default function VuePartage({
   jeton,
   titre,
-  assistant,
+  assistant: assistantActive,
+  chatIntegre,
   amorces,
   bandeau,
   auteur,
@@ -102,6 +104,12 @@ export default function VuePartage({
   jeton: string;
   titre: string;
   assistant: boolean;
+  /**
+   * La page dessine son propre chat (`window.claude.complete`, 08/12) : il est
+   * servi par l'assistant, et le panneau « Poser une question » s'efface —
+   * deux portes vers le même assistant, sur la même page, seraient confuses.
+   */
+  chatIntegre: boolean;
   amorces: string[];
   bandeau: React.ReactNode;
   /** Nom de l'auteur : montré dans « Vos données sur cette page » seulement. */
@@ -153,6 +161,10 @@ export default function VuePartage({
   const mesure = useLecture(jeton, cadre);
   // `window.storage` de l'artefact : votes communs à la page, données du lecteur sur cet appareil.
   useStockagePartage(cadre, `/api/partage/${encodeURIComponent(jeton)}/stockage`, `lien:${jeton}`);
+  // Chat dessiné par la page : ses questions vont à l'assistant du lien.
+  useAssistantIntegre(cadre, assistantActive ? `/api/partage/${encodeURIComponent(jeton)}/assistant` : null, langue);
+  // Le panneau de Getgents, seulement quand la page n'a pas son propre chat.
+  const assistant = assistantActive && !chatIntegre;
 
   const [ouvert, setOuvert] = useState(false);
   const [agrandi, setAgrandi] = useState(false);

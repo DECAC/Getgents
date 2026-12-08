@@ -1,5 +1,6 @@
 import {
   controleFidelite,
+  utiliseChatIntegre,
   corpsPublic,
   modeleMail,
   traiterMessage,
@@ -118,6 +119,23 @@ describe("contrôle de fidélité", () => {
     expect(controleFidelite("<div><p>Fragment</p></div>", "html").finPresente).toBe(true);
   });
 
+  it("un chat intégré (window.claude.complete) n'est PAS « branché sur Claude » : l'assistant de la page le sert", async () => {
+    for (const code of ["window.claude.complete(q)", "await claude.complete(`x`)", "window.claude?.complete(p)", "window . claude . complete (p)"]) {
+      const f = controleFidelite(`<script>${code}</script>`, "html");
+      expect([code, f.dependClaude, f.chatIntegre]).toEqual([code, false, true]);
+    }
+    // complete ET une autre lecture dans Claude : toujours branchée.
+    expect(controleFidelite("<script>window.claude.complete(q); window.claude.lireAgenda()</script>", "html").dependClaude).toBe(true);
+    expect(controleFidelite(PAGE, "html").chatIntegre).toBe(false);
+    expect(utiliseChatIntegre("<p>completer le claude</p>")).toBe(false);
+    const r = (await traiterMessage(
+      appel({ titre: "CV", contenu: "<html><body><script>window.claude.complete('x')</script></body></html>", format: "html", destinataire: "x" }),
+      contexte()
+    )) as { result: { content: { text: string }[] } };
+    expect(r.result.content[0].text).toMatch(/assistant de la page qui répond/);
+    expect(r.result.content[0].text).not.toMatch(/version FIGÉE/);
+  });
+
   it("repère les abréviations typiques d'un modèle", () => {
     expect(controleFidelite("function a() {}\n// ... rest of the code\n", "react").abreviationSuspecte).toBe(true);
     expect(controleFidelite("<body><!-- ... --></body>", "html").abreviationSuspecte).toBe(true);
@@ -126,13 +144,13 @@ describe("contrôle de fidélité", () => {
   });
 
   it("repère un artefact qui lit ses données dans Claude, et le signale au modèle", async () => {
-    expect(controleFidelite("<script>const r = await window.claude.complete('agenda')</script>", "html").dependClaude).toBe(true);
+    expect(controleFidelite("<script>const r = await window.claude.lireAgenda()</script>", "html").dependClaude).toBe(true);
     // window.storage est servi par Getgents depuis le 23/11 (votes communs) : plus bloquant.
     expect(controleFidelite("<script>const r = await window.storage.get('votes', true)</script>", "html").dependClaude).toBe(false);
     expect(controleFidelite("<p>Ouvre la page depuis claude.ai pour voir les données.</p>", "html").dependClaude).toBe(true);
     expect(controleFidelite(PAGE, "html").dependClaude).toBe(false);
     const r = (await traiterMessage(
-      appel({ titre: "Pilotage", contenu: "<html><body><script>window.claude.complete('x')</script></body></html>", format: "html", destinataire: "x" }),
+      appel({ titre: "Pilotage", contenu: "<html><body><script>window.claude.lireAgenda()</script></body></html>", format: "html", destinataire: "x" }),
       contexte()
     )) as { result: { content: { text: string }[] } };
     expect(r.result.content[0].text).toMatch(/version FIGÉE/);

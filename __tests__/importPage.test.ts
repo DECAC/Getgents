@@ -41,10 +41,16 @@ describe("créer une page par collage", () => {
   it("alerte sans bloquer, sauf contenu vide", () => {
     expect(alertesImport("", "html")[0].niveau).toBe("bloquant");
     expect(alertesImport(html, "html")).toEqual([]);
-    const a = alertesImport('<p>marie@acme.fr</p><script>window.claude.complete("x")</script>', "html");
+    const a = alertesImport('<p>marie@acme.fr</p><script>window.claude.lireAgenda("x")</script>', "html");
     expect(a.map((x) => x.niveau)).toEqual(["attention", "attention"]);
     expect(a.map((x) => x.texte).join(" ")).toMatch(/Claude/);
     expect(a.map((x) => x.texte).join(" ")).toMatch(/marie@acme\.fr/);
+  });
+
+  it("un chat intégré est signalé pour information, sans alerte « branchée sur Claude »", () => {
+    const a = alertesImport('<script>window.claude.complete("x")</script>', "html");
+    expect(a.map((x) => x.niveau)).toEqual(["info"]);
+    expect(a[0].texte).toMatch(/onglet Assistant/);
   });
 
   it("le connecteur voit aussi les coordonnées", () => {

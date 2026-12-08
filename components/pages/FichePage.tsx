@@ -395,6 +395,7 @@ export function FichePage({ id }: { id: string }) {
             src={`/api/pages/${encodeURIComponent(page.id)}/apercu?v=${page.version}&f=${rafraichi}`}
             titre={`Aperçu — ${page.titre}`}
             stockage={{ url: `/api/pages/${encodeURIComponent(page.id)}/stockage`, portee: `auteur:${page.id}` }}
+            assistant={`/api/pages/${encodeURIComponent(page.id)}/assistant`}
           />
         </section>
 
