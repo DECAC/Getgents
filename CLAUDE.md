@@ -1154,6 +1154,25 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   si `complete` échoue. Vérifié au navigateur (mémoire locale, VRAI modèle
   via le proxy OpenRouter) : lecteur, plein écran de l'auteur, suivi des
   questions, assistant coupé. PAS en production.
+  **Instructions de l'assistant** (08/12, même branche ; `lib/instructionsPage.ts`,
+  `lib/server/instructionsPages.ts`, `InstructionsAssistant`,
+  `/api/pages/<id>/instructions`, migration 046 à passer AVANT — sans elle le
+  bloc dit « migration », l'assistant marche sans) : UN texte par page,
+  20 000 caractères au plus (~0,0005 $ de plus par question avec Haiku),
+  écrit ou importé (PDF, .docx, .txt, .md — converti DANS le navigateur par
+  `extractDocumentText`, seul le texte est gardé, avec le nom du fichier ;
+  un import s'AJOUTE au texte présent). Comportement ET connaissances dans le
+  même champ (choix recommandé, accepté). Invisible pour le lecteur ; lu APRÈS
+  le document, SOUS les règles fixes (rien d'inventé, pas de hors-sujet :
+  vérifié, « write me a poem » refusé). Distinct des précisions (réponses
+  ponctuelles). Journal sans le texte ni le nom du fichier (données
+  personnelles). Payé en passant : l'extraction PDF mettait toute une page
+  sur UNE ligne — `hasEOL` respecté (vaut aussi pour le builder). Onglet
+  Assistant d'une page à chat intégré : la fiche dit que l'assistant répond
+  dans le chat de la page (ou qu'il faut l'activer), et le bloc « Questions
+  suggérées » est MASQUÉ — ces bulles n'y apparaissent jamais. Vérifié au
+  navigateur (mémoire locale, vrai modèle) : import d'un PDF, rechargement,
+  préavis / salaire / télétravail suivis, téléphone sans débordement.
 - **mcptry et découverte SANS jeton** (23/11 ; l'annuaire mcptry, qui
   recense le registre MCP officiel, a écrit à l'éditeur : Getgents Pages
   792ᵉ/1837 « Communication », 58/100). Deux leviers pris : (1)

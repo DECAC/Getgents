@@ -44,6 +44,7 @@ export function ActivitePage({
   repondus,
   onEtat,
   onActivite,
+  chatIntegre = false,
 }: {
   id: string;
   /** « activite » : chiffres et lectures. « assistant » : réglage, questions, suggestions, précisions. */
@@ -63,6 +64,8 @@ export function ActivitePage({
   onEtat?: (e: { ouvertures: number; questions: number; precisions: number }) => void;
   /** Les chiffres de lecture et les questions, pour le tableau de l'onglet Activité (ReponsesPage). */
   onActivite?: (a: Activite) => void;
+  /** La page dessine son propre chat : les bulles de questions suggérées ne s'y affichent jamais (08/12). */
+  chatIntegre?: boolean;
 }) {
   const [a, setA] = useState<Activite | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -366,6 +369,7 @@ export function ActivitePage({
           )}
         </section>
 
+        {!chatIntegre && (
         <section className={styles.bloc} aria-label="Questions suggérées aux visiteurs">
           <h2 className={styles.blocTitre}>
             Questions suggérées aux visiteurs <small>{SUGGESTIONS_MAX} au plus, dans l&apos;assistant</small>
@@ -437,6 +441,7 @@ export function ActivitePage({
             questions auxquelles l&apos;assistant sait répondre sont proposées.
           </p>
         </section>
+        )}
 
         <section className={`${styles.bloc} ${styles.pleineLargeur}`} aria-label="Précisions de l'auteur">
           <h2 className={styles.blocTitre}>

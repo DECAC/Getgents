@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { utiliseChatIntegre } from "@/lib/mcpPartage";
 import { requireUser } from "@/lib/server/session";
 import { definirAssistantPage, detailEtContenu, nombreDePages, supprimerPage } from "@/lib/server/pages";
 import { definirProtection, protectionActive, validations } from "@/lib/server/accesPartage";
@@ -52,6 +53,8 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
         premiere,
         moi: auth.user.confirmedEmail,
         langueLecteurs,
+        // Chat dessiné par la page (window.claude.complete) : la fiche le dit, l'assistant y répond.
+        chatIntegre: utiliseChatIntegre(contenu),
       },
     },
     { headers: { "Cache-Control": "no-store" } }

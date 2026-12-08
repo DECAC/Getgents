@@ -132,9 +132,17 @@ async function extractPdf(file: File): Promise<string> {
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
     const content = await page.getTextContent();
+    // `hasEOL` marque la fin d'une ligne du PDF : sans lui, toute la page tenait sur une ligne
+    // (vécu, instructions d'un assistant importées d'un PDF, 08/12).
     const line = content.items
-      .map((it) => (typeof (it as { str?: unknown }).str === "string" ? (it as { str: string }).str : ""))
-      .join(" ");
+      .map((it) => {
+        const t = it as { str?: unknown; hasEOL?: unknown };
+        return (typeof t.str === "string" ? t.str : "") + (t.hasEOL === true ? "\n" : " ");
+      })
+      .join("")
+      .replace(/[ \t]+/g, " ")
+      .replace(/ ?\n ?/g, "\n")
+      .trim();
     parts.push(line);
   }
   return parts.join("\n\n");

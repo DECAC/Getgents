@@ -6,6 +6,7 @@ import type { ContexteLlm } from "@/lib/server/openRouterKey";
 import { contenuLigneSse, sansMarqueur } from "@/lib/activitePage";
 import { enregistrerQuestion, marquerQuestion } from "@/lib/server/activitePages";
 import { complementsDeLaPage } from "@/lib/server/complementsPages";
+import { instructionsDeLaPage } from "@/lib/server/instructionsPages";
 
 /**
  * Laisse passer le flux tel quel, en lisant au passage le DÉBUT de la
@@ -60,12 +61,27 @@ export async function repondreAssistantPage(a: {
   journal: Record<string, unknown>;
 }): Promise<Response> {
   const modele = MODELE_ASSISTANT_PAGES;
-  // Précisions de l'auteur : lues avec la page, invisibles comme telles pour le visiteur.
-  const complements = await complementsDeLaPage(a.pageId).catch((e) => {
-    console.error(JSON.stringify({ tag: "getgents:activite", event: "complements_illisibles", detail: (e as Error).message }));
-    return [];
+  // Précisions et instructions de l'auteur : lues avec la page, invisibles comme telles pour le visiteur.
+  // Illisibles : l'assistant répond quand même, avec la page.
+  const [complements, instructions] = await Promise.all([
+    complementsDeLaPage(a.pageId).catch((e) => {
+      console.error(JSON.stringify({ tag: "getgents:activite", event: "complements_illisibles", detail: (e as Error).message }));
+      return [];
+    }),
+    instructionsDeLaPage(a.pageId).catch((e) => {
+      console.error(JSON.stringify({ tag: "getgents:activite", event: "instructions_illisibles", detail: (e as Error).message }));
+      return null;
+    }),
+  ]);
+  const consigne = consigneAssistant({
+    complements,
+    instructions: instructions?.texte,
+    titre: a.titre,
+    format: a.format,
+    contenu: a.contenu,
+    dateFigee: a.dateFigee,
+    integre: a.integre,
   });
-  const consigne = consigneAssistant({ complements, titre: a.titre, format: a.format, contenu: a.contenu, dateFigee: a.dateFigee, integre: a.integre });
   console.log(
     JSON.stringify({
       tag: "getgents:partage",
@@ -74,6 +90,7 @@ export async function repondreAssistantPage(a: {
       integre: a.integre,
       consigneCaracteres: consigne.length,
       complements: complements.length,
+      instructions: instructions?.texte.length ?? 0,
       historique: a.historique.length,
       modele,
     })

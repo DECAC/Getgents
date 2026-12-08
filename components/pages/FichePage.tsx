@@ -21,6 +21,7 @@ import { BlocFichiers } from "./BlocFichiers";
 import { AdapterExemple } from "./AdapterExemple";
 import { INVITES_MAX, lienWhatsApp, messageWhatsApp } from "@/lib/groupesPages";
 import { ReponsesPage } from "./ReponsesPage";
+import { InstructionsAssistant } from "./InstructionsAssistant";
 import styles from "./pages.module.css";
 
 interface Destinataire {
@@ -55,6 +56,8 @@ interface Detail {
   groupes?: Record<string, string[]>;
   /** Langue des lecteurs (lot anglais 1). */
   langueLecteurs?: LangueLecteurs;
+  /** La page dessine son propre chat (`window.claude.complete`) : l'assistant y répond (08/12). */
+  chatIntegre?: boolean;
 }
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
@@ -317,6 +320,7 @@ export function FichePage({ id }: { id: string }) {
           id={page.id}
           vue={onglet === "assistant" ? "assistant" : "activite"}
           assistantActif={page.assistant}
+          chatIntegre={page.chatIntegre}
           onMessage={signaler}
           onSansReponse={setSansReponse}
           onEtat={setEtatActivite}
@@ -325,6 +329,7 @@ export function FichePage({ id }: { id: string }) {
           onActivite={setActivite}
           onVoirAssistant={() => setOnglet("assistant")}
           interrupteur={
+            <>
           <section className={styles.bloc}>
                 <h2 className={styles.blocTitre}>Assistant IA</h2>
                 <label className={styles.interrupteur}>
@@ -348,8 +353,17 @@ export function FichePage({ id }: { id: string }) {
                     }
                   />
                 </label>
+                {page.chatIntegre && (
+                  <p className={styles.chatIntegre}>
+                    {page.assistant
+                      ? "Cette page a son propre chat : l'assistant y répond. Le bouton « Poser une question » de Getgents n'est pas affiché, pour ne pas faire doublon."
+                      : "Cette page a son propre chat : activez l'assistant pour qu'il y réponde. Sinon, le chat garde le comportement prévu par son code (réponses écrites d'avance, ou message d'indisponibilité)."}
+                  </p>
+                )}
               </section>
-              }
+              <InstructionsAssistant pageId={page.id} onMessage={signaler} />
+            </>
+          }
         />
       </div>
       {onglet === "page" && (exemple || page.premiere) && etatActivite && (
