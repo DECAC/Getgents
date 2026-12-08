@@ -1153,7 +1153,8 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   réponses scriptées, aux questions tapées par l'IA, et revient au mot-clé
   si `complete` échoue. Vérifié au navigateur (mémoire locale, VRAI modèle
   via le proxy OpenRouter) : lecteur, plein écran de l'auteur, suivi des
-  questions, assistant coupé. PAS en production.
+  questions, assistant coupé. **DÉPLOYÉ le 08/12** (avec les instructions,
+  migration 046 passée avant), essai réel À FAIRE.
   **Instructions de l'assistant** (08/12, même branche ; `lib/instructionsPage.ts`,
   `lib/server/instructionsPages.ts`, `InstructionsAssistant`,
   `/api/pages/<id>/instructions`, migration 046 à passer AVANT — sans elle le
@@ -1172,7 +1173,8 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   dans le chat de la page (ou qu'il faut l'activer), et le bloc « Questions
   suggérées » est MASQUÉ — ces bulles n'y apparaissent jamais. Vérifié au
   navigateur (mémoire locale, vrai modèle) : import d'un PDF, rechargement,
-  préavis / salaire / télétravail suivis, téléphone sans débordement.
+  préavis / salaire / télétravail suivis, téléphone sans débordement. **DÉPLOYÉ
+  le 08/12**, migration 046 passée, essai réel À FAIRE.
 - **mcptry et découverte SANS jeton** (23/11 ; l'annuaire mcptry, qui
   recense le registre MCP officiel, a écrit à l'éditeur : Getgents Pages
   792ᵉ/1837 « Communication », 58/100). Deux leviers pris : (1)
