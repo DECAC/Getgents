@@ -1766,6 +1766,16 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
 
 ## Pièges déjà payés
 
+- **Un lien d'une page partagée qui ouvre une « page cassée » = navigation
+  DANS le cadre bloquée par `frame-src`** (09/12, « Classic CV (PDF) » du CV
+  Dust). La CSP de Getgents n'admet dans le cadre que ses propres domaines :
+  un fichier joint (adresse signée du stockage) ou un site externe ouvert sans
+  `target="_blank"` tombait. L'amorce (`AMORCE_ARTEFACT`) ouvre désormais tout
+  lien vers une AUTRE origine dans un nouvel onglet (`liensArtefact.test.ts`).
+  Vérifié au navigateur (lien de partage local) : page d'erreur + violation
+  CSP sans le correctif, nouvel onglet avec. Ne PAS « réparer » en ajoutant le
+  stockage à `frame-src` : le fichier remplacerait la page dans le cadre.
+
 - **Le plan Vercel n'est pas un détail de facturation, c'est une contrainte de
   code.** Un passage Pro → Hobby a bloqué les déploiements une heure, sans
   erreur lisible : Hobby plafonne les fonctions à **60 s** alors que **11

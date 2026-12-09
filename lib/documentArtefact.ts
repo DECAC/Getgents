@@ -78,6 +78,14 @@ const TETE = '<meta charset="utf-8"><meta name="viewport" content="width=device-
  * que le cadre affiche bien NOTRE document — sans lui, la page recharge
  * depuis getgents.ai (`useCadreAvecRepli`, domaine de contenu bloqué).
  *
+ * Liens vers une AUTRE origine (09/12, vécu : « Classic CV (PDF) » ouvrait une
+ * page cassée) : un lien sans `target` navigue DANS le cadre, et la CSP de
+ * Getgents (`frame-src`) n'y laisse entrer que ses propres domaines — un
+ * fichier joint (adresse signée du stockage), un site externe, tout tombait.
+ * Ces liens s'ouvrent désormais dans un nouvel onglet (`allow-popups`). Un
+ * lien que le code de la page gère lui-même (`preventDefault`), une ancre ou
+ * un lien vers le domaine du document ne sont pas touchés.
+ *
  * Profondeur de lecture (13/11) : le document dit à la page Getgents jusqu'où
  * il a défilé (en %, par paliers de 5), y compris dans une zone intérieure
  * qui défile. Un nombre, rien d'autre ; la page ne l'écoute que de SON cadre
@@ -91,6 +99,7 @@ const TETE = '<meta charset="utf-8"><meta name="viewport" content="width=device-
  */
 export const AMORCE_ARTEFACT = `<script>(function(){
 try{parent.postMessage({getgents:"pret"},"*")}catch(e){}
+document.addEventListener("click",function(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var t=(a.getAttribute("target")||"").toLowerCase();if(t&&t!=="_self"&&t!=="_top"&&t!=="_parent")return;var u;try{u=new URL(a.href,location.href)}catch(x){return}if(!/^https?:$/.test(u.protocol)||u.host===location.host)return;e.preventDefault();window.open(u.href,"_blank","noopener")});
 function memoire(){var d=Object.create(null);return{getItem:function(k){k=String(k);return k in d?d[k]:null},setItem:function(k,v){d[String(k)]=String(v)},removeItem:function(k){delete d[String(k)]},clear:function(){d=Object.create(null)},key:function(i){var c=Object.keys(d);return i<c.length?c[i]:null},get length(){return Object.keys(d).length}}}
 ["localStorage","sessionStorage"].forEach(function(n){var ok=false;try{ok=!!window[n];window[n].getItem("__");}catch(e){ok=false}if(!ok){try{Object.defineProperty(window,n,{value:memoire(),configurable:true})}catch(e){}}});
 if(!window.storage){(function(){
