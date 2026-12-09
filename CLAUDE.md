@@ -1773,7 +1773,8 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   `target="_blank"` tombait. L'amorce (`AMORCE_ARTEFACT`) ouvre désormais tout
   lien vers une AUTRE origine dans un nouvel onglet (`liensArtefact.test.ts`).
   Vérifié au navigateur (lien de partage local) : page d'erreur + violation
-  CSP sans le correctif, nouvel onglet avec. Ne PAS « réparer » en ajoutant le
+  CSP sans le correctif, nouvel onglet avec. DÉPLOYÉ le 09/12, essai réel
+  CONCLUANT (le PDF joint s'ouvre dans un onglet). Ne PAS « réparer » en ajoutant le
   stockage à `frame-src` : le fichier remplacerait la page dans le cadre.
 
 - **Le plan Vercel n'est pas un détail de facturation, c'est une contrainte de
