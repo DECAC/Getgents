@@ -28,6 +28,8 @@ export async function generateMetadata(props: { params: Promise<{ adresse: strin
   if (!pub) return { title: "Page introuvable · Getgents Pages", robots: { index: false, follow: false } };
   const url = `${baseUrl()}/p/${pub.adresse}`;
   const description = descriptionPublique(pub.texte) || `Page publiée par ${pub.editeur}.`;
+  // La version dans l'adresse : WhatsApp et LinkedIn gardent l'image en cache PAR ADRESSE.
+  const image = { url: `${baseUrl()}/api/public/${pub.adresse}/image?v=${pub.page.version}`, width: 1200, height: 630, alt: pub.page.titre };
   return {
     metadataBase: new URL(baseUrl()),
     title: pub.page.titre,
@@ -35,8 +37,8 @@ export async function generateMetadata(props: { params: Promise<{ adresse: strin
     alternates: { canonical: url },
     robots: { index: true, follow: true },
     authors: [{ name: pub.editeur }],
-    openGraph: { title: pub.page.titre, description, url, siteName: "Getgents Pages", type: "article", locale: "fr_FR" },
-    twitter: { card: "summary", title: pub.page.titre, description },
+    openGraph: { title: pub.page.titre, description, url, siteName: "Getgents Pages", type: "article", locale: "fr_FR", images: [image] },
+    twitter: { card: "summary_large_image", title: pub.page.titre, description, images: [image.url] },
   };
 }
 

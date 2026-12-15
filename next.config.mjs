@@ -49,9 +49,12 @@ const nextConfig = {
     "/partage/[jeton]/opengraph-image": ["./lib/og/polices/*.ttf"],
     "/semur-montbard/opengraph-image": ["./lib/og/polices/*.ttf"],
     "/api/pages/[id]/apercu-lien/image": ["./lib/og/polices/*.ttf"],
+    "/api/public/[adresse]/image": ["./lib/og/polices/*.ttf"],
     // Chromium de l'aperçu par capture : binaire compressé lu par chemin, que le traçage ne voit pas seul.
     "/api/pages/[id]/apercu-lien": ["./node_modules/@sparticuz/chromium/bin/**"],
     "/api/routines/run": ["./node_modules/@sparticuz/chromium/bin/**"],
+    // Page publique : texte rendu et image d'aperçu, à la publication et au recalcul.
+    "/api/pages/[id]/publication": ["./node_modules/@sparticuz/chromium/bin/**"],
   },
   // Chargés tels quels au moment de l'appel (binaire, `import()` dynamique), jamais empaquetés.
   serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],

@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { lirePage, pagePourLien, type Page } from "@/lib/server/pages";
 import { protectionActive } from "@/lib/server/accesPartage";
 import { contenuAvecFichiers } from "@/lib/server/fichiersPages";
-import { lireTexteRendu } from "@/lib/server/captureApercu";
+import { capturerApercuPublic, lireTexteRendu } from "@/lib/server/captureApercu";
 import { CSP_ARTEFACT, documentArtefact } from "@/lib/documentArtefact";
 import {
   MESSAGE_ADRESSE,
@@ -131,6 +131,66 @@ export async function calculerTexte(page: Page): Promise<{ texte: string; rendu:
   return { texte: texteStatique(page.contenu, page.format), rendu: false };
 }
 
+/* ---------- Image d'aperçu (og:image) ----------
+ * Rangée par VERSION dans le seau privé `pages-apercus` (migration 039, déjà
+ * là) : `<page>/public-v<n>-element.png` (élément désigné par la page) ou
+ * `-haut.png` (haut de la page). Une nouvelle version n'a pas d'image tant
+ * que la tâche horaire (ou « Recalculer ») ne l'a pas faite : la vignette
+ * montre alors le titre seul — jamais une carte périmée.
+ */
+const SEAU_APERCUS = "pages-apercus";
+const cheminImage = (pageId: string, version: number, element: boolean) => `${pageId}/public-v${version}-${element ? "element" : "haut"}.png`;
+const imagesMemoire = (): Map<string, Buffer> => {
+  const g = globalThis as unknown as { __imagesPubliques?: Map<string, Buffer> };
+  return (g.__imagesPubliques ??= new Map());
+};
+
+/** Capture et range l'image de la version courante. Ne lève jamais : un échec laisse la vignette sans image. */
+export async function calculerImage(page: Page): Promise<boolean> {
+  try {
+    const html = documentArtefact(await contenuAvecFichiers(page.id, page.contenu), page.format, page.titre, (md) => marked.parse(md, { async: false }) as string);
+    const debut = Date.now();
+    const r = await capturerApercuPublic(html, CSP_ARTEFACT);
+    journal(r.ok ? "image_faite" : "image_echouee", { duree: Date.now() - debut, ...(r.ok ? { element: r.element, octets: r.png.length } : { raison: r.raison, detail: r.detail }) });
+    if (!r.ok) return false;
+    const chemin = cheminImage(page.id, page.version, r.element);
+    const sb = getSupabaseAdmin();
+    if (!sb) {
+      imagesMemoire().set(chemin, r.png);
+      return true;
+    }
+    const { error } = await sb.storage.from(SEAU_APERCUS).upload(chemin, r.png, { contentType: "image/png", upsert: true });
+    if (error) {
+      journal("image_rangement_echoue", { detail: error.message });
+      return false;
+    }
+    // Les images des versions précédentes ne servent plus.
+    const { data } = await sb.storage.from(SEAU_APERCUS).list(page.id);
+    const vieilles = (data ?? []).map((f) => f.name).filter((n) => n.startsWith("public-v") && !n.startsWith(`public-v${page.version}-`));
+    if (vieilles.length) await sb.storage.from(SEAU_APERCUS).remove(vieilles.map((n) => `${page.id}/${n}`));
+    return true;
+  } catch (e) {
+    journal("image_echouee", { raison: "erreur", detail: (e as Error).message.slice(0, 200) });
+    return false;
+  }
+}
+
+/** L'image rangée pour cette version, ou null. */
+export async function imagePublique(pageId: string, version: number): Promise<{ png: Buffer; element: boolean } | null> {
+  const sb = getSupabaseAdmin();
+  for (const element of [true, false]) {
+    const chemin = cheminImage(pageId, version, element);
+    if (!sb) {
+      const png = imagesMemoire().get(chemin);
+      if (png) return { png, element };
+      continue;
+    }
+    const { data } = await sb.storage.from(SEAU_APERCUS).download(chemin);
+    if (data) return { png: Buffer.from(await data.arrayBuffer()), element };
+  }
+  return null;
+}
+
 export type LecturePublication = { ok: true; publication: PublicationPage | null; plateforme: boolean } | { ok: false; raison: "introuvable" | "migration_manquante" };
 
 export async function lirePublication(ownerId: string, pageId: string): Promise<LecturePublication> {
@@ -173,7 +233,9 @@ export async function publierPage(ownerId: string, pageId: string, saisie: { adr
   const avant = await ligneDeLaPage(pageId);
   if (!avant.ok) return refus("migration_manquante");
 
+  // L'un après l'autre : deux Chromium à la fois doubleraient la mémoire de la fonction.
   const t = await calculerTexte(page);
+  await calculerImage(page);
   const l: Ligne = {
     pageId,
     ownerId,
@@ -210,13 +272,15 @@ export async function depublierPage(ownerId: string, pageId: string, maintenant 
   return "ok";
 }
 
-/** Recalcule le texte d'une page publiée dont la version a changé. */
-export async function actualiserTexte(ownerId: string, pageId: string): Promise<PublicationPage | null> {
+/** Recalcule le texte et l'image d'une page publiée dont la version a changé (ou sur demande : `force`). */
+export async function actualiserTexte(ownerId: string, pageId: string, force = false): Promise<PublicationPage | null> {
   const page = await lirePage(ownerId, pageId);
   const r = await ligneDeLaPage(pageId);
   if (!page || !r.ok || !r.ligne) return null;
-  if (r.ligne.versionTexte === page.version) return versPublication(r.ligne);
+  if (r.ligne.versionTexte === page.version && !force) return versPublication(r.ligne);
+  // L'un après l'autre : deux Chromium à la fois doubleraient la mémoire de la fonction.
   const t = await calculerTexte(page);
+  await calculerImage(page);
   const l = { ...r.ligne, texte: t.texte, versionTexte: page.version, texteRendu: t.rendu };
   return (await ecrire(l)) === "ok" ? versPublication(l) : null;
 }

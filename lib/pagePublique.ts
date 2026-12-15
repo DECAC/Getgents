@@ -123,3 +123,9 @@ export interface PublicationPage {
   /** Le texte vient-il du rendu réel (Chromium) ou de la lecture statique ? */
   texteRendu: boolean;
 }
+
+/** Largeur et hauteur d'un PNG (en-tête IHDR), ou null : mise en page de l'image d'aperçu. */
+export function taillePng(png: Buffer): { largeur: number; hauteur: number } | null {
+  if (png.length < 24 || png.readUInt32BE(12) !== 0x49484452) return null;
+  return { largeur: png.readUInt32BE(16), hauteur: png.readUInt32BE(20) };
+}

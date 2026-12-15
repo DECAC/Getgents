@@ -28,6 +28,8 @@ export function BlocPublication({ pageId, onMessage }: { pageId: string; onMessa
   const [relu, setRelu] = useState(false);
   const [enCours, setEnCours] = useState<"" | "publier" | "depublier" | "texte">("");
   const [erreur, setErreur] = useState("");
+  // Change à chaque publication ou recalcul : l'image d'aperçu est relue.
+  const [tirage, setTirage] = useState(0);
   const url = `/api/pages/${encodeURIComponent(pageId)}/publication`;
 
   const lire = useCallback(async () => {
@@ -75,6 +77,7 @@ export function BlocPublication({ pageId, onMessage }: { pageId: string; onMessa
         onMessage("Page dépubliée : elle n'est plus accessible.");
       } else if (d.publication) {
         setEtat({ ...etat, publication: d.publication });
+        setTirage((n) => n + 1);
         onMessage(methode === "PUT" ? "Page publiée." : "Texte de la page recalculé.");
       }
     } catch (e) {
@@ -110,12 +113,22 @@ export function BlocPublication({ pageId, onMessage }: { pageId: string; onMessa
             <button type="button" className={styles.principal} disabled={!!enCours} onClick={() => void envoyer("DELETE")}>
               {enCours === "depublier" ? "Dépublication…" : "Dépublier maintenant"}
             </button>
-            {(textePerime || !pub.texteRendu) && (
-              <button type="button" className={styles.secondairePetit} disabled={!!enCours} onClick={() => void envoyer("POST")}>
-                {enCours === "texte" ? "Lecture de la page…" : "Recalculer le texte"}
-              </button>
-            )}
+            <button type="button" className={styles.secondairePetit} disabled={!!enCours} onClick={() => void envoyer("POST")}>
+              {enCours === "texte" ? "Lecture de la page…" : "Recalculer le texte et l'image"}
+            </button>
           </div>
+          <p className={styles.aide}>
+            Image montrée quand l&apos;adresse est partagée (WhatsApp, LinkedIn…). Elle reprend l&apos;élément que la page marque de{" "}
+            <code>data-getgents-apercu</code> (une carte, un graphique), sinon le haut de la page.
+          </p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className={styles.imageApercuPublic}
+            src={`/api/public/${pub.adresse}/image?v=${etat.versionPage}&t=${tirage}`}
+            alt="Image d'aperçu de l'adresse publique"
+            width={600}
+            height={315}
+          />
           {!etat.plateforme && (
             <p className={styles.alerteBloc}>Les pages publiques sont coupées sur Getgents : cette page n&apos;est servie à personne en ce moment.</p>
           )}
