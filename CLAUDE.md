@@ -1220,7 +1220,20 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   passage) ou « Recalculer le texte » ; repli sur le texte statique du code. Ce texte est MASQUÉ à l'écran (choix de l'éditeur, 15/12 : le bloc
   « Version texte » replié l'intriguait), gardé dans le HTML pour les moteurs
   et les lecteurs d'écran — même contenu que le cadre, pas un texte caché
-  qui tromperait les moteurs.
+  qui tromperait les moteurs. **Image d'aperçu (og:image, 15/12, demande de l'éditeur :
+  « la carte des positions à jour »)** : `capturerApercuPublic` capture
+  l'élément que la PAGE marque `data-getgents-apercu` (onglet caché montré,
+  barres collantes retirées, échelle 2), sinon le haut de la page ;
+  `vignettePublique` le pose à droite, titre / date / éditeur / adresse à
+  gauche. Rangée PAR VERSION dans le seau `pages-apercus` (aucune migration),
+  faite à la publication, au recalcul (« Recalculer le texte et l'image ») et
+  par la tâche horaire quand la version change. Version sans image : titre
+  seul, jamais l'image d'une version précédente. L'adresse de l'image porte
+  `?v=<version>` (WhatsApp garde l'aperçu par adresse). Texte puis image
+  l'un APRÈS l'autre (deux Chromium doubleraient la mémoire). Chromium ajouté
+  au traçage de `/api/pages/[id]/publication` : il y manquait : le texte
+  rendu à la publication tombait PROBABLEMENT sur le texte statique (non
+  vérifié sur Vercel).
   Seul relais : les signalements (`/api/public/<adresse>/signalement`, même
   `recevoirSignalement` que le lien privé, `jeton` nul). Ni assistant, ni
   stockage partagé, ni bouton de réponse. Une adresse dépubliée reste réservée

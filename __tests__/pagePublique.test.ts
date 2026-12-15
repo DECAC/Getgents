@@ -1,14 +1,24 @@
 jest.mock("marked", () => ({ marked: { parse: (md: string) => md } }));
 jest.mock("@/lib/server/captureApercu", () => ({
   lireTexteRendu: jest.fn(async () => ({ ok: true, texte: "Titre rendu\n\nParagraphe   écrit par le script." })),
+  capturerApercuPublic: jest.fn(async () => {
+    // Un vrai en-tête PNG (signature + IHDR 900 × 720) : assez pour la mise en page.
+    const png = Buffer.alloc(33);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png, 0);
+    png.writeUInt32BE(13, 8);
+    png.write("IHDR", 12, "ascii");
+    png.writeUInt32BE(900, 16);
+    png.writeUInt32BE(720, 20);
+    return { ok: true, png, element: true };
+  }),
 }));
 
 import { lireAdresse, signerAdresse } from "@/lib/adresseSignee";
-import { descriptionPublique, editeurValide, pagesPubliquesOuvertes, problemeAdresse, texteStatique, adresseDepuisTitre } from "@/lib/pagePublique";
+import { taillePng, descriptionPublique, editeurValide, pagesPubliquesOuvertes, problemeAdresse, texteStatique, adresseDepuisTitre } from "@/lib/pagePublique";
 import { slugProbleme } from "@/lib/slug";
 import { definirProtection } from "@/lib/server/accesPartage";
-import { trouverOuCreerPage } from "@/lib/server/pages";
-import { depublierPage, lirePublication, pagePubliqueParAdresse, pagesPubliquesActives, publierPage } from "@/lib/server/pagesPubliques";
+import { mettreAJourPage, trouverOuCreerPage } from "@/lib/server/pages";
+import { actualiserTexte, depublierPage, imagePublique, lirePublication, pagePubliqueParAdresse, pagesPubliquesActives, publierPage } from "@/lib/server/pagesPubliques";
 import { lireTexteRendu } from "@/lib/server/captureApercu";
 
 describe("page publique : règles pures", () => {
@@ -133,5 +143,19 @@ describe("page publique : publication (mémoire locale)", () => {
     // Protection activée APRÈS publication : la page publique tombe.
     expect(await definirProtection("a", p1.id, true)).toBe("ok");
     expect(await pagePubliqueParAdresse("unique-adresse")).toBeNull();
+  });
+
+  it("image d'aperçu : faite à la publication, jamais servie pour une autre version, refaite au recalcul", async () => {
+    process.env.PAGES_PUBLIQUES = "1";
+    const p = await creer("a", "Carte");
+    expect((await publierPage("a", p.id, { adresse: "carte-image", editeur: "Auteur" })).ok).toBe(true);
+    const img = await imagePublique(p.id, p.version);
+    expect(img?.element).toBe(true);
+    expect(taillePng(img!.png)).toEqual({ largeur: 900, hauteur: 720 });
+    const v2 = await mettreAJourPage("a", p.id, { contenu: "<p>Carte v2</p>" } as never);
+    const version = (v2 as { version?: number } | null)?.version ?? p.version + 1;
+    expect(await imagePublique(p.id, version)).toBeNull();
+    await actualiserTexte("a", p.id);
+    expect((await imagePublique(p.id, version))?.element).toBe(true);
   });
 });

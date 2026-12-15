@@ -78,7 +78,7 @@ export async function POST(_req: Request, props: { params: Promise<{ id: string 
   const { id } = await props.params;
   const auth = await requireUser();
   if ("response" in auth) return auth.response;
-  const p = await actualiserTexte(auth.user.id, id).catch(() => null);
+  const p = await actualiserTexte(auth.user.id, id, true).catch(() => null);
   if (!p) return NextResponse.json({ error: "Le texte n'a pas pu être recalculé." }, { status: 500 });
   return NextResponse.json({ publication: p }, sansCache);
 }

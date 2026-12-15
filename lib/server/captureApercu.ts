@@ -112,3 +112,49 @@ export async function lireTexteRendu(html: string, cspDocument: string): Promise
   });
   return r.ok ? { ok: true, texte: r.valeur } : r;
 }
+
+/**
+ * Image d'aperçu d'une page PUBLIQUE (`/p/<adresse>`) : l'élément que la page
+ * désigne par `data-getgents-apercu` (une carte, un graphique), sinon le haut
+ * de la page. Un élément dans un onglet caché est montré le temps de la
+ * capture ; il est pris en entier, à l'échelle 2 (net une fois réduit). Ne
+ * lève jamais.
+ */
+export async function capturerApercuPublic(html: string, cspDocument: string): Promise<{ ok: true; png: Buffer; element: boolean } | { ok: false; raison: "vide" | "delai" | "erreur"; detail?: string }> {
+  const r = await ouvrirDocument(html, cspDocument, async (page) => {
+    const marque = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>("[data-getgents-apercu]");
+      if (!el) return false;
+      for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
+        n.removeAttribute("hidden");
+        if (getComputedStyle(n).display === "none") n.style.setProperty("display", "block", "important");
+      }
+      // Barres collantes (menus, bandeaux) : elles recouvriraient l'élément sur la capture.
+      document.querySelectorAll<HTMLElement>("body *").forEach((n) => {
+        const pos = getComputedStyle(n).position;
+        if (pos !== "fixed" && pos !== "sticky") return;
+        if (n.contains(el)) n.style.setProperty("position", "static", "important");
+        else if (!el.contains(n)) n.style.setProperty("display", "none", "important");
+      });
+      el.scrollIntoView({ block: "start" });
+      return true;
+    });
+    if (marque) {
+      await page.setViewport({ width: LARGEUR_CAPTURE, height: HAUTEUR_CAPTURE, deviceScaleFactor: 2 });
+      await new Promise((r) => setTimeout(r, 300));
+      const el = await page.$("[data-getgents-apercu]");
+      const boite = el ? await el.boundingBox() : null;
+      if (el && boite && boite.width > 20 && boite.height > 20) {
+        const png = await el.screenshot({ type: "png" });
+        return { ok: true, valeur: { png: Buffer.from(png), element: true } };
+      }
+      await page.setViewport({ width: LARGEUR_CAPTURE, height: HAUTEUR_CAPTURE, deviceScaleFactor: 1 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
+    const visible = await page.evaluate(() => !!document.body && ((document.body.innerText || "").trim().length > 0 || !!document.body.querySelector("img, svg, canvas, video, picture")));
+    if (!visible) return { ok: false, raison: "vide" };
+    const png = await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: LARGEUR_CAPTURE, height: HAUTEUR_CAPTURE } });
+    return { ok: true, valeur: { png: Buffer.from(png), element: false } };
+  });
+  return r.ok ? { ok: true, ...r.valeur } : r;
+}
