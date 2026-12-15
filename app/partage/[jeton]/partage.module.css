@@ -1192,3 +1192,21 @@
   background: var(--ink, #2a1f19);
   color: #fff;
 }
+
+/* Mention FIXE après un signalement envoyé depuis le formulaire de la page. */
+.signalementEnvoye {
+  position: fixed;
+  left: 50%;
+  top: 64px;
+  z-index: 30;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  animation: apparition 0.3s ease;
+}

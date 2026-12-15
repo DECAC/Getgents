@@ -166,6 +166,8 @@ export const TEXTES = {
     confQuestions: "Les questions posées à l'assistant, sans votre nom ni votre lien, datées du jour seulement. L'auteur s'en sert pour améliorer la page.",
     confSiReponse: "Seulement si vous répondez",
     confReponse: "Si l'auteur propose un bouton de réponse et que vous le cliquez : votre nom, les choix que vous laissez cochés et votre mot, montrés avant l'envoi.",
+    confSignalement:
+      "Si la page propose un formulaire de signalement et que vous l'envoyez : le texte saisi (titre, description, source), sans votre nom. Pour limiter les abus, une empreinte chiffrée de votre adresse IP est gardée 48 heures ; les signalements sont effacés après 12 mois.",
     confLecture: "Votre lecture de cette visite (quand, combien de temps, jusqu'où, ordinateur ou téléphone), seulement si vous cochez « Joindre ma lecture de la page ». Elle est mesurée dans la page et n'en sort pas autrement.",
     confJamais: "Jamais",
     confLocalisation: "Aucune localisation.",
@@ -258,6 +260,8 @@ export const TEXTES = {
     confQuestions: "Questions asked to the assistant, without your name or your link, dated by day only. The author uses them to improve the page.",
     confSiReponse: "Only if you reply",
     confReponse: "If the author offers a reply button and you click it: your name, the choices you leave ticked and your note, shown before sending.",
+    confSignalement:
+      "If the page offers a report form and you send it: the text you typed (title, description, source), without your name. To limit abuse, an encrypted fingerprint of your IP address is kept for 48 hours; reports are deleted after 12 months.",
     confLecture: "Your reading of this visit (when, for how long, how far, computer or phone), only if you tick “Attach my reading of the page”. It is measured in the page and leaves it in no other way.",
     confJamais: "Never",
     confLocalisation: "No location.",
@@ -289,6 +293,20 @@ export function textes(langue: Langue): TextesLecteur {
  * anglaise. Un message absent de la table reste en français (jamais vide).
  */
 const MESSAGES_EN: Record<string, string> = {
+  "L'auteur ne reçoit pas de signalements sur cette page.": "The author doesn't accept reports on this page.",
+  "Vous êtes l'auteur de cette page : votre signalement n'est pas enregistré. Ouvrez le lien en navigation privée pour essayer.":
+    "You are this page's author: your report isn't saved. Open the link in a private window to try it.",
+  "Donnez un titre à votre signalement.": "Give your report a title.",
+  "Le titre est trop long (150 caractères au plus).": "The title is too long (150 characters at most).",
+  "Décrivez ce que vous signalez.": "Describe what you are reporting.",
+  "La description est trop longue (2000 caractères au plus).": "The description is too long (2,000 characters at most).",
+  "La source doit être une adresse web complète (https://…).": "The source must be a full web address (https://…).",
+  "L'adresse de la source est trop longue (500 caractères au plus).": "The source address is too long (500 characters at most).",
+  "Votre signalement n'a pas pu être envoyé. Réessayez dans un instant.": "Your report couldn't be sent. Try again in a moment.",
+  "Ce signalement a déjà été envoyé.": "This report has already been sent.",
+  "Trop de signalements envoyés : réessayez dans une heure.": "Too many reports sent: try again in an hour.",
+  "Cette page a reçu trop de signalements aujourd'hui : réessayez demain.": "This page has received too many reports today: try again tomorrow.",
+  "Les signalements sont momentanément indisponibles sur cette page.": "Reports are temporarily unavailable on this page.",
   "Ce lien n'existe pas ou a expiré.": "This link doesn't exist or has expired.",
   "Accès protégé : validez votre code.": "Protected page: verify your code.",
   "Accès protégé : validez votre code sur la page du lien.": "Protected page: verify your code on the link's page.",

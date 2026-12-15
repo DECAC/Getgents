@@ -100,6 +100,7 @@ const OUVERTES: Record<string, string> = {
   "app/api/partage/[jeton]/lecture/route.ts": "jeton du partage + accès par code, une ligne par visite, rien en lecture",
   "app/api/partage/[jeton]/reponse/route.ts": "jeton du partage + accès par code + option de l'auteur, une réponse par lien",
   "app/api/partage/[jeton]/stockage/route.ts": "jeton du partage + accès par code, bornes et débit par lien, données de la page seule",
+  "app/api/partage/[jeton]/signalement/route.ts": "jeton du partage + accès par code + option de l'auteur, débit par lecteur et par page lus dans la table, aucun texte rendu en lecture",
 };
 
 function routes(dir: string, acc: string[] = []): string[] {

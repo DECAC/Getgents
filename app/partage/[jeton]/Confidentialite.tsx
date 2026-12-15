@@ -17,10 +17,13 @@ export default function Confidentialite({
   protegee,
   onFermer,
   langue,
+  signalements = false,
 }: {
   titre: string;
   auteur: string | null;
   protegee: boolean;
+  /** La page reçoit des signalements : dire ce qui part, et l'empreinte d'IP. */
+  signalements?: boolean;
   onFermer: () => void;
   langue: Langue;
 }) {
@@ -59,6 +62,7 @@ export default function Confidentialite({
             <ul>
               <li>{t.confReponse}</li>
               <li>{t.confLecture}</li>
+              {signalements && <li>{t.confSignalement}</li>}
             </ul>
           </div>
           <div className={styles.confCol} data-ton="rouge">

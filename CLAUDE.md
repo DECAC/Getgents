@@ -1175,6 +1175,28 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   navigateur (mémoire locale, vrai modèle) : import d'un PDF, rechargement,
   préavis / salaire / télétravail suivis, téléphone sans débordement. **DÉPLOYÉ
   le 08/12**, migration 046 passée, essai réel À FAIRE.
+- **Signalements des lecteurs** (15/12, demande de l'éditeur pour sa page
+  « l'IA chez les candidats à la présidentielle » ; `lib/signalements.ts`,
+  `lib/server/signalementsPages.ts`, `useSignalementsPage`,
+  `SignalementsPage.tsx`, migration 047 à passer AVANT — sans elle le bloc dit
+  « migration » et l'envoi répond « indisponible »). Le bouton d'engagement ne
+  convenait pas (une réponse par lien, un champ, hors du document). La page
+  DESSINE son formulaire et appelle `window.getgents.signaler({titre,
+  description, source})` (choix de l'éditeur parmi « dans la page » / « dans
+  la barre ») ; l'amorce relaie au parent (`signalement?`/`signalement!`), qui
+  poste à `/api/partage/<jeton>/signalement`. Plusieurs envois par lien, sans
+  nom. Gardes lues DANS LA TABLE : doublon exact (casse, accents), 5 par heure
+  par lecteur (empreinte d'IP SALÉE, effacée à 48 h), 100 par jour et par page ;
+  source en http(s) seulement. E-mail à l'auteur par signalement jusqu'à 20 en
+  24 h, puis UN avertissement, puis plus rien (pas de récapitulatif quotidien).
+  Après un envoi, Getgents affiche une mention FIXE hors du document.
+  Réglage par page (coupé par défaut, onglet Page), liste dans Activité
+  (Retenir / Écarter). Connecteur : `lister_signalements` (lecture,
+  avertit que le texte vient d'inconnus) et `classer_signalement` — à dire :
+  DÉCONNECTER puis reconnecter le connecteur dans Claude. Effacés à 12 mois.
+  Pas d'envoi depuis la fiche de l'auteur (rejet en 1,5 s). Vérifié au
+  navigateur (mémoire locale) : envoi, mention, doublon, source refusée,
+  débit, fiche. PAS avec Supabase ni Brevo.
 - **mcptry et découverte SANS jeton** (23/11 ; l'annuaire mcptry, qui
   recense le registre MCP officiel, a écrit à l'éditeur : Getgents Pages
   792ᵉ/1837 « Communication », 58/100). Deux leviers pris : (1)

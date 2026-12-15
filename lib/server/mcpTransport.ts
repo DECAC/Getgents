@@ -3,6 +3,7 @@ import { statutPartage, traiterMessage, type ContexteMcp, type DemandePartage, t
 import { enregistrerArtefact, lireArtefact, listerPartages, revoquerPartage, type Proprietaire } from "@/lib/server/artefactsPartages";
 import { langueDuLecteur } from "@/lib/server/langueLecteur";
 import { mettreAJourPage, trouverOuCreerPage } from "@/lib/server/pages";
+import { classerSignalement, signalementsDeLaPage } from "@/lib/server/signalementsPages";
 import { lireClient } from "@/lib/server/oauthMcp";
 
 /**
@@ -35,8 +36,8 @@ const sansProprietaire = (base: string): ContexteMcp => {
   const refuse = async (): Promise<never> => {
     throw new Error("connexion requise");
   };
-  // Les quatre outils sont déclarés pour que `tools/list` les annonce TOUS (la liste dépend du contexte).
-  return { base, enregistrer: refuse, lister: refuse, mettreAJour: refuse, revoquer: refuse };
+  // Tous les outils sont déclarés pour que `tools/list` les annonce TOUS (la liste dépend du contexte).
+  return { base, enregistrer: refuse, lister: refuse, mettreAJour: refuse, revoquer: refuse, listerSignalements: refuse, classerSignalement: refuse };
 };
 
 /**
@@ -116,6 +117,12 @@ export async function repondreMcp(req: Request, base: string, proprietaire: Prop
       return { version: page.version, liens, format: page.format };
     },
     lister: () => listerPartages(proprietaire.userId),
+    listerSignalements: async (pageId, f) => {
+      const r = await signalementsDeLaPage(proprietaire.userId, pageId, f);
+      if (!r.ok && r.raison === "migration_manquante") throw new Error("migration 047 absente");
+      return r.ok ? r.valeur : null;
+    },
+    classerSignalement: (pageId, id, statut) => classerSignalement(proprietaire.userId, pageId, id, statut),
     revoquer: (jeton: string) => revoquerPartage(proprietaire.userId, jeton),
     base: base,
   };

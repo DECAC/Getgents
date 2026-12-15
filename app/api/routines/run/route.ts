@@ -7,6 +7,7 @@ import type { Espace } from "@/lib/types";
 import { consommerPourVisiteur, requireGentOrDraftAccess } from "@/lib/server/gentGuard";
 import { contexteForUser } from "@/lib/server/openRouterKey";
 import { purgerActivite } from "@/lib/server/activitePages";
+import { purgerSignalements } from "@/lib/server/signalementsPages";
 import { rappelerExpirations } from "@/lib/server/rappelsExpiration";
 import { recapturerPagesChangees } from "@/lib/server/apercusLien";
 import { annoncerChangementsHoraires } from "@/lib/server/covoit/notifications";
@@ -131,6 +132,9 @@ export async function GET(req: Request) {
   // un échec de l'une n'empêche pas l'autre.
   await purgerActivite().catch((e) =>
     console.error(JSON.stringify({ tag: "getgents:activite", event: "purge_echouee", detail: (e as Error).message }))
+  );
+  await purgerSignalements().catch((e) =>
+    console.error(JSON.stringify({ tag: "getgents:signalement", event: "purge_echouee", detail: (e as Error).message }))
   );
   await purgerDemandesAcces().catch((e) =>
     console.error(JSON.stringify({ tag: "getgents:acces", event: "purge_echouee", detail: (e as Error).message }))
