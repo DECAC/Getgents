@@ -59,26 +59,27 @@ export default async function PagePublique(props: { params: Promise<{ adresse: s
 
       <CadrePublic adresse={pub.adresse} titre={pub.page.titre} signalements={signalements} />
 
+      {/* Même texte que le document du cadre, que les moteurs ne lisent pas
+          comme le contenu de /p/. Masqué à l'écran (choix de l'éditeur, 15/12),
+          gardé pour les moteurs et les lecteurs d'écran. */}
       <main className={styles.texte}>
-        <details>
-          <summary>Version texte de la page</summary>
-          <div lang="fr">
-            {paragraphes.length ? (
-              paragraphes.map((p, i) => (
-                <p key={i}>
-                  {p.split("\n").map((l, j) => (
-                    <span key={j}>
-                      {j > 0 && <br />}
-                      {l}
-                    </span>
-                  ))}
-                </p>
-              ))
-            ) : (
-              <p>Cette page n&apos;a pas encore de version texte.</p>
-            )}
-          </div>
-        </details>
+        <h2>Version texte de la page</h2>
+        <div lang="fr">
+          {paragraphes.length ? (
+            paragraphes.map((p, i) => (
+              <p key={i}>
+                {p.split("\n").map((l, j) => (
+                  <span key={j}>
+                    {j > 0 && <br />}
+                    {l}
+                  </span>
+                ))}
+              </p>
+            ))
+          ) : (
+            <p>Cette page n&apos;a pas encore de version texte.</p>
+          )}
+        </div>
       </main>
 
       <footer className={styles.pied}>

@@ -1217,7 +1217,10 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   cadre isolé ; ce que lisent les moteurs est le TEXTE RENDU (Chromium,
   `lireTexteRendu` : détails ouverts, panneaux `display:none` montrés), calculé
   à la publication, stocké par version, recalculé par la tâche horaire (3 par
-  passage) ou « Recalculer le texte » ; repli sur le texte statique du code.
+  passage) ou « Recalculer le texte » ; repli sur le texte statique du code. Ce texte est MASQUÉ à l'écran (choix de l'éditeur, 15/12 : le bloc
+  « Version texte » replié l'intriguait), gardé dans le HTML pour les moteurs
+  et les lecteurs d'écran — même contenu que le cadre, pas un texte caché
+  qui tromperait les moteurs.
   Seul relais : les signalements (`/api/public/<adresse>/signalement`, même
   `recevoirSignalement` que le lien privé, `jeton` nul). Ni assistant, ni
   stockage partagé, ni bouton de réponse. Une adresse dépubliée reste réservée
