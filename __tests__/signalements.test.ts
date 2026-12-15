@@ -149,7 +149,7 @@ describe("amorce : window.getgents.signaler", () => {
       JSON,
     };
     win.window = win;
-    vm.runInNewContext(AMORCE_ARTEFACT.replace(/^<script>/, "").replace(/<\/script>$/, ""), win);
+    vm.runInNewContext(AMORCE_ARTEFACT.replace(/^<script>/i, "").replace(/<\/script>$/i, ""), win);
     return {
       postes,
       recevoir: (data: unknown) => ecouteurs.forEach((f) => f({ source: parent, data })),
