@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { adresseDirecte, useCadreAvecRepli } from "@/components/shared/useCadreAvecRepli";
 import { useStockagePartage } from "@/components/shared/useStockagePartage";
 import { useAssistantIntegre } from "@/components/shared/useAssistantIntegre";
+import { useSignalementsPage } from "@/components/shared/useSignalementsPage";
+import { MENTION_ENVOI } from "@/lib/signalements";
 import AssistantDocument from "./AssistantDocument";
 import Confidentialite from "./Confidentialite";
 import EngagementLecteur from "./EngagementLecteur";
@@ -100,6 +102,7 @@ export default function VuePartage({
   dejaRepondu,
   groupe,
   langue,
+  signalements = false,
 }: {
   jeton: string;
   titre: string;
@@ -123,6 +126,8 @@ export default function VuePartage({
   groupe: { nom: string; invites: string[]; repondus: string[] } | null;
   /** Langue de l'habillage (lot anglais 1). */
   langue: Langue;
+  /** L'auteur reçoit les signalements du formulaire dessiné par la page (`window.getgents.signaler`). */
+  signalements?: boolean;
 }) {
   const t = textes(langue);
   const cadre = useRef<HTMLIFrameElement>(null);
@@ -163,6 +168,14 @@ export default function VuePartage({
   useStockagePartage(cadre, `/api/partage/${encodeURIComponent(jeton)}/stockage`, `lien:${jeton}`);
   // Chat dessiné par la page : ses questions vont à l'assistant du lien.
   useAssistantIntegre(cadre, assistantActive ? `/api/partage/${encodeURIComponent(jeton)}/assistant` : null, langue);
+  // Formulaire de signalement dessiné par la page : relayé au lien, mention FIXE après chaque envoi.
+  const [envoye, setEnvoye] = useState(0);
+  useSignalementsPage(cadre, signalements ? `/api/partage/${encodeURIComponent(jeton)}/signalement` : null, langue, () => setEnvoye((n) => n + 1));
+  useEffect(() => {
+    if (!envoye) return;
+    const t = window.setTimeout(() => setEnvoye(0), 7000);
+    return () => window.clearTimeout(t);
+  }, [envoye]);
   // Le panneau de Getgents, seulement quand la page n'a pas son propre chat.
   const assistant = assistantActive && !chatIntegre;
 
@@ -256,7 +269,13 @@ export default function VuePartage({
         <ChoixPrenom invites={groupe.invites} repondus={repondus} onChoisir={choisirPrenom} onFermer={prenom ? () => setChanger(false) : undefined} langue={langue} />
       )}
 
-      {conf && <Confidentialite titre={titre} auteur={auteur} protegee={protegee} onFermer={() => setConf(false)} langue={langue} />}
+      {envoye > 0 && (
+        <div className={styles.signalementEnvoye} role="status">
+          {MENTION_ENVOI[langue]}
+        </div>
+      )}
+
+      {conf && <Confidentialite titre={titre} auteur={auteur} protegee={protegee} onFermer={() => setConf(false)} langue={langue} signalements={signalements} />}
 
       {(engagement || assistant) && !(assistant && ouvert) && (
         <div className={styles.flottants}>

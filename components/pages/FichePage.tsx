@@ -21,6 +21,7 @@ import { BlocFichiers } from "./BlocFichiers";
 import { AdapterExemple } from "./AdapterExemple";
 import { INVITES_MAX, lienWhatsApp, messageWhatsApp } from "@/lib/groupesPages";
 import { ReponsesPage } from "./ReponsesPage";
+import { BlocSignalements, ListeSignalements } from "./SignalementsPage";
 import { InstructionsAssistant } from "./InstructionsAssistant";
 import styles from "./pages.module.css";
 
@@ -315,6 +316,7 @@ export function FichePage({ id }: { id: string }) {
             activite={activite}
             onVoirAssistant={() => setOnglet("assistant")}
           />
+          <ListeSignalements pageId={page.id} visible={onglet === "activite"} actualiser={tic} onMessage={signaler} />
         </div>
         <ActivitePage
           id={page.id}
@@ -423,6 +425,7 @@ export function FichePage({ id }: { id: string }) {
             />
           )}
           <BlocEngagement pageId={page.id} onMessage={signaler} langue={langueDesLecteurs(page.langueLecteurs)} />
+          <BlocSignalements pageId={page.id} onMessage={signaler} />
           <BlocApercuLien pageId={page.id} version={page.version} protegee={page.protection} onMessage={signaler} />
           <BlocFichiers pageId={page.id} onMessage={signaler} onChange={() => setRafraichi((n) => n + 1)} />
           <BlocDonneesPartagees pageId={page.id} onMessage={signaler} />

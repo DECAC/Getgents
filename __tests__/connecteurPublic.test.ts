@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ADRESSE_MCP, DESCRIPTION_REGISTRE, NOM_REGISTRE, OUTILS_PUBLICS } from "@/lib/connecteurPublic";
-import { NOM_OUTIL, OUTIL_LISTER, OUTIL_METTRE_A_JOUR, OUTIL_REVOQUER } from "@/lib/mcpPartage";
+import { NOM_OUTIL, OUTIL_CLASSER_SIGNALEMENT, OUTIL_LISTER, OUTIL_LISTER_SIGNALEMENTS, OUTIL_METTRE_A_JOUR, OUTIL_REVOQUER } from "@/lib/mcpPartage";
 
 const serveur = JSON.parse(readFileSync(join(process.cwd(), "server.json"), "utf8"));
 
@@ -31,7 +31,7 @@ describe("ce que Getgents dit publiquement de son connecteur", () => {
   });
 
   it("la documentation publique décrit exactement les outils annoncés", () => {
-    expect(OUTILS_PUBLICS.map((o) => o.nom).sort()).toEqual([NOM_OUTIL, OUTIL_LISTER, OUTIL_METTRE_A_JOUR, OUTIL_REVOQUER].sort());
+    expect(OUTILS_PUBLICS.map((o) => o.nom).sort()).toEqual([NOM_OUTIL, OUTIL_LISTER, OUTIL_METTRE_A_JOUR, OUTIL_REVOQUER, OUTIL_LISTER_SIGNALEMENTS, OUTIL_CLASSER_SIGNALEMENT].sort());
     expect(OUTILS_PUBLICS.find((o) => o.nom === OUTIL_REVOQUER)?.nature).toBe("destructeur");
     expect(OUTILS_PUBLICS.find((o) => o.nom === OUTIL_LISTER)?.nature).toBe("lecture seule");
   });
@@ -52,11 +52,13 @@ describe("annotations exigées par l'annuaire de Claude", () => {
       mettreAJour: async () => null,
       lister: async () => [],
       revoquer: async () => false,
+      listerSignalements: async () => [],
+      classerSignalement: async () => false,
     } as unknown as Parameters<typeof traiterMessage>[1];
     const r = (await traiterMessage({ jsonrpc: "2.0", id: 1, method: "tools/list" }, ctx)) as {
       result: { tools: { name: string; title: string; description: string; annotations: Record<string, unknown> }[] };
     };
-    expect(r.result.tools).toHaveLength(4);
+    expect(r.result.tools).toHaveLength(6);
     for (const o of r.result.tools) {
       expect(o.title).toBeTruthy();
       expect(o.annotations.title).toBe(o.title);

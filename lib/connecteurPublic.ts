@@ -54,6 +54,18 @@ export const OUTILS_PUBLICS: readonly OutilPublic[] = [
     nature: "lecture seule",
   },
   {
+    nom: "lister_signalements",
+    titre: "Lire les signalements d'une page",
+    role: "Lit ce que les lecteurs d'une page ont signalé depuis son formulaire : titre, description, source, statut.",
+    nature: "lecture seule",
+  },
+  {
+    nom: "classer_signalement",
+    titre: "Classer un signalement",
+    role: "Marque un signalement comme retenu, écarté ou à traiter. Ne change pas la page.",
+    nature: "écrit",
+  },
+  {
     nom: "revoquer_partage",
     titre: "Révoquer un partage",
     role: "Coupe un lien : son destinataire ne peut plus ouvrir la page. Irréversible.",

@@ -12,6 +12,7 @@ import { decisionAcces, protectionActive } from "@/lib/server/accesPartage";
 import { nomAuteur } from "@/lib/server/activitePages";
 import { suggestionsDeLaPage } from "@/lib/server/suggestionsPages";
 import { engagementDeLaPage, invitesAyantRepondu, reponseDuLien } from "@/lib/server/engagementPages";
+import { signalementsActifs } from "@/lib/server/signalementsPages";
 import { groupeDuLien } from "@/lib/server/groupesPages";
 import { masquerEmail, nomCookie } from "@/lib/accesCode";
 import { apercuPourJeton, baseUrl } from "@/lib/server/apercuLien";
@@ -102,6 +103,7 @@ export default async function PagePartage(props: { params: Promise<{ jeton: stri
   const engagement = reglage?.actif ? { intitule: reglage.intitule, mot: reglage.mot } : null;
   const invites = await groupeDuLien(a.jeton).catch(() => null);
   const groupe = invites ? { nom: a.destinataire, invites, repondus: engagement ? await invitesAyantRepondu(a.jeton).catch(() => []) : [] } : null;
+  const signalements = await signalementsActifs(a.pageId).catch(() => false);
   const dejaRepondu = engagement && !groupe ? !!(await reponseDuLien(a.jeton).catch(() => null)) : false;
   return (
     <VuePartage
@@ -126,6 +128,7 @@ export default async function PagePartage(props: { params: Promise<{ jeton: stri
       dejaRepondu={dejaRepondu}
       groupe={groupe}
       langue={langue}
+      signalements={signalements}
     />
   );
 }

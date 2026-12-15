@@ -2981,3 +2981,58 @@
   font-size: 12.5px;
   line-height: 1.45;
 }
+
+/* Signalements des lecteurs (15/12) */
+.signalementCode {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.signalements {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signalement {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.signalement[data-statut="ecarte"] {
+  opacity: 0.6;
+}
+
+.signalementTete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+
+.signalementTete small {
+  color: var(--muted);
+}
+
+.signalementTexte {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.signalement a {
+  overflow-wrap: anywhere;
+}
