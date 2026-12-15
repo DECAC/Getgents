@@ -22,6 +22,8 @@ export const SLUGS_RESERVES = new Set([
   "api", "auth", "builder", "espace", "accueil", "myspace", "compte", "annuaire", "l",
   "prototype", "connexion", "inscription", "confirmation", "artefact", "apercu", "partage",
   "oauth", "pages", "semur-montbard",
+  // Pages publiques (`/p/<adresse>`)
+  "p",
   "mot-de-passe-oublie", "nouveau-mot-de-passe",
   // Fichiers servis à la racine
   "favicon.ico", "robots.txt", "sitemap.xml", "manifest.json", "_next", "pdfjs",

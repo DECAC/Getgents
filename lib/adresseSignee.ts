@@ -22,7 +22,9 @@ export type ObjetContenu =
   /** Une page, pour son propriétaire `u` (aperçu de la fiche, vignettes). */
   | { t: "page"; id: string; u: string }
   /** Un code collé, pas encore enregistré : le corps POSTé doit avoir l'empreinte `h`. */
-  | { t: "brouillon"; u: string; h: string };
+  | { t: "brouillon"; u: string; h: string }
+  /** Une page PUBLIQUE (`/p/<s>`) : relue à chaque requête, une dépublication vaut tout de suite. */
+  | { t: "public"; s: string };
 
 export type AdresseLue = ObjetContenu & { /** origine autorisée à encadrer */ o: string; /** expiration, ms */ e: number };
 
@@ -62,6 +64,7 @@ export function lireAdresse(jeton: string, cle: string, maintenant: number): { o
   if (a.t === "page" && typeof a.id === "string" && UUID.test(a.id) && typeof a.u === "string" && a.u) return { ok: true, adresse: { t: "page", id: a.id, u: a.u, ...base } };
   if (a.t === "brouillon" && typeof a.u === "string" && a.u && typeof a.h === "string" && /^[0-9a-f]{64}$/.test(a.h))
     return { ok: true, adresse: { t: "brouillon", u: a.u, h: a.h, ...base } };
+  if (a.t === "public" && typeof a.s === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(a.s) && a.s.length <= 48) return { ok: true, adresse: { t: "public", s: a.s, ...base } };
   return { ok: false, raison: "forme" };
 }
 

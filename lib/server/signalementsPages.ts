@@ -89,7 +89,7 @@ export type ResultatEnvoi =
  */
 export async function enregistrerSignalement(
   pageId: string,
-  jeton: string,
+  jeton: string | null,
   saisie: SaisieSignalement,
   empreinte: string,
   empreinteIp: string | null,

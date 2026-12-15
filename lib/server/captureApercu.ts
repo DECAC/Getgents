@@ -35,11 +35,18 @@ async function lancer(): Promise<Browser> {
 
 export type ResultatCapture = { ok: true; png: Buffer } | { ok: false; raison: "vide" | "delai" | "erreur"; detail?: string };
 
-/** Capture le haut de la page (1200 × 630). Ne lève jamais. */
-export async function capturerDocument(html: string, cspDocument: string): Promise<ResultatCapture> {
+type Resultat<T> = { ok: true; valeur: T } | { ok: false; raison: "vide" | "delai" | "erreur"; detail?: string };
+
+/**
+ * Ouvre le document dans un Chromium isolé, attend le calme du réseau, puis
+ * passe la main à `lire`. Le navigateur est fermé quand le TRAVAIL finit —
+ * même s'il finit après la minuterie (sinon il resterait ouvert). Ne lève
+ * jamais.
+ */
+async function ouvrirDocument<T>(html: string, cspDocument: string, lire: (page: import("puppeteer-core").Page) => Promise<Resultat<T>>): Promise<Resultat<T>> {
   let navigateur: Browser | null = null;
-  const minuterie = new Promise<ResultatCapture>((r) => setTimeout(() => r({ ok: false, raison: "delai" }), DELAI_CAPTURE_MS));
-  const travail = (async (): Promise<ResultatCapture> => {
+  const minuterie = new Promise<Resultat<T>>((r) => setTimeout(() => r({ ok: false, raison: "delai" }), DELAI_CAPTURE_MS));
+  const travail = (async (): Promise<Resultat<T>> => {
     navigateur = await lancer();
     const page = await navigateur.newPage();
     await page.setRequestInterception(true);
@@ -52,6 +59,20 @@ export async function capturerDocument(html: string, cspDocument: string): Promi
     });
     await page.goto(ORIGINE_CAPTURE, { waitUntil: "load", timeout: DELAI_CAPTURE_MS - 4_000 });
     await page.waitForNetworkIdle({ idleTime: 500, timeout: DELAI_RESEAU_MS }).catch(() => undefined);
+    return lire(page);
+  })().catch((e: Error) => ({ ok: false as const, raison: "erreur" as const, detail: e.message.slice(0, 200) }));
+  const fermer = travail.finally(async () => {
+    const n = navigateur as Browser | null;
+    if (n) await n.close().catch(() => undefined);
+  });
+  const r = await Promise.race([travail, minuterie]);
+  if (r.ok || r.raison !== "delai") await fermer;
+  return r;
+}
+
+/** Capture le haut de la page (1200 × 630). Ne lève jamais. */
+export async function capturerDocument(html: string, cspDocument: string): Promise<ResultatCapture> {
+  const r = await ouvrirDocument(html, cspDocument, async (page) => {
     // Une page qui n'a rien dessiné (React en échec, script bloqué) : pas d'aperçu plutôt qu'une carte blanche.
     const visible = await page.evaluate(() => {
       const b = document.body;
@@ -61,14 +82,33 @@ export async function capturerDocument(html: string, cspDocument: string): Promi
     });
     if (!visible) return { ok: false, raison: "vide" };
     const png = await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: LARGEUR_CAPTURE, height: HAUTEUR_CAPTURE } });
-    return { ok: true, png: Buffer.from(png) };
-  })().catch((e: Error) => ({ ok: false as const, raison: "erreur" as const, detail: e.message.slice(0, 200) }));
-  // Le navigateur est fermé quand le TRAVAIL finit — même s'il finit après la minuterie (sinon il resterait ouvert).
-  const fermer = travail.finally(async () => {
-    const n = navigateur as Browser | null;
-    if (n) await n.close().catch(() => undefined);
+    return { ok: true, valeur: Buffer.from(png) };
   });
-  const r = await Promise.race([travail, minuterie]);
-  if (r.ok || r.raison !== "delai") await fermer;
-  return r;
+  return r.ok ? { ok: true, png: r.valeur } : r;
+}
+
+/**
+ * Texte RENDU d'un document (page publique, lisible par les moteurs) : ce que
+ * le lecteur voit une fois le JavaScript exécuté — une page qui dessine tout
+ * depuis un bloc de données n'a presque rien dans son HTML. Les blocs repliés
+ * (`<details>`, onglets cachés par `display:none`) ne sont PAS dans
+ * `innerText` : ils sont ouverts avant la lecture. Ne lève jamais.
+ */
+export async function lireTexteRendu(html: string, cspDocument: string): Promise<{ ok: true; texte: string } | { ok: false; raison: "vide" | "delai" | "erreur"; detail?: string }> {
+  const r = await ouvrirDocument(html, cspDocument, async (page) => {
+    const texte = await page.evaluate(() => {
+      const b = document.body;
+      if (!b) return "";
+      b.querySelectorAll("details").forEach((d) => d.setAttribute("open", ""));
+      // Panneaux cachés (onglets) : rendus visibles le temps de la lecture, pour
+      // garder l'ordre du document et les sauts de ligne de `innerText`.
+      b.querySelectorAll<HTMLElement>("body *").forEach((el) => {
+        if (el.closest("script, style, noscript, template")) return;
+        if (getComputedStyle(el).display === "none") el.style.setProperty("display", "block", "important");
+      });
+      return b.innerText || "";
+    });
+    return texte.trim() ? { ok: true, valeur: texte } : { ok: false, raison: "vide" };
+  });
+  return r.ok ? { ok: true, texte: r.valeur } : r;
 }

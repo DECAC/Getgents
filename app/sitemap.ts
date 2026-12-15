@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { listerAnnuaire } from "@/lib/server/publicGent";
+import { pagesPubliquesActives } from "@/lib/server/pagesPubliques";
 
 /**
- * Plan du site : les gents publics, et rien d'autre.
+ * Plan du site : les gents publics et les pages publiques, et rien d'autre.
  *
  * `force-dynamic` parce que la liste change à chaque publication. Un plan mis
  * en cache annoncerait aux moteurs des gents dépubliés, et tairait les
@@ -16,7 +17,7 @@ function baseUrl(): string {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = baseUrl();
-  const gents = await listerAnnuaire(1000).catch(() => []);
+  const [gents, pages] = await Promise.all([listerAnnuaire(1000).catch(() => []), pagesPubliquesActives().catch(() => [])]);
 
   return [
     { url: base, changeFrequency: "weekly", priority: 1 },
@@ -41,6 +42,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: g.publieLe ? new Date(g.publieLe) : undefined,
       changeFrequency: "weekly" as const,
       priority: 0.7,
+    })),
+    // Pages publiques (`/p/<adresse>`) : seulement les publiées, plateforme ouverte.
+    ...pages.map((p) => ({
+      url: `${base}/p/${p.adresse}`,
+      lastModified: p.modifieeLe ? new Date(p.modifieeLe) : undefined,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
     })),
   ];
 }
