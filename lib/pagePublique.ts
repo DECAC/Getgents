@@ -129,3 +129,37 @@ export function taillePng(png: Buffer): { largeur: number; hauteur: number } | n
   if (png.length < 24 || png.readUInt32BE(12) !== 0x49484452) return null;
   return { largeur: png.readUInt32BE(16), hauteur: png.readUInt32BE(20) };
 }
+
+/** Taille maximale d'une icône déclarée par la page (adresse `data:` complète). */
+export const ICONE_MAX = 16_000;
+
+/**
+ * Icône d'onglet que la PAGE déclare (`<link rel="icon" href="data:…">`),
+ * pour `/p/<adresse>` : le document vit dans un cadre, il ne peut pas changer
+ * l'icône de l'onglet lui-même. Seulement une adresse `data:` (SVG, PNG,
+ * ICO) — jamais une adresse externe, que chaque visiteur irait chercher —,
+ * 16 000 caractères au plus, et un SVG sans script ni objet étranger. Sinon
+ * null : l'icône de Getgents reste.
+ */
+export function iconeDeLaPage(contenu: string): string | null {
+  const liens = contenu.slice(0, 200_000).match(/<link\b[^>]*>/gi) ?? [];
+  for (const l of liens) {
+    const rel = /\brel\s*=\s*["']([^"']*)["']/i.exec(l)?.[1]?.toLowerCase() ?? "";
+    if (!rel.split(/\s+/).includes("icon")) continue;
+    const href = /\bhref\s*=\s*"([^"]*)"/i.exec(l)?.[1] ?? /\bhref\s*=\s*'([^']*)'/i.exec(l)?.[1] ?? "";
+    if (href.length > ICONE_MAX) continue;
+    const m = /^data:image\/(svg\+xml|png|x-icon|vnd\.microsoft\.icon)(;charset=[\w-]+)?(;base64)?,/i.exec(href);
+    if (!m) continue;
+    if (m[1].toLowerCase() === "svg+xml") {
+      let svg = href.slice(m[0].length);
+      try {
+        svg = m[3] ? Buffer.from(svg, "base64").toString("utf8") : decodeURIComponent(svg);
+      } catch {
+        continue;
+      }
+      if (/<script|foreignobject|\bon\w+\s*=|javascript:|<iframe|<image\b[^>]*href\s*=\s*["']?(?!data:)/i.test(svg)) continue;
+    }
+    return href;
+  }
+  return null;
+}
