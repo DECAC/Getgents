@@ -15,8 +15,8 @@ import styles from "./public.module.css";
  *
  * Le document reste servi dans un cadre isolé (même `sandbox` qu'un lien
  * privé) ; ce que lisent les moteurs est le TEXTE rendu de la page, écrit
- * ici côté serveur sous le cadre. L'ÉDITEUR de la page est nommé en tête et
- * en pied, avec les mentions légales de l'hébergeur et un moyen de signaler
+ * ici côté serveur sous le cadre. L'ÉDITEUR de la page est nommé en pied
+ * (pas en tête : exigence de l'éditeur, 15/12), avec les mentions légales de l'hébergeur et un moyen de signaler
  * un contenu. Dépubliée (ou plateforme fermée, ou page protégée) : 404 à la
  * requête suivante — rien n'est mis en cache.
  */
@@ -55,7 +55,8 @@ export default async function PagePublique(props: { params: Promise<{ adresse: s
       <header className={styles.bandeau}>
         <h1 className={styles.titre}>{pub.page.titre}</h1>
         <span className={styles.meta}>
-          Publiée par <strong>{pub.editeur}</strong> · mise à jour le {maj}
+          {/* Pas de nom en tête (exigence de l'éditeur, 15/12) : l'éditeur reste nommé dans le pied. */}
+          Mise à jour le {maj}
         </span>
       </header>
 

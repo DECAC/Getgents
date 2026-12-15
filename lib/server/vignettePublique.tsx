@@ -6,7 +6,7 @@ import { TAILLE_VIGNETTE } from "@/lib/server/vignetteCapture";
 
 /**
  * Image d'aperçu d'une page PUBLIQUE (WhatsApp, LinkedIn, moteurs) : le titre,
- * l'éditeur et la date à gauche, l'élément désigné par la page
+ * la date et l'adresse à gauche (pas le nom de l'éditeur : exigence du 15/12), l'élément désigné par la page
  * (`data-getgents-apercu`) à droite. Sans élément : le haut de la page en
  * pleine largeur, avec un bandeau. Sans capture : le titre seul.
  */
@@ -16,7 +16,6 @@ const H = TAILLE_VIGNETTE.height;
 
 export async function vignettePublique(o: {
   titre: string;
-  editeur: string;
   date: string;
   adresse: string;
   capture: { png: Buffer; element: boolean } | null;
@@ -42,8 +41,7 @@ export async function vignettePublique(o: {
         <div style={{ display: "flex", fontSize: 22, color: "#5a5a5a", marginTop: 22 }}>{`Mise à jour le ${o.date}`}</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", fontSize: 18, color: "#5a5a5a" }}>
-        <div style={{ display: "flex" }}>{`Par ${o.editeur}`}</div>
-        <div style={{ display: "flex", color: "#161616", fontWeight: 700, marginTop: 6 }}>{`getgents.ai/p/${o.adresse}`}</div>
+        <div style={{ display: "flex", color: "#161616", fontWeight: 700 }}>{`getgents.ai/p/${o.adresse}`}</div>
       </div>
     </div>
   );
@@ -65,7 +63,7 @@ export async function vignettePublique(o: {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} width={W} height={H} style={{ position: "absolute", top: 0, left: 0 }} alt="" />
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 36px", background: "#ffffff", borderTop: "1px solid #e5e5e5", fontSize: 22 }}>
-          <div style={{ display: "flex", color: "#5a5a5a" }}>{`Par ${o.editeur} · mise à jour le ${o.date}`}</div>
+          <div style={{ display: "flex", color: "#5a5a5a" }}>{`Mise à jour le ${o.date}`}</div>
           <div style={{ display: "flex", color: "#161616", fontWeight: 700 }}>{`getgents.ai/p/${o.adresse}`}</div>
         </div>
       </div>
