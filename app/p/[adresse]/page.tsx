@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EDITEUR } from "@/lib/legal";
-import { descriptionPublique } from "@/lib/pagePublique";
+import { descriptionPublique, iconeDeLaPage } from "@/lib/pagePublique";
 import { dateLisible } from "@/lib/langueLecteur";
 import { baseUrl } from "@/lib/server/apercuLien";
 import { pagePubliqueParAdresse } from "@/lib/server/pagesPubliques";
@@ -30,8 +30,11 @@ export async function generateMetadata(props: { params: Promise<{ adresse: strin
   const description = descriptionPublique(pub.texte) || `Page publiée par ${pub.editeur}.`;
   // La version dans l'adresse : WhatsApp et LinkedIn gardent l'image en cache PAR ADRESSE.
   const image = { url: `${baseUrl()}/api/public/${pub.adresse}/image?v=${pub.page.version}`, width: 1200, height: 630, alt: pub.page.titre };
+  // L'icône d'onglet déclarée par la page (data: seulement), sinon celle de Getgents.
+  const icone = pub.page.format === "html" ? iconeDeLaPage(pub.page.contenu) : null;
   return {
     metadataBase: new URL(baseUrl()),
+    ...(icone ? { icons: { icon: [{ url: icone }], shortcut: [{ url: icone }] } } : {}),
     title: pub.page.titre,
     description,
     alternates: { canonical: url },

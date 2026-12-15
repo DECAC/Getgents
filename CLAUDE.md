@@ -1235,6 +1235,12 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   au traçage de `/api/pages/[id]/publication` : il y manquait : le texte
   rendu à la publication tombait PROBABLEMENT sur le texte statique (non
   vérifié sur Vercel).
+  **Icône d'onglet PROPRE à la page** (15/12, demande de l'éditeur) : le
+  document vit dans un cadre et ne peut pas changer l'icône de l'onglet ;
+  `/p/` reprend celle que la PAGE déclare (`<link rel="icon" href="data:…">`,
+  `iconeDeLaPage`) — `data:` seulement (SVG, PNG, ICO ; jamais une adresse
+  externe), 16 000 caractères au plus, SVG sans script ni objet étranger.
+  Sinon, l'icône de Getgents.
   Seul relais : les signalements (`/api/public/<adresse>/signalement`, même
   `recevoirSignalement` que le lien privé, `jeton` nul). Ni assistant, ni
   stockage partagé, ni bouton de réponse. Une adresse dépubliée reste réservée

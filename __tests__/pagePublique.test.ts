@@ -14,7 +14,7 @@ jest.mock("@/lib/server/captureApercu", () => ({
 }));
 
 import { lireAdresse, signerAdresse } from "@/lib/adresseSignee";
-import { taillePng, descriptionPublique, editeurValide, pagesPubliquesOuvertes, problemeAdresse, texteStatique, adresseDepuisTitre } from "@/lib/pagePublique";
+import { iconeDeLaPage, taillePng, descriptionPublique, editeurValide, pagesPubliquesOuvertes, problemeAdresse, texteStatique, adresseDepuisTitre } from "@/lib/pagePublique";
 import { slugProbleme } from "@/lib/slug";
 import { definirProtection } from "@/lib/server/accesPartage";
 import { mettreAJourPage, trouverOuCreerPage } from "@/lib/server/pages";
@@ -71,6 +71,27 @@ describe("page publique : règles pures", () => {
     const j = signerAdresse({ t: "public", s: "ma-page" }, { cle: "k", origineApp: "https://getgents.ai", maintenant: 0 });
     const r = lireAdresse(j, "k", 1);
     expect(r.ok && r.adresse.t === "public" && r.adresse.s).toBe("ma-page");
+  });
+});
+
+describe("page publique : icône d'onglet déclarée par la page", () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#000091"/></svg>';
+  it("lit une icône data: (SVG encodé ou base64, PNG)", () => {
+    const enc = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    expect(iconeDeLaPage(`<head><link rel="icon" href="${enc}"></head>`)).toBe(enc);
+    const b64 = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+    expect(iconeDeLaPage(`<link href='${b64}' rel='shortcut icon'>`)).toBe(b64);
+    expect(iconeDeLaPage('<link rel="icon" href="data:image/png;base64,iVBORw0KGgo=">')).toBe("data:image/png;base64,iVBORw0KGgo=");
+  });
+  it("refuse une adresse externe, un SVG à script, une icône trop lourde, un autre rel", () => {
+    expect(iconeDeLaPage('<link rel="icon" href="https://exemple.fr/i.png">')).toBeNull();
+    const piege = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')}`;
+    expect(iconeDeLaPage(`<link rel="icon" href="${piege}">`)).toBeNull();
+    const onload = `data:image/svg+xml,${encodeURIComponent('<svg onload="x()"></svg>')}`;
+    expect(iconeDeLaPage(`<link rel="icon" href="${onload}">`)).toBeNull();
+    expect(iconeDeLaPage(`<link rel="icon" href="data:image/png;base64,${"A".repeat(17000)}">`)).toBeNull();
+    expect(iconeDeLaPage(`<link rel="stylesheet" href="data:image/png;base64,AAAA">`)).toBeNull();
+    expect(iconeDeLaPage("<p>rien</p>")).toBeNull();
   });
 });
 
