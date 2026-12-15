@@ -61,12 +61,12 @@ export function versDomaineContenu(req: Request, objet: ObjetContenu, statut: 30
  * puisque le repli le masque. Beaucoup de `repli_direct` d'un coup : vérifier
  * le domaine (DNS, Vercel) avant tout.
  */
-export function journalRepli(objet: "partage" | "page" | "brouillon"): void {
+export function journalRepli(objet: "partage" | "page" | "brouillon" | "public"): void {
   console.info(JSON.stringify({ tag: "getgents:contenu", event: "repli_direct", objet }));
 }
 
 /** `?direct=1` sur la requête : sert le document ici, et le journalise. */
-export function repliDirect(req: Request, objet: "partage" | "page"): boolean {
+export function repliDirect(req: Request, objet: "partage" | "page" | "public"): boolean {
   const direct = new URL(req.url).searchParams.get("direct") === "1";
   if (direct) journalRepli(objet);
   return direct;

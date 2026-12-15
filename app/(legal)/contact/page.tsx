@@ -38,10 +38,11 @@ export default function ContactPage() {
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sousTitre}>Signaler un gent</h2>
+        <h2 className={styles.sousTitre}>Signaler un gent ou une page publique</h2>
         <p className={styles.texte}>
-          Un gent publié dont le contenu vous paraît abusif, trompeur ou illicite : indiquez
-          son adresse et ce qui vous a alerté. Nous pouvons le dépublier.
+          Un gent publié ou une page publique (adresse en <code>/p/…</code>) dont le contenu vous
+          paraît abusif, trompeur ou illicite : indiquez son adresse et ce qui vous a alerté.
+          Nous pouvons le dépublier.
         </p>
       </section>
 

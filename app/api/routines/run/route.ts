@@ -10,6 +10,7 @@ import { purgerActivite } from "@/lib/server/activitePages";
 import { purgerSignalements } from "@/lib/server/signalementsPages";
 import { rappelerExpirations } from "@/lib/server/rappelsExpiration";
 import { recapturerPagesChangees } from "@/lib/server/apercusLien";
+import { actualiserTextesPerimes } from "@/lib/server/pagesPubliques";
 import { annoncerChangementsHoraires } from "@/lib/server/covoit/notifications";
 
 export const dynamic = "force-dynamic";
@@ -144,6 +145,8 @@ export async function GET(req: Request) {
   await rappelerExpirations();
   // Aperçu du lien par capture : refait celles des pages mises à jour depuis (connecteur). Jamais bloquant.
   await recapturerPagesChangees().catch((e) => console.error(JSON.stringify({ tag: "getgents:apercu-lien", event: "tache_echouee", detail: (e as Error).message })));
+  // Pages publiques dont la version a changé : texte indexable recalculé (3 par passage).
+  await actualiserTextesPerimes().catch((e) => console.error(JSON.stringify({ tag: "getgents:page-publique", event: "tache_echouee", detail: (e as Error).message })));
   // Semur-Montbard : chaque changement d'horaire de lib/covoit/horaires.ts est
   // annoncé une fois aux voyageurs concernés. Ne lève jamais.
   await annoncerChangementsHoraires();

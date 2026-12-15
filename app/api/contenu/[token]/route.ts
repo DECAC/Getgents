@@ -8,6 +8,7 @@ import { lireArtefact } from "@/lib/server/artefactsPartages";
 import { cacheDocument, cleContenu, domaineContenu } from "@/lib/server/domaineContenu";
 import { contenuPourProprietaire } from "@/lib/server/pages";
 import { contenuAvecFichiers } from "@/lib/server/fichiersPages";
+import { pagePubliqueParAdresse } from "@/lib/server/pagesPubliques";
 
 /**
  * Le DOMAINE DE CONTENU (`lib/domaineContenu.ts`) : sert un document sur
@@ -62,6 +63,12 @@ export async function GET(req: Request, props: { params: Promise<{ token: string
     const page = await contenuPourProprietaire(a.u, a.id).catch(() => null);
     if (!page) return texte("Page introuvable.", 404);
     return document(documentArtefact(await contenuAvecFichiers(page.id, page.contenu), page.format, page.titre, rendre), a);
+  }
+  if (a.t === "public") {
+    // Relue ici aussi : une page dépubliée pendant les 10 min de l'adresse n'est plus servie.
+    const pub = await pagePubliqueParAdresse(a.s).catch(() => null);
+    if (!pub) return texte("Cette page n'est plus publiée.", 404);
+    return document(documentArtefact(await contenuAvecFichiers(pub.page.id, pub.page.contenu), pub.page.format, pub.page.titre, rendre), a);
   }
   // Un brouillon n'existe que dans le corps POSTé.
   return texte("Introuvable.", 404);

@@ -1,0 +1,98 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { EDITEUR } from "@/lib/legal";
+import { descriptionPublique } from "@/lib/pagePublique";
+import { dateLisible } from "@/lib/langueLecteur";
+import { baseUrl } from "@/lib/server/apercuLien";
+import { pagePubliqueParAdresse } from "@/lib/server/pagesPubliques";
+import { signalementsActifs } from "@/lib/server/signalementsPages";
+import CadrePublic from "./CadrePublic";
+import styles from "./public.module.css";
+
+/**
+ * Page PUBLIQUE et INDEXABLE (`/p/<adresse>`, migration 048).
+ *
+ * Le document reste servi dans un cadre isolé (même `sandbox` qu'un lien
+ * privé) ; ce que lisent les moteurs est le TEXTE rendu de la page, écrit
+ * ici côté serveur sous le cadre. L'ÉDITEUR de la page est nommé en tête et
+ * en pied, avec les mentions légales de l'hébergeur et un moyen de signaler
+ * un contenu. Dépubliée (ou plateforme fermée, ou page protégée) : 404 à la
+ * requête suivante — rien n'est mis en cache.
+ */
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(props: { params: Promise<{ adresse: string }> }): Promise<Metadata> {
+  const { adresse } = await props.params;
+  const pub = await pagePubliqueParAdresse(adresse).catch(() => null);
+  if (!pub) return { title: "Page introuvable · Getgents Pages", robots: { index: false, follow: false } };
+  const url = `${baseUrl()}/p/${pub.adresse}`;
+  const description = descriptionPublique(pub.texte) || `Page publiée par ${pub.editeur}.`;
+  return {
+    metadataBase: new URL(baseUrl()),
+    title: pub.page.titre,
+    description,
+    alternates: { canonical: url },
+    robots: { index: true, follow: true },
+    authors: [{ name: pub.editeur }],
+    openGraph: { title: pub.page.titre, description, url, siteName: "Getgents Pages", type: "article", locale: "fr_FR" },
+    twitter: { card: "summary", title: pub.page.titre, description },
+  };
+}
+
+export default async function PagePublique(props: { params: Promise<{ adresse: string }> }) {
+  const { adresse } = await props.params;
+  const pub = await pagePubliqueParAdresse(adresse).catch(() => null);
+  if (!pub) notFound();
+  const signalements = await signalementsActifs(pub.page.id).catch(() => false);
+  const maj = dateLisible(pub.page.updatedAt, "fr");
+  const paragraphes = pub.texte.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.bandeau}>
+        <h1 className={styles.titre}>{pub.page.titre}</h1>
+        <span className={styles.meta}>
+          Publiée par <strong>{pub.editeur}</strong> · mise à jour le {maj}
+        </span>
+      </header>
+
+      <CadrePublic adresse={pub.adresse} titre={pub.page.titre} signalements={signalements} />
+
+      <main className={styles.texte}>
+        <details>
+          <summary>Version texte de la page</summary>
+          <div lang="fr">
+            {paragraphes.length ? (
+              paragraphes.map((p, i) => (
+                <p key={i}>
+                  {p.split("\n").map((l, j) => (
+                    <span key={j}>
+                      {j > 0 && <br />}
+                      {l}
+                    </span>
+                  ))}
+                </p>
+              ))
+            ) : (
+              <p>Cette page n&apos;a pas encore de version texte.</p>
+            )}
+          </div>
+        </details>
+      </main>
+
+      <footer className={styles.pied}>
+        <p>
+          Page publiée par <strong>{pub.editeur}</strong>, sous sa responsabilité. Getgents Pages l&apos;héberge et n&apos;en vérifie pas le contenu.
+        </p>
+        <nav aria-label="Informations légales">
+          <Link href="/mentions-legales">Mentions légales</Link>
+          <Link href="/cgu">Conditions d&apos;utilisation</Link>
+          <Link href="/confidentialite">Confidentialité</Link>
+          {/* Notification à l'hébergeur (LCEN) : adresse de contact de Getgents, sujet prérempli. */}
+          <a href={`mailto:${EDITEUR.contact}?subject=${encodeURIComponent(`Signalement de la page publique /p/${pub.adresse}`)}`}>Signaler un contenu illicite</a>
+        </nav>
+      </footer>
+    </div>
+  );
+}

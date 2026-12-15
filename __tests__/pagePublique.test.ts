@@ -1,0 +1,137 @@
+jest.mock("marked", () => ({ marked: { parse: (md: string) => md } }));
+jest.mock("@/lib/server/captureApercu", () => ({
+  lireTexteRendu: jest.fn(async () => ({ ok: true, texte: "Titre rendu\n\nParagraphe   écrit par le script." })),
+}));
+
+import { lireAdresse, signerAdresse } from "@/lib/adresseSignee";
+import { descriptionPublique, editeurValide, pagesPubliquesOuvertes, problemeAdresse, texteStatique, adresseDepuisTitre } from "@/lib/pagePublique";
+import { slugProbleme } from "@/lib/slug";
+import { definirProtection } from "@/lib/server/accesPartage";
+import { trouverOuCreerPage } from "@/lib/server/pages";
+import { depublierPage, lirePublication, pagePubliqueParAdresse, pagesPubliquesActives, publierPage } from "@/lib/server/pagesPubliques";
+import { lireTexteRendu } from "@/lib/server/captureApercu";
+
+describe("page publique : règles pures", () => {
+  it("coupée sauf PAGES_PUBLIQUES=1", () => {
+    expect(pagesPubliquesOuvertes(undefined)).toBe(false);
+    expect(pagesPubliquesOuvertes("true")).toBe(false);
+    expect(pagesPubliquesOuvertes("1")).toBe(true);
+  });
+
+  it("adresse : format des gents, mots officiels refusés, réservations de la racine permises", () => {
+    expect(problemeAdresse("ia-presidentielle-2027")).toBeNull();
+    expect(problemeAdresse("annuaire")).toBeNull();
+    expect(problemeAdresse("getgents")).toBe("reserve");
+    expect(problemeAdresse("contact")).toBe("reserve");
+    expect(problemeAdresse("Majuscules")).toBe("format");
+    expect(problemeAdresse("ab")).toBe("trop-court");
+    expect(problemeAdresse("a".repeat(49))).toBe("trop-long");
+    expect(adresseDepuisTitre("L'IA chez les candidats à la présidentielle 2027")).toBe("l-ia-chez-les-candidats-a-la-presidentielle-2027");
+  });
+
+  it("« p » est réservé à la racine (sinon un gent prendrait /p)", () => {
+    expect(slugProbleme("p")).not.toBeNull();
+  });
+
+  it("éditeur obligatoire, sans lien ni e-mail", () => {
+    expect(editeurValide("  Un   lecteur ").ok).toBe(true);
+    expect(editeurValide("").ok).toBe(false);
+    expect(editeurValide("moi@exemple.fr").ok).toBe(false);
+    expect(editeurValide("https://site").ok).toBe(false);
+    expect(editeurValide("<b>x</b>").ok).toBe(false);
+  });
+
+  it("texte statique : scripts et styles jetés, blocs séparés, entités décodées", () => {
+    const t = texteStatique(
+      `<html><head><title>x</title><style>p{}</style></head><body><h1>Titre</h1><script>var secret=1</script><p>Un &amp; deux&nbsp;l&#39;IA</p><script type="application/json">{"a":1}</script></body></html>`,
+      "html"
+    );
+    expect(t).toBe("Titre\n\nUn & deux l'IA");
+    expect(texteStatique("const A = () => <div/>", "react")).toBe("");
+  });
+
+  it("description coupée au mot", () => {
+    const d = descriptionPublique("mot ".repeat(100), 30);
+    expect(d.length).toBeLessThanOrEqual(30);
+    expect(d.endsWith("…")).toBe(true);
+    expect(d).not.toMatch(/mo…$/);
+  });
+
+  it("adresse signée d'un document public", () => {
+    const j = signerAdresse({ t: "public", s: "ma-page" }, { cle: "k", origineApp: "https://getgents.ai", maintenant: 0 });
+    const r = lireAdresse(j, "k", 1);
+    expect(r.ok && r.adresse.t === "public" && r.adresse.s).toBe("ma-page");
+  });
+});
+
+describe("page publique : publication (mémoire locale)", () => {
+  const avant = process.env.PAGES_PUBLIQUES;
+  afterAll(() => {
+    if (avant === undefined) delete process.env.PAGES_PUBLIQUES;
+    else process.env.PAGES_PUBLIQUES = avant;
+  });
+
+  const creer = async (owner: string, titre: string) =>
+    (await trouverOuCreerPage(owner, { titre, format: "html", contenu: `<p>${titre} ${Math.random()}</p>`, origine: null, assistant: false })).page;
+
+  it("plateforme fermée : publication refusée, rien n'est servi", async () => {
+    delete process.env.PAGES_PUBLIQUES;
+    const p = await creer("a", "Fermée");
+    const r = await publierPage("a", p.id, { adresse: "fermee", editeur: "Auteur" });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.raison).toBe("plateforme_fermee");
+    expect(await pagePubliqueParAdresse("fermee")).toBeNull();
+  });
+
+  it("publie avec le texte RENDU, sert, dépublie tout de suite", async () => {
+    process.env.PAGES_PUBLIQUES = "1";
+    const p = await creer("a", "Candidats");
+    expect((await lirePublication("a", p.id)).ok).toBe(true);
+    const r = await publierPage("a", p.id, { adresse: "candidats-2027", editeur: "Un éditeur" });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.publication.texteRendu).toBe(true);
+      expect(r.publication.versionTexte).toBe(p.version);
+    }
+    const pub = await pagePubliqueParAdresse("candidats-2027");
+    expect(pub?.texte).toBe("Titre rendu\n\nParagraphe écrit par le script.");
+    expect(pub?.editeur).toBe("Un éditeur");
+    expect((await pagesPubliquesActives()).map((x) => x.adresse)).toContain("candidats-2027");
+
+    expect(await depublierPage("a", p.id)).toBe("ok");
+    expect(await pagePubliqueParAdresse("candidats-2027")).toBeNull();
+    expect((await pagesPubliquesActives()).map((x) => x.adresse)).not.toContain("candidats-2027");
+    // Fermer la plateforme ferme aussi une page publiée.
+    await publierPage("a", p.id, { adresse: "candidats-2027", editeur: "Un éditeur" });
+    delete process.env.PAGES_PUBLIQUES;
+    expect(await pagePubliqueParAdresse("candidats-2027")).toBeNull();
+  });
+
+  it("repli sur le texte statique quand le rendu échoue", async () => {
+    process.env.PAGES_PUBLIQUES = "1";
+    (lireTexteRendu as jest.Mock).mockResolvedValueOnce({ ok: false, raison: "erreur" });
+    const p = await creer("a", "Statique");
+    const r = await publierPage("a", p.id, { adresse: "statique", editeur: "Auteur" });
+    expect(r.ok && r.publication.texteRendu).toBe(false);
+    expect((await pagePubliqueParAdresse("statique"))?.texte).toMatch(/^Statique /);
+  });
+
+  it("adresse d'une autre page refusée ; page d'autrui introuvable ; page protégée refusée et retirée", async () => {
+    process.env.PAGES_PUBLIQUES = "1";
+    const p1 = await creer("a", "Une");
+    const p2 = await creer("a", "Deux");
+    expect((await publierPage("a", p1.id, { adresse: "unique-adresse", editeur: "Auteur" })).ok).toBe(true);
+    const r = await publierPage("a", p2.id, { adresse: "unique-adresse", editeur: "Auteur" });
+    expect(!r.ok && r.raison).toBe("adresse_prise");
+    const autrui = await publierPage("b", p2.id, { adresse: "autre", editeur: "Autre" });
+    expect(!autrui.ok && autrui.raison).toBe("introuvable");
+    expect(await depublierPage("b", p1.id)).toBe("introuvable");
+
+    expect(await definirProtection("a", p2.id, true)).toBe("ok");
+    const prot = await publierPage("a", p2.id, { adresse: "protegee", editeur: "Auteur" });
+    expect(!prot.ok && prot.raison).toBe("protegee");
+    // Protection activée APRÈS publication : la page publique tombe.
+    expect(await definirProtection("a", p1.id, true)).toBe("ok");
+    expect(await pagePubliqueParAdresse("unique-adresse")).toBeNull();
+  });
+});

@@ -1197,6 +1197,39 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   Pas d'envoi depuis la fiche de l'auteur (rejet en 1,5 s). Vérifié au
   navigateur (mémoire locale) : envoi, mention, doublon, source refusée,
   débit, fiche. PAS avec Supabase ni Brevo.
+- **Page PUBLIQUE et INDEXABLE `/p/<adresse>`** (15/12, option 2 choisie par
+  l'éditeur parmi trois pour rendre sa page « IA chez les candidats » visible ;
+  branche `claude/page-publique-vitrine`, NON fusionnée, activée sur AUCUNE
+  page ; `lib/pagePublique.ts`, `lib/server/pagesPubliques.ts`, `app/p/[adresse]`,
+  `BlocPublication`, migration 048 à passer AVANT — sans elle le bloc dit
+  « migration » et /p/ répond 404). Coupée à DEUX niveaux : la plateforme
+  (`PAGES_PUBLIQUES=1` sur Vercel, lue à l'exécution : la retirer ferme TOUTES
+  les pages sans redéploiement de code) et la page (publication explicite :
+  adresse, ÉDITEUR nommé obligatoire, case « j'ai relu » exigée aussi par le
+  serveur, coordonnées repérées montrées avant). L'éditeur de la page est
+  affiché en tête et en pied, avec mentions légales, CGU, confidentialité et
+  « Signaler un contenu illicite » (mailto vers le contact de Getgents, sujet
+  prérempli ; la page Contact le mentionne). « Dépublier maintenant » : 404 à
+  la requête suivante, sortie du plan du site ; le document est relu à chaque
+  requête (`no-store`), y compris sur le domaine de contenu (objet signé
+  `{t:"public"}`, revérifié). Jamais une page protégée par code (refus, et une
+  protection activée APRÈS fait tomber la page). Le document reste dans le
+  cadre isolé ; ce que lisent les moteurs est le TEXTE RENDU (Chromium,
+  `lireTexteRendu` : détails ouverts, panneaux `display:none` montrés), calculé
+  à la publication, stocké par version, recalculé par la tâche horaire (3 par
+  passage) ou « Recalculer le texte » ; repli sur le texte statique du code.
+  Seul relais : les signalements (`/api/public/<adresse>/signalement`, même
+  `recevoirSignalement` que le lien privé, `jeton` nul). Ni assistant, ni
+  stockage partagé, ni bouton de réponse. Une adresse dépubliée reste réservée
+  à sa page (unicité sur toute la table). « p » réservé à la racine.
+  Dépublier une page d'AUTRUI (en tant qu'hébergeur) : pas d'écran — passer
+  `actif = false` dans `pages_publiques` (Supabase), effet immédiat. Vérifié au
+  navigateur (mémoire locale) : publication, texte rendu, signalement depuis le
+  formulaire de la page, dépublication → 404, téléphone. NON vérifié : Chromium
+  sur Vercel pour le texte (déjà fragile pour la capture), Supabase, et le
+  référencement réel. Points juridiques NON tranchés : responsabilité éditoriale
+  d'une page politique publique (diffamation, période électorale), régime
+  anonyme de l'éditeur si l'auteur n'affiche qu'un pseudonyme.
 - **mcptry et découverte SANS jeton** (23/11 ; l'annuaire mcptry, qui
   recense le registre MCP officiel, a écrit à l'éditeur : Getgents Pages
   792ᵉ/1837 « Communication », 58/100). Deux leviers pris : (1)

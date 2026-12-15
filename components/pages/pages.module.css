@@ -3036,3 +3036,18 @@
 .signalement a {
   overflow-wrap: anywhere;
 }
+
+/* ——— Page publique (bloc de l'onglet Page) ——— */
+.caseRelu {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.caseRelu input {
+  margin-top: 3px;
+  flex: none;
+}
