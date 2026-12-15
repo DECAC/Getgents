@@ -1207,7 +1207,8 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   les pages sans redéploiement de code) et la page (publication explicite :
   adresse, ÉDITEUR nommé obligatoire, case « j'ai relu » exigée aussi par le
   serveur, coordonnées repérées montrées avant). L'éditeur de la page est
-  affiché en tête et en pied, avec mentions légales, CGU, confidentialité et
+  affiché en PIED seulement (retiré de la tête le 15/12, exigence non
+  négociable de l'éditeur), avec mentions légales, CGU, confidentialité et
   « Signaler un contenu illicite » (mailto vers le contact de Getgents, sujet
   prérempli ; la page Contact le mentionne). « Dépublier maintenant » : 404 à
   la requête suivante, sortie du plan du site ; le document est relu à chaque
@@ -1224,8 +1225,8 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   « la carte des positions à jour »)** : `capturerApercuPublic` capture
   l'élément que la PAGE marque `data-getgents-apercu` (onglet caché montré,
   barres collantes retirées, échelle 2), sinon le haut de la page ;
-  `vignettePublique` le pose à droite, titre / date / éditeur / adresse à
-  gauche. Rangée PAR VERSION dans le seau `pages-apercus` (aucune migration),
+  `vignettePublique` le pose à droite, titre / date / adresse à gauche
+  (jamais le nom de l'éditeur). Rangée PAR VERSION dans le seau `pages-apercus` (aucune migration),
   faite à la publication, au recalcul (« Recalculer le texte et l'image ») et
   par la tâche horaire quand la version change. Version sans image : titre
   seul, jamais l'image d'une version précédente. L'adresse de l'image porte

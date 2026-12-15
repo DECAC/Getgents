@@ -16,7 +16,6 @@ export async function GET(_req: Request, props: { params: Promise<{ adresse: str
   const capture = await imagePublique(pub.page.id, pub.page.version).catch(() => null);
   const r = await vignettePublique({
     titre: pub.page.titre,
-    editeur: pub.editeur,
     date: dateLisible(pub.page.updatedAt, "fr"),
     adresse: pub.adresse,
     capture,
