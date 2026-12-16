@@ -47,15 +47,24 @@ export type ResultatCaptureRangee =
   | { ok: false; raison: "introuvable" | "protegee" | "migration_manquante" | "vide" | "delai" | "erreur" };
 
 /** Capture la version COURANTE d'une page de ce compte et la range. L'option garde son état (activée ou non). */
-export async function capturerEtRanger(ownerId: string, pageId: string): Promise<ResultatCaptureRangee> {
+/**
+ * `suivi.etape` dit où en est la capture : la route l'écrit au journal si elle
+ * doit répondre avant la fin (fonction bornée à 60 s), pour savoir QUOI a bloqué.
+ */
+export async function capturerEtRanger(ownerId: string, pageId: string, suivi: { etape: string } = { etape: "" }): Promise<ResultatCaptureRangee> {
+  suivi.etape = "lecture_page";
   const page = await lirePage(ownerId, pageId);
   if (!page) return { ok: false, raison: "introuvable" };
+  suivi.etape = "protection";
   if (await protectionActive(page.id).catch(() => true)) return { ok: false, raison: "protegee" };
+  suivi.etape = "fichiers";
   const html = documentArtefact(await contenuAvecFichiers(page.id, page.contenu), page.format, page.titre, (md) => marked.parse(md, { async: false }) as string);
+  suivi.etape = "chromium";
   const debut = Date.now();
   const r = await capturerDocument(html, CSP_ARTEFACT);
   journal(r.ok ? "capture_faite" : "capture_echouee", { duree: Date.now() - debut, ...(r.ok ? { octets: r.png.length } : { raison: r.raison, detail: r.detail }) });
   if (!r.ok) return { ok: false, raison: r.raison };
+  suivi.etape = "rangement";
   const maintenant = new Date().toISOString();
   const sb = getSupabaseAdmin();
   const precedent = await etatApercu(page.id);

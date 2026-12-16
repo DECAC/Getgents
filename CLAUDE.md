@@ -929,6 +929,15 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   vérifié : Chromium sur Vercel (démarrage à froid, mémoire, polices et
   emoji du paquet), et l'aperçu réel dans WhatsApp — premier essai à lire
   dans `getgents:apercu-lien` (`capture_faite` / `capture_echouee`).
+  **Premier essai sur Vercel ÉCHOUÉ (16/12)** : « Task timed out after 60
+  seconds », sans ligne `capture_echouee`. Trois corrections : `headless:
+  "shell"` (le paquet ne fournit que chrome-headless-shell ; `true` ajoutait
+  `--headless=new` — les deux marchent ici, donc PAS prouvé que c'était la
+  cause), fermeture du navigateur bornée à 3 s puis SIGKILL (`close()` peut
+  ne jamais rendre la main : une capture en erreur attendait sans fin), et
+  la route répond à 50 s quoi qu'il arrive avec `capture_hors_delai` et
+  l'`etape` en cours (`lecture_page`, `protection`, `fichiers`, `chromium`,
+  `rangement`). Si ça recommence : lire cette étape avant tout.
 - **Rubrique « Modèles »** (19/11, maquette validée ; « Exemples » renommé
   par l'éditeur — le mot dit qu'on part de la page pour en faire la sienne ;
   `GalerieModeles`, `/pages/modeles`, `modelesEssayes`, `modelesASuggerer`).

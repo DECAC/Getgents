@@ -13,6 +13,8 @@ import { capturerEtRanger, definirApercu, etatApercu } from "@/lib/server/apercu
 export const dynamic = "force-dynamic";
 // Lancer Chromium et attendre la page : jusqu'à ~20 s, plus le démarrage à froid.
 export const maxDuration = 60;
+// Marge sous `maxDuration` pour répondre et journaliser avant la coupure.
+const DELAI_ROUTE_MS = 50_000;
 
 const introuvable = () => NextResponse.json({ error: "Page introuvable." }, { status: 404 });
 const MIGRATION = "L'aperçu par capture n'est pas encore installé (migration 039 à passer dans Supabase).";
@@ -36,10 +38,24 @@ export async function POST(_req: Request, props: { params: Promise<{ id: string 
   const { id } = await props.params;
   const auth = await requireUser();
   if ("response" in auth) return auth.response;
-  const r = await capturerEtRanger(auth.user.id, id).catch((e: Error) => {
-    console.error(JSON.stringify({ tag: "getgents:apercu-lien", event: "capture_exception", detail: e.message }));
-    return { ok: false as const, raison: "erreur" as const };
+  // Répondre AVANT la coupure de la fonction (60 s) : sinon Vercel la tue sans
+  // un mot, et le journal ne dit pas où elle attendait (vécu le 16/12).
+  const suivi = { etape: "" };
+  const debut = Date.now();
+  let minuteur: ReturnType<typeof setTimeout> | undefined;
+  const horsDelai = new Promise<{ ok: false; raison: "delai" }>((r) => {
+    minuteur = setTimeout(() => {
+      console.error(JSON.stringify({ tag: "getgents:apercu-lien", event: "capture_hors_delai", etape: suivi.etape, duree: Date.now() - debut }));
+      r({ ok: false, raison: "delai" });
+    }, DELAI_ROUTE_MS);
   });
+  const r = await Promise.race([
+    capturerEtRanger(auth.user.id, id, suivi).catch((e: Error) => {
+      console.error(JSON.stringify({ tag: "getgents:apercu-lien", event: "capture_exception", etape: suivi.etape, detail: e.message }));
+      return { ok: false as const, raison: "erreur" as const };
+    }),
+    horsDelai,
+  ]).finally(() => clearTimeout(minuteur));
   if (!r.ok) {
     if (r.raison === "introuvable") return introuvable();
     if (r.raison === "migration_manquante") return NextResponse.json({ error: MIGRATION }, { status: 503 });

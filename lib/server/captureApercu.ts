@@ -13,15 +13,20 @@ import { adresseAutorisee, DELAI_CAPTURE_MS, DELAI_RESEAU_MS, HAUTEUR_CAPTURE, L
  */
 
 const ORIGINE_CAPTURE = "https://capture.getgents.invalid/";
+const DELAI_FERMETURE_MS = 3_000;
 
 async function lancer(): Promise<Browser> {
   const puppeteer = await import("puppeteer-core");
   if (process.env.VERCEL) {
     const chromium = (await import("@sparticuz/chromium")).default;
+    // Le paquet ne fournit QUE « chrome-headless-shell » (ses `args` portent
+    // `--headless='shell'`) : `headless: true` y ajoutait `--headless=new`, mode
+    // que ce binaire ne connaît pas (doc du paquet). Vécu le 16/12 : capture
+    // jamais aboutie sur Vercel, fonction coupée à 60 s.
     return puppeteer.launch({
       args: chromium.args,
       executablePath: await chromium.executablePath(),
-      headless: true,
+      headless: "shell",
       defaultViewport: { width: LARGEUR_CAPTURE, height: HAUTEUR_CAPTURE },
     });
   }
@@ -61,9 +66,17 @@ async function ouvrirDocument<T>(html: string, cspDocument: string, lire: (page:
     await page.waitForNetworkIdle({ idleTime: 500, timeout: DELAI_RESEAU_MS }).catch(() => undefined);
     return lire(page);
   })().catch((e: Error) => ({ ok: false as const, raison: "erreur" as const, detail: e.message.slice(0, 200) }));
+  // `close()` peut ne JAMAIS rendre la main sur un Chromium bloqué (FAQ de
+  // `@sparticuz/chromium`) : on lui laisse 3 s, puis on tue le processus.
+  // Sans cette borne, une capture en erreur attendait la fermeture sans fin.
   const fermer = travail.finally(async () => {
     const n = navigateur as Browser | null;
-    if (n) await n.close().catch(() => undefined);
+    if (!n) return;
+    const ferme = await Promise.race([
+      n.close().then(() => true, () => false),
+      new Promise<false>((r) => setTimeout(() => r(false), DELAI_FERMETURE_MS)),
+    ]);
+    if (!ferme) n.process()?.kill("SIGKILL");
   });
   const r = await Promise.race([travail, minuterie]);
   if (r.ok || r.raison !== "delai") await fermer;
