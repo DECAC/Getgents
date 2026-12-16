@@ -19,3 +19,6 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     return NextResponse.json({ error: (e as Error).message === "mise_a_jour_concurrente" ? "La page vient de changer : rechargez." : "La restauration a échoué." }, { status: 409 });
   }
 }
+
+// La capture de l'aperçu du lien tourne APRÈS la réponse, dans cette fonction (`after`, 16/12).
+export const maxDuration = 60;

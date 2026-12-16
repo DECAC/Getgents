@@ -59,3 +59,6 @@ export async function DELETE(req: Request) {
 export function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: ENTETES_CORS });
 }
+
+// La capture de l'aperçu du lien tourne APRÈS la réponse, dans cette fonction (`after`, 16/12).
+export const maxDuration = 60;

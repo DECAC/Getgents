@@ -947,6 +947,24 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   Une capture antérieure (1200 × 630) passe telle quelle, moins nette :
   « Refaire la capture ». La vignette SANS capture (page protégée, capture
   absente) garde le style « pages empilées ».
+  **Capture AUTOMATIQUE, bloc « Aperçu du lien » RETIRÉ (16/12, décision de
+  l'éditeur, contre mon conseil de garder un interrupteur : « on automatise
+  un point c'est tout »)**. Revient sur l'option par page du 25/11 : TOUTE
+  page montre sa capture dès qu'elle existe pour la version courante
+  (`apercuMontre` ne lit plus `actif`). Capture lancée APRÈS la réponse
+  (`after`, `capturerApresReponse`) à chaque création ou mise à jour
+  (`trouverOuCreerPage`, `mettreAJourPage` de `lib/server/pages.ts`, import
+  différé : dépendance circulaire), donc dans la fonction qui a écrit la page :
+  Chromium ajouté au traçage de `/api/mcp`, `/api/pages`, `/api/pages/exemple`,
+  `/api/pages/[id]/version`, `/restaurer`, `/partages` (et `maxDuration = 60`
+  sur ces routes). Filet : la tâche horaire capture 3 pages récentes (60 j)
+  dont la capture manque ou date. SEULE exception, NON négociable : page
+  protégée par code (sa capture montrerait ce que le code protège). Risque
+  ASSUMÉ par l'éditeur : un devis ou des prix partent en image à tout le
+  groupe, et WhatsApp la garde après révocation. `BlocApercuLien` supprimé ;
+  les routes `apercu-lien` (POST capture, PATCH, image) restent, sans écran.
+  Vérifié en local (mémoire, `next dev`) : page collée → `capture_faite` en
+  2,7 s sans clic → `og:image` du lien = la capture.
 - **Rubrique « Modèles »** (19/11, maquette validée ; « Exemples » renommé
   par l'éditeur — le mot dit qu'on part de la page pour en faire la sienne ;
   `GalerieModeles`, `/pages/modeles`, `modelesEssayes`, `modelesASuggerer`).

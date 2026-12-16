@@ -88,7 +88,7 @@ export async function lirePage(ownerId: string, id: string): Promise<Page | null
  * partager deux fois le même document ne crée pas deux pages. Demander
  * l'assistant l'active ; ne pas le demander ne le coupe pas.
  */
-export async function trouverOuCreerPage(
+async function trouverOuCreerPageSeule(
   ownerId: string,
   d: { titre: string; format: FormatArtefact; contenu: string; origine: string | null; assistant: boolean }
 ): Promise<{ page: Page; nouvelle: boolean }> {
@@ -160,7 +160,7 @@ export async function trouverOuCreerPage(
  * avant d'être remplacé : rien n'est perdu, tout se restaure. Rend null si
  * la page n'existe pas ou n'est pas à ce compte.
  */
-export async function mettreAJourPage(
+async function mettreAJourPageSeule(
   ownerId: string,
   id: string,
   d: { contenu: string; titre?: string; format?: FormatArtefact }
@@ -208,6 +208,36 @@ export async function mettreAJourPage(
   // Au-delà de VERSIONS_MAX, les plus anciennes partent.
   await sb.from("pages_versions").delete().eq("page_id", id).lte("version", suivante.version - 1 - VERSIONS_MAX);
   return depuisLigne(data as Ligne);
+}
+
+/**
+ * Capture de l'aperçu du lien, AUTOMATIQUE à chaque page créée ou mise à
+ * jour (16/12) : partie après la réponse, jamais bloquante. Import différé :
+ * `apercusLien` lit les pages (dépendance circulaire sinon).
+ */
+function capturerEnArrierePlan(page: Page): void {
+  void import("@/lib/server/apercusLien")
+    .then((m) => m.capturerApresReponse(page.ownerId, page.id, page.version))
+    .catch(() => undefined);
+}
+
+export async function trouverOuCreerPage(
+  ownerId: string,
+  d: { titre: string; format: FormatArtefact; contenu: string; origine: string | null; assistant: boolean }
+): Promise<{ page: Page; nouvelle: boolean }> {
+  const r = await trouverOuCreerPageSeule(ownerId, d);
+  capturerEnArrierePlan(r.page);
+  return r;
+}
+
+export async function mettreAJourPage(
+  ownerId: string,
+  id: string,
+  d: { contenu: string; titre?: string; format?: FormatArtefact }
+): Promise<Page | null> {
+  const page = await mettreAJourPageSeule(ownerId, id, d);
+  if (page) capturerEnArrierePlan(page);
+  return page;
 }
 
 /** Active ou coupe l'assistant d'une page de ce compte (tous ses liens). */

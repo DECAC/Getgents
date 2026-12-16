@@ -28,11 +28,12 @@ describe("adresses joignables par le navigateur de capture", () => {
 
 describe("quand montrer la capture", () => {
   const etat = { actif: true, version: 3, captureLe: "2026-11-25T08:00:00Z" };
-  it("seulement si l'option est active, la capture à jour et la page non protégée", () => {
+  it("automatique : dès que la capture est à jour, jamais sur une page protégée", () => {
     expect(apercuMontre(etat, 3, false)).toBe(true);
     expect(apercuMontre(etat, 4, false)).toBe(false);
     expect(apercuMontre(etat, 3, true)).toBe(false);
-    expect(apercuMontre({ ...etat, actif: false }, 3, false)).toBe(false);
+    // L'ancien interrupteur ne décide plus (16/12) : la capture à jour suffit.
+    expect(apercuMontre({ ...etat, actif: false }, 3, false)).toBe(true);
     expect(apercuMontre(null, 3, false)).toBe(false);
   });
   it("à jour = même version", () => {

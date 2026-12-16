@@ -56,3 +56,6 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     return NextResponse.json({ error: "Le lien n'a pas pu être créé. Réessayez." }, { status: 500 });
   }
 }
+
+// La capture de l'aperçu du lien tourne APRÈS la réponse, dans cette fonction (`after`, 16/12).
+export const maxDuration = 60;

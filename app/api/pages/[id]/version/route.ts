@@ -48,3 +48,6 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   console.log(JSON.stringify({ tag: "getgents:pages", event: "version_collee", version: page.version, liens }));
   return NextResponse.json({ ...resume, version: page.version });
 }
+
+// La capture de l'aperçu du lien tourne APRÈS la réponse, dans cette fonction (`after`, 16/12).
+export const maxDuration = 60;

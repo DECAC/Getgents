@@ -1,4 +1,5 @@
 import { marked } from "marked";
+import { after } from "next/server";
 import { getSupabaseAdmin } from "@/lib/server/supabase";
 import { lirePage } from "@/lib/server/pages";
 import { protectionActive } from "@/lib/server/accesPartage";
@@ -132,24 +133,65 @@ export async function supprimerCaptures(pageId: string): Promise<void> {
 }
 
 /**
- * Tâche horaire : refait la capture des pages dont l'option est ACTIVE mais
- * dont la version a changé (mise à jour par le connecteur, sans passer par la
- * fiche). En attendant, la vignette ordinaire est montrée.
+ * Capture AUTOMATIQUE (16/12, décision de l'éditeur) : appelée à chaque page
+ * créée ou mise à jour (`lib/server/pages.ts`). Le travail part APRÈS la
+ * réponse (`after`) : le connecteur ou la fiche n'attendent pas Chromium.
+ * Rien si la capture de cette version existe déjà, ni sur une page protégée
+ * (refus dans `capturerEtRanger`). Hors d'une requête (tests, script), rien :
+ * la tâche horaire rattrape. Ne lève jamais.
+ */
+export function capturerApresReponse(ownerId: string, pageId: string, version: number): void {
+  try {
+    after(async () => {
+      const etat = await etatApercu(pageId).catch(() => null);
+      if (etat?.version === version) return;
+      const r = await capturerEtRanger(ownerId, pageId).catch((e: Error) => {
+        journal("capture_auto_exception", { pageId, detail: e.message });
+        return null;
+      });
+      if (r && !r.ok && r.raison !== "protegee") journal("capture_auto_echouee", { pageId, raison: r.raison });
+    });
+  } catch {
+    /* hors requête */
+  }
+}
+
+/**
+ * Tâche horaire : capture les pages récentes dont la capture manque ou date
+ * d'une version précédente (capture « après réponse » coupée, page antérieure
+ * à l'automatisation). 3 par passage : Chromium coûte plusieurs secondes.
+ * Une page protégée est écartée (et le restera tant qu'elle l'est).
  */
 export async function recapturerPagesChangees(max = 3): Promise<number> {
   const sb = getSupabaseAdmin();
   if (!sb) return 0;
-  const { data, error } = await sb.from("pages_apercu_lien").select("page_id, version, pages(version, owner_id, supprimee_at)").eq("actif", true).limit(200);
+  const depuis = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();
+  const { data: pages, error } = await sb
+    .from("pages")
+    .select("id, owner_id, version")
+    .is("supprimee_at", null)
+    .gte("updated_at", depuis)
+    .order("updated_at", { ascending: false })
+    .limit(200);
   if (error) {
-    if (!tableAbsente(error)) journal("tache_lecture_echouee", { detail: error.message });
+    journal("tache_lecture_echouee", { detail: error.message });
     return 0;
   }
+  if (!pages?.length) return 0;
+  const { data: etats, error: e2 } = await sb.from("pages_apercu_lien").select("page_id, version").in("page_id", pages.map((p) => p.id));
+  if (e2) {
+    if (!tableAbsente(e2)) journal("tache_lecture_echouee", { detail: e2.message });
+    return 0;
+  }
+  const capturees = new Map((etats ?? []).map((e) => [e.page_id as string, e.version as number | null]));
   let faites = 0;
-  for (const l of data ?? []) {
-    if (faites >= max) break;
-    const p = (Array.isArray(l.pages) ? l.pages[0] : l.pages) as { version: number; owner_id: string; supprimee_at: string | null } | null;
-    if (!p || p.supprimee_at || p.version === l.version) continue;
-    const r = await capturerEtRanger(p.owner_id, l.page_id).catch(() => null);
+  let essais = 0;
+  for (const p of pages) {
+    if (faites >= max || essais >= max * 2) break;
+    if (capturees.get(p.id) === p.version) continue;
+    if (await protectionActive(p.id).catch(() => true)) continue;
+    essais++;
+    const r = await capturerEtRanger(p.owner_id, p.id).catch(() => null);
     if (r?.ok) faites++;
   }
   return faites;

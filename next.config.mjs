@@ -55,6 +55,14 @@ const nextConfig = {
     "/api/routines/run": ["./node_modules/@sparticuz/chromium/bin/**"],
     // Page publique : texte rendu et image d'aperçu, à la publication et au recalcul.
     "/api/pages/[id]/publication": ["./node_modules/@sparticuz/chromium/bin/**"],
+    // Capture AUTOMATIQUE après chaque création ou mise à jour de page (16/12) :
+    // elle tourne dans la fonction qui a écrit la page (`after`).
+    "/api/mcp": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/pages": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/pages/exemple": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/pages/[id]/version": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/pages/[id]/restaurer": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/pages/[id]/partages": ["./node_modules/@sparticuz/chromium/bin/**"],
   },
   // Chargés tels quels au moment de l'appel (binaire, `import()` dynamique), jamais empaquetés.
   serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],

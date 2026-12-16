@@ -54,8 +54,8 @@ export interface EtatApercu {
 /** La capture rangée correspond-elle à la version que voient les lecteurs ? */
 export const captureAJour = (e: EtatApercu | null, versionPage: number): boolean => !!e && e.version === versionPage;
 
-/** L'aperçu par capture est-il montré dans la vignette du lien ? Jamais sur une page protégée par code. */
+/** La vignette du lien montre-t-elle la capture ? Automatique (16/12) dès que la capture de CETTE version existe ; jamais sur une page protégée par code. */
 export const apercuMontre = (e: EtatApercu | null, versionPage: number, protegee: boolean): boolean =>
-  !protegee && !!e?.actif && captureAJour(e, versionPage);
+  !protegee && captureAJour(e, versionPage);
 
 export const cheminCapture = (pageId: string, version: number) => `${pageId}/v${version}.png`;

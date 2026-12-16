@@ -50,3 +50,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "La page d'exemple n'a pas pu être créée. Réessayez." }, { status: 500 });
   }
 }
+
+// La capture de l'aperçu du lien tourne APRÈS la réponse, dans cette fonction (`after`, 16/12).
+export const maxDuration = 60;
