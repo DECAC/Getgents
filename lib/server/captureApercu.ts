@@ -83,7 +83,7 @@ async function ouvrirDocument<T>(html: string, cspDocument: string, lire: (page:
   return r;
 }
 
-/** Capture le haut de la page (1200 × 630). Ne lève jamais. */
+/** Capture le haut de la page (1200 × 630, à l'échelle 2). Ne lève jamais. */
 export async function capturerDocument(html: string, cspDocument: string): Promise<ResultatCapture> {
   const r = await ouvrirDocument(html, cspDocument, async (page) => {
     // Une page qui n'a rien dessiné (React en échec, script bloqué) : pas d'aperçu plutôt qu'une carte blanche.
@@ -94,6 +94,10 @@ export async function capturerDocument(html: string, cspDocument: string): Promi
       return !!b.querySelector("img, svg, canvas, video, picture");
     });
     if (!visible) return { ok: false, raison: "vide" };
+    // Échelle 2 (2400 × 1260), réduite par `vignetteAvecCapture` : le texte de
+    // la page reste net une fois l'image affichée en petit par la messagerie.
+    await page.setViewport({ width: LARGEUR_CAPTURE, height: HAUTEUR_CAPTURE, deviceScaleFactor: 2 });
+    await new Promise((r) => setTimeout(r, 300));
     const png = await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: LARGEUR_CAPTURE, height: HAUTEUR_CAPTURE } });
     return { ok: true, valeur: Buffer.from(png) };
   });

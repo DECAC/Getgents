@@ -937,7 +937,16 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   ne jamais rendre la main : une capture en erreur attendait sans fin), et
   la route répond à 50 s quoi qu'il arrive avec `capture_hors_delai` et
   l'`etape` en cours (`lecture_page`, `protection`, `fichiers`, `chromium`,
-  `rangement`). Si ça recommence : lire cette étape avant tout.
+  `rangement`). Si ça recommence : lire cette étape avant tout. **Capture
+  réussie sur Vercel après correctif (16/12).** **Vignette BORD À BORD
+  (16/12, demande de l'éditeur)** : le décor « pages empilées » (fond coloré,
+  feuilles, étiquette, bande « Getgents Pages », bouton) réduisait la page à
+  ~60 % de l'image, illisible dans WhatsApp — RETIRÉ. La vignette avec
+  capture est la capture SEULE en 1200 × 630, prise à l'échelle 2
+  (2400 × 1260) et réduite par `sharp` (`vignetteAvecCapture`), PNG ~120 Ko.
+  Une capture antérieure (1200 × 630) passe telle quelle, moins nette :
+  « Refaire la capture ». La vignette SANS capture (page protégée, capture
+  absente) garde le style « pages empilées ».
 - **Rubrique « Modèles »** (19/11, maquette validée ; « Exemples » renommé
   par l'éditeur — le mot dit qu'on part de la page pour en faire la sienne ;
   `GalerieModeles`, `/pages/modeles`, `modelesEssayes`, `modelesASuggerer`).

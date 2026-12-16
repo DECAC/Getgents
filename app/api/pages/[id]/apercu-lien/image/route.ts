@@ -1,7 +1,5 @@
 import { requireUser } from "@/lib/server/session";
 import { lirePage } from "@/lib/server/pages";
-import { engagementDeLaPage } from "@/lib/server/engagementPages";
-import { langueDuLecteur } from "@/lib/server/langueLecteur";
 import { etatApercu, imageCapture } from "@/lib/server/apercusLien";
 import { vignetteAvecCapture } from "@/lib/server/vignetteCapture";
 
@@ -22,11 +20,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
   const etat = await etatApercu(page.id);
   const png = etat?.version != null ? await imageCapture(page.id, etat.version) : null;
   if (!png) return new Response("Aucune capture.", { status: 404 });
-  const [reglage, langue] = await Promise.all([
-    engagementDeLaPage(page.id).catch(() => null),
-    langueDuLecteur({ pageId: page.id, contenu: page.contenu }, undefined).catch(() => "fr" as const),
-  ]);
-  const image = await vignetteAvecCapture({ png, titre: page.titre, action: reglage?.actif ? reglage.intitule : null, langue });
+  const image = await vignetteAvecCapture(png);
   image.headers.set("Cache-Control", "private, no-store");
   return image;
 }

@@ -36,7 +36,7 @@ export default async function Image({ params }: { params: Promise<{ jeton: strin
   // Option « aperçu par capture » activée par l'auteur, capture de la version courante : la page elle-même.
   if (apercu?.capture) {
     const png = await imageCapture(apercu.capture.pageId, apercu.capture.version).catch(() => null);
-    if (png) return vignetteAvecCapture({ png, titre: apercu.titre, action: apercu.action, langue: apercu.langue });
+    if (png) return vignetteAvecCapture(png);
   }
   const fonts = await policesOg();
   const titre = apercu?.titre ?? "Lien privé · Private link";
