@@ -1403,6 +1403,20 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   les cacher. Le premier lot (« atelier du film »,
   `d2819e3`, `bae9877`, annulés par `a8d5489`) : rendu MP4 WebCodecs et route
   de voix Mistral à REPRENDRE de l'historique.
+- **Vœux 2027** (1-31/12, `mockups/voeux-2027/`, branche seulement, RIEN dans
+  l'application) : expérience plein écran pour le réseau LinkedIn de
+  l'éditeur, publiée le 31/12 par un lien vers une page Getgents. Storyboard
+  de 13 temps (`storyboard.html`), chaque scène en boucle, le lecteur clique
+  sur l'objet relais ; son joué par le navigateur (moteur A). `prototype/` :
+  temps 1 à 5 jouables, plans peints à la gouache générés puis détourés —
+  rendu PRÉFÉRÉ par l'éditeur à la 3D à facettes (« cubiste ») et au diorama
+  (découpes incohérentes). `essai-zoom/` (21/12) : du temps 5 au temps 6 en UN
+  zoom ×5 600, SANS AUCUNE IMAGE — tout est calculé par pixel (WebGL 2, deux
+  programmes `.glsl`, 44 Ko). Clé : coordonnées centrées sur le point visé,
+  donc précision entière à toutes les échelles ; le cabochon de l'étoile est
+  une fenêtre sur la carte, qui grossit moins vite. Construire :
+  `MODULES=<node_modules avec esbuild> node construire.mjs`. Vérifié en rendu
+  logiciel seulement : fluidité et son à juger sur une vraie machine.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail

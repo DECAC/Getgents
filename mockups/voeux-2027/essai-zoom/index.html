@@ -1,0 +1,301 @@
+<title>Vœux 2027, le grand zoom</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@500;600&display=swap">
+<style>
+/* Plein écran : une toile calculée, une phrase en haut, l'indice en bas. */
+:root { color-scheme: dark; --nuit: #070d20; --neige: #eef2fa; --gris: #b9c3da; --or: #e3bd73; --encre: #33231a;
+  --f-conte: "IM Fell English", "Iowan Old Style", Georgia, serif; --f-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--nuit); color: var(--neige); font-family: var(--f-ui); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#scene { position: fixed; inset: 0; } #toile { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+.marge { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#entree { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; text-align: center; background: rgba(5,10,26,.72); transition: opacity 1s ease; }
+#entree.parti { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 1s ease, visibility 0s 1s; }
+.bloc { display: grid; gap: 14px; justify-items: center; max-width: 34rem; }
+h1 { font: 400 clamp(30px, 4.8vw, 50px)/1.08 var(--f-conte); margin: 0; text-wrap: balance; }
+.bloc p { margin: 0; color: var(--gris); font-size: 15px; line-height: 1.5; } #etat:empty { display: none; }
+.bt { font: 600 15px var(--f-ui); border-radius: 999px; padding: 12px 24px; cursor: pointer; border: 1px solid var(--neige); background: var(--neige); color: var(--nuit); }
+.bt:disabled { opacity: .55; cursor: progress; } button:focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
+#legende { position: absolute; z-index: 20; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 6.5vh); margin: 0; text-align: center; font: italic 400 clamp(24px, 3.6vw, 44px)/1.15 var(--f-conte); color: var(--neige); text-shadow: 0 2px 18px rgba(0,6,24,.95), 0 0 4px rgba(0,6,24,.8); opacity: 0; transition: opacity 1.4s ease; pointer-events: none; text-wrap: balance; }
+#legende.sombre { color: var(--encre); text-shadow: 0 0 14px rgba(250,232,190,.95), 0 0 5px rgba(250,232,190,.9); } #legende.vu { opacity: 1; }
+#indice { position: absolute; z-index: 21; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 2.8vh); margin: 0; text-align: center; font: 500 13px var(--f-ui); letter-spacing: .06em; color: rgba(238,242,250,.9); text-shadow: 0 1px 8px rgba(0,8,30,1); opacity: 0; transition: opacity 1.2s ease; pointer-events: none; } #indice.vu { opacity: 1; }
+#suite { position: absolute; z-index: 22; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 3vh); display: flex; justify-content: center; opacity: 0; visibility: hidden; transition: opacity 1s ease; } #suite.vu { opacity: 1; visibility: visible; }
+.coin { position: absolute; z-index: 45; top: calc(env(safe-area-inset-top, 0px) + 12px); } .coin.g { left: max(14px, env(safe-area-inset-left, 0px)); } .coin.d { right: max(14px, env(safe-area-inset-right, 0px)); }
+.etiquette { display: block; font: 600 11px var(--f-ui); letter-spacing: .06em; padding: 6px 10px; border-radius: 999px; background: rgba(7,13,32,.62); color: rgba(238,242,250,.9); }
+.rond { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(7,13,32,.62); color: var(--neige); cursor: pointer; font-size: 16px; }
+</style>
+<div id="scene">
+  <canvas id="toile" role="img" aria-label="Un planétaire de laiton ; la caméra plonge dans son globe jusqu'à une carte ancienne qu'une plume dessine"></canvas>
+  <p id="legende" class="marge" aria-live="polite"></p><p id="indice" class="marge"></p>
+  <div id="suite" class="marge"><button class="bt" id="remonter" type="button">Remonter jusqu'au planétaire</button></div>
+  <div class="coin g"><span class="etiquette">Essai · temps 5 vers 6</span></div>
+  <div class="coin d"><button class="rond" id="son" type="button" aria-label="Couper le son">🔊</button></div>
+  <section id="entree" class="marge"><div class="bloc"><h1>Du mécanisme à la plume</h1><p>Un seul zoom, dessiné par le code. Grand écran, son activé.</p><button class="bt" id="commencer" type="button" disabled>Préparation…</button><p id="etat" role="status"></p></div></section>
+</div>
+<script>"use strict";(()=>{var c={ctx:null,sortie:null,reverb:null,maitre:null,muet:!1,bruit:null,g:null,filtre:null},D=(e,t,a,o=2)=>{e.cancelScheduledValues(a),e.setValueAtTime(e.value,a),e.linearRampToValueAtTime(t,a+o)};async function le(){if(c.ctx){c.ctx.state!=="running"&&await c.ctx.resume().catch(()=>{});return}let e=window.AudioContext||window.webkitAudioContext;if(!e)return;let t=c.ctx=new e;try{await t.resume()}catch{}c.maitre=t.createGain(),c.maitre.gain.value=c.muet?0:1,c.maitre.connect(t.destination),c.sortie=t.createDynamicsCompressor(),c.sortie.threshold.value=-10,c.sortie.connect(c.maitre);let a=t.sampleRate*4,o=t.createBuffer(2,a,t.sampleRate);for(let f=0;f<2;f++){let d=o.getChannelData(f);for(let g=0;g<a;g++)d[g]=(Math.random()*2-1)*Math.pow(1-g/a,3)}c.reverb=t.createConvolver(),c.reverb.buffer=o;let i=t.createGain();i.gain.value=.5,c.reverb.connect(i),i.connect(c.sortie);let s=t.sampleRate*3;c.bruit=t.createBuffer(1,s,t.sampleRate);let x=c.bruit.getChannelData(0);for(let f=0;f<s;f++)x[f]=Math.random()*2-1;let m=t.createGain();m.gain.value=0,m.connect(c.sortie),m.connect(c.reverb),D(m.gain,1,t.currentTime,4);let p=c.g={};["nappe","scint","cloches","vent"].forEach(f=>{p[f]=t.createGain(),p[f].gain.value=0,p[f].connect(m)});let v=c.filtre=t.createBiquadFilter();v.type="lowpass",v.frequency.value=900,v.Q.value=.4,v.connect(p.nappe),[155.56,196,233.08,311.13].forEach(f=>[-7,7].forEach(d=>{let g=t.createOscillator();g.type="sawtooth",g.frequency.value=f,g.detune.value=d;let k=t.createGain();k.gain.value=.045,g.connect(k),k.connect(v),g.start()}));{let f=t.createOscillator();f.frequency.value=77.78;let d=t.createGain();d.gain.value=.25,f.connect(d),d.connect(p.nappe),f.start()}let u=t.createOscillator();u.frequency.value=.05;let h=t.createGain();h.gain.value=250,u.connect(h),h.connect(v.frequency),u.start(),[1244.5,1568,1864.7,2489].forEach((f,d)=>{let g=t.createOscillator();g.frequency.value=f;let k=t.createGain();k.gain.value=0;let N=t.createOscillator();N.frequency.value=.13+d*.07;let V=t.createGain();V.gain.value=.012,N.connect(V),V.connect(k.gain),g.connect(k),k.connect(p.scint),g.start(),N.start()});{let f=t.createBufferSource();f.buffer=c.bruit,f.loop=!0;let d=c.filtreVent=t.createBiquadFilter();d.type="bandpass",d.Q.value=1.3,d.frequency.value=600;let g=t.createGain();g.gain.value=.3,f.connect(d),d.connect(g),g.connect(p.vent),f.start()}let w=[311.13,349.23,392,466.16,523.25].flatMap(f=>[f*2,f*4]),B=t.currentTime+2;setInterval(()=>{for(;B<t.currentTime+.5;)S(B,w[Math.floor(Math.random()*w.length)],.06,p.cloches),B+=c.densite*(.4+Math.random()*1.2)},100),c.densite=1.1,G({nappe:.55,filtre:900,scint:.7,cloches:.55,densite:1.1},.1)}function G(e,t){let a=c.ctx.currentTime;D(c.g.nappe.gain,e.nappe,a,t),D(c.filtre.frequency,e.filtre,a,t),D(c.g.scint.gain,e.scint,a,t),D(c.g.cloches.gain,e.cloches,a,t),c.densite=e.densite}function S(e,t,a=.06,o){let i=c.ctx,s=i.createOscillator();s.frequency.value=t;let x=i.createOscillator();x.frequency.value=t*3.5;let m=i.createGain();m.gain.setValueAtTime(t*1.1,e),m.gain.exponentialRampToValueAtTime(1,e+2.3),x.connect(m),m.connect(s.frequency);let p=i.createGain();p.gain.setValueAtTime(0,e),p.gain.linearRampToValueAtTime(a,e+.005),p.gain.exponentialRampToValueAtTime(1e-4,e+3.4);let v=i.createStereoPanner?i.createStereoPanner():null;if(s.connect(p),v?(v.pan.value=Math.random()*1.6-.8,p.connect(v),v.connect(o||c.sortie)):p.connect(o||c.sortie),!o){let u=i.createGain();u.gain.value=.8,p.connect(u),u.connect(c.reverb)}s.start(e),x.start(e),s.stop(e+3.5),x.stop(e+3.5)}function ve(e,{f:t=3e3,q:a=1,g:o=.2,d:i=.03,type:s="bandpass",vers:x}={}){let m=c.ctx,p=m.createBufferSource();p.buffer=c.bruit;let v=m.createBiquadFilter();v.type=s,v.frequency.value=t,v.Q.value=a,x&&v.frequency.exponentialRampToValueAtTime(x,e+i);let u=m.createGain();u.gain.setValueAtTime(0,e),u.gain.linearRampToValueAtTime(o,e+Math.min(.02,i/4)),u.gain.exponentialRampToValueAtTime(1e-4,e+i),p.connect(v),v.connect(u),u.connect(c.sortie);let h=m.createGain();h.gain.value=.4,u.connect(h),h.connect(c.reverb),p.start(e,Math.random()),p.stop(e+i+.05)}var fe=`#version 300 es
+precision highp float; precision highp int;
+uniform vec2 uR; uniform float uS, uT, uBase;
+#define PI 3.14159265
+#define TAU 6.2831853
+uvec3 pcg(uvec3 v){ v=v*1664525u+1013904223u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; v^=v>>16u; v.x+=v.y*v.z; v.y+=v.z*v.x; v.z+=v.x*v.y; return v; }
+vec3 h3(ivec2 p,int k){ return vec3(pcg(uvec3(uint(p.x),uint(p.y),uint(k)))>>8u)/16777216.; }
+vec3 h33(ivec3 p){ return vec3(pcg(uvec3(p))>>8u)/16777216.; }
+float vn(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*f*(f*(f*6.-15.)+10.); ivec2 c=ivec2(i);
+  return mix(mix(h3(c,0).x,h3(c+ivec2(1,0),0).x,f.x),mix(h3(c+ivec2(0,1),0).x,h3(c+ivec2(1,1),0).x,f.x),f.y); }
+const mat2 RM=mat2(.8,.6,-.6,.8);
+float fbm(vec2 p,int n){ float a=.5,s=0.,w=0.; for(int i=0;i<n;i++){ s+=a*vn(p); w+=a; a*=.5; p=RM*p*2.03+17.3; } return s/w; }
+float vis(float px,float taille){ return smoothstep(.5,2.2,taille/px); }          // un d\xE9tail s'efface quand il devient plus petit qu'un pixel
+float trait(float d,float w,float px){ float W=max(w,px*.8); return (1.-smoothstep(W-px*.7,W+px*.7,abs(d)))*min(1.,w/W); }
+float plein(float d,float px){ return 1.-smoothstep(-px*.7,px*.7,d); }
+float segm(vec2 p,vec2 a,vec2 b){ vec2 u=p-a,v=b-a; return length(u-v*clamp(dot(u,v)/dot(v,v),0.,1.)); }
+// Laiton : lumi\xE8re haute \xE0 gauche, reflets d'environnement chauds, une pointe de bleu nuit dans l'ombre.
+vec3 laiton(vec3 n,float br){
+  vec3 l=normalize(vec3(-.45,.62,.64)),h=normalize(l+vec3(0,0,1));
+  float d=clamp(dot(n,l),0.,1.),sp=pow(clamp(dot(n,h),0.,1.),48.),env=.5+.5*sin(n.y*4.2+n.x*2.6+br*1.4);
+  vec3 c=mix(vec3(.105,.062,.045),vec3(.66,.44,.19),smoothstep(.12,1.,d));
+  c+=vec3(.30,.20,.08)*env*env*.55; c+=vec3(1.,.87,.60)*sp*.75; c+=vec3(.045,.055,.095)*clamp(-n.x*.6-n.y*.8+.1,0.,1.);
+  return c*(.90+.2*br);
+}
+`;var pe=`// \u2500\u2500 Du plan\xE9taire \xE0 l'\xE9toile. Tout est exprim\xE9 en L, coordonn\xE9es centr\xE9es sur l'\xE9toile vis\xE9e : la pr\xE9cision reste enti\xE8re \xE0 toutes les \xE9chelles.
+uniform vec2 uOff; uniform float uAng, uVit;
+uniform vec4 uG[8]; uniform vec4 uGp[8]; uniform vec4 uP[5]; uniform vec4 uC[30]; uniform vec4 uF[14];
+out vec4 O;
+const float R=.42; const vec2 GC=vec2(.118,-.126); const float INCL=.30, PENTE=-.17; const float RP=.0014;
+const vec3 AXE=vec3(.2425,.9430,.2281);
+mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
+float dRoue(vec2 p,float N,float r,float th,float ns){
+  float rad=length(p),a=atan(p.y,p.x)-th,m=r*2./N;
+  float dent=clamp(cos(a*N)*1.9,-1.,1.),d=(rad-(r+m*.92*dent))*.72;
+  float seg=TAU/ns,as=mod(a+seg*.5,seg)-seg*.5,ray=abs(sin(as))*rad-r*(.040+.030*smoothstep(.35,.8,rad/r));
+  float trou=max(max(rad-.79*r,.25*r-rad),-ray);
+  d=max(d,-trou); d=max(d,.075*r-rad); return d;
+}
+vec3 fondCiel(vec2 q,float px){
+  vec2 p=q*.9+vec2(uT*.004,0.);
+  float n=fbm(p*1.3+3.,5),m=fbm(p*2.6+n*1.6+11.,5);
+  vec3 c=mix(vec3(.012,.026,.070),vec3(.050,.105,.215),smoothstep(.30,.78,n)); c+=vec3(.10,.13,.19)*smoothstep(.52,.86,m)*.75;
+  for(int k=0;k<3;k++){ float f=9.*pow(1.9,float(k)); vec2 g=q*f+float(k)*7.7; ivec2 i=ivec2(floor(g)); vec3 h=h3(i,40+k); vec2 o=fract(g)-.06-.88*h.xy; float r=length(o)/f;
+    float b=pow(h.z,11.)*1.5; c+=mix(vec3(.75,.85,1.),vec3(1.,.86,.62),step(.6,h.x))*b*(exp(-r*r/(px*px*2.2+1.5e-6*b))*(.65+.35*sin(uT*(1.+h.y*2.)+h.x*40.))); }
+  return c;
+}
+vec3 planete(int t,vec2 p,float r,inout float cov,float px){
+  vec2 e=p/r; float l=length(e); cov=plein(l*r-r,px); if(cov<=0.) return vec3(0); 
+  float z=sqrt(max(0.,1.-l*l)); vec3 n=vec3(e,z); vec2 s=e/(.55+.45*z)+vec2(uT*.03,0.); vec3 c;
+  if(t==0){ float f=fbm(s*3.,5),k=0.; for(int j=0;j<3;j++){ vec2 g=s*(2.4+float(j)*2.6); vec3 h=h3(ivec2(floor(g)),60+j); float d=length(fract(g)-.35-.3*h.xy)/(.12+.22*h.z); k+=smoothstep(1.25,1.,d)*smoothstep(.72,1.,d)*.5-smoothstep(1.,.5,d)*.22; } c=vec3(.80,.81,.80)*(.72+.30*f+k*.38); }
+  else if(t==1){ float f=fbm(s*vec2(2.,3.6)+fbm(s*2.6,4)*1.5,5); c=mix(vec3(.05,.15,.32),vec3(.45,.68,.80),smoothstep(.35,.75,f)); }
+  else if(t==2){ float b=s.y*5.5+fbm(s*vec2(1.5,5.),4)*1.4; c=mix(vec3(.62,.42,.20),vec3(.95,.80,.52),.5+.5*sin(b*2.6)); }
+  else if(t==3){ float f=fbm(s*3.2+5.,5); c=mix(vec3(.36,.12,.07),vec3(.80,.40,.22),f)*1.05; c=mix(c,vec3(.93,.85,.78),smoothstep(.80,.92,e.y+f*.15)); }
+  else { float f=fbm(s*2.8+9.,5); c=mix(vec3(.05,.20,.18),vec3(.40,.62,.46),smoothstep(.35,.7,f)); }
+  float d=clamp(dot(n,normalize(vec3(-.55,.55,.63))),0.,1.); c*=.10+1.15*smoothstep(0.,.95,d); c+=vec3(.10,.20,.42)*pow(1.-z,3.)*.7; c+=vec3(1.,.9,.7)*pow(d,60.)*.25; return c;
+}
+void anneau(vec2 p,float r,bool avant,float px,inout vec3 c){
+  vec2 u=rot(PENTE)*p; if((u.y<0.)!=avant) return; vec2 e=vec2(u.x,u.y/INCL); float l=length(e),g=length(vec2(e.x,e.y/INCL))/l,d=(l-r)/g;
+  c*=1.-.35*(1.-smoothstep(0.,.018,abs(d+.008)));
+  float a=trait(d,.0032,px); float k=clamp(d/.0032,-1.,1.); vec3 m=laiton(normalize(vec3(0.,k,.7)),.5+.5*sin(e.x*7.)); c=mix(c,m*(avant?1.15:.7),a);
+}
+// Poussi\xE8re d'or \xE0 toutes les \xE9chelles : trois octaves qui se relaient, donc une densit\xE9 constante pendant tout le zoom.
+vec3 poussiere(vec2 L,float px){
+  float o=log2(1./(px*150.)),b=floor(o); vec3 c=vec3(0);
+  for(int k=-1;k<3;k++){ float n=b+float(k),f=exp2(n),w=smoothstep(0.,1.,1.5-abs(n-o+.1)*.75); if(w<=0.) continue;
+    vec2 g=L*f*1.7; ivec2 i=ivec2(floor(g)); vec3 h=h3(i,int(n)+200); vec2 e=fract(g)-.2-.6*h.xy; float r=length(e)/f/1.7,tl=px*(.7+1.6*h.z*h.z);
+    float ec=pow(.5+.5*sin(h.x*50.+uT*(.6+h.y)),3.); c+=mix(vec3(1.,.80,.42),vec3(.72,.84,1.),step(.72,h.y))*w*step(.35,h.x)*h.z*(.35+.9*ec)*exp(-r*r/(tl*tl)); }
+  return c;
+}
+float etoile4(vec2 p,float l,float k,out float cote){ vec2 a=abs(p); cote=1.; if(a.y>a.x){ a=a.yx; cote=-1.; } vec2 A=vec2(l,0.),B=vec2(k),n=normalize(vec2(B.y-A.y,A.x-B.x)); return dot(a-A,n); }
+vec3 facette(vec2 p,float l,float k,float c){ vec2 a=abs(p); vec2 n; if(a.y>a.x) n=normalize(vec2(l-k,k)); else n=normalize(vec2(k,l-k)); return normalize(vec3(n*sign(p)*.95,.9)); }
+vec3 globe(vec2 L,vec2 P,float px){
+  vec2 e=P/R; float z=sqrt(max(0.,1.-dot(e,e))); vec3 n=vec3(e,z),m=n; vec2 G=L;
+  if(uAng!=0.){ float c=cos(uAng),s=sin(uAng); m=n*c+cross(AXE,n)*s+AXE*dot(AXE,n)*(1.-c); G=m.xy*R+GC; }
+  float F=smoothstep(.0166,.0150,length(G));                                           // zone de la rosace : la laque y est lisse
+  float a=fbm(m.xy*3.1+m.z*2.+4.,5),b=fbm(m.yx*6.4+a*1.4+9.,5);
+  vec3 c=mix(vec3(.012,.034,.092),vec3(.040,.115,.250),smoothstep(.25,.8,a)); 
+  float voie=exp(-pow(dot(m,normalize(vec3(.62,-.52,.42)))*2.7,2.)); c+=vec3(.12,.17,.30)*voie*smoothstep(.35,.85,b); c+=vec3(.20,.12,.08)*voie*smoothstep(.62,.95,b)*.6;
+  // laque : veines fines, \xE0 deux \xE9chelles qui suivent le zoom
+  { float o=log2(1./(px*220.)),q=floor(o),f=o-q; for(int k=0;k<2;k++){ float fr=exp2(q+float(k)),w=k==0?1.-f:f; vec2 gg=G*fr*1.3; gg+=vec2(vn(gg*2.1+5.),vn(gg*2.1+45.))*1.1; float v=abs(vn(gg+q*3.+float(k)*3.)-.5); c+=vec3(.045,.075,.13)*(1.-smoothstep(0.,.030,v))*w*(1.-F)*.55; c*=1.-.10*w*vn(G*fr*5.+20.); } }
+  // graticule d'or
+  float lat=asin(clamp(dot(m,AXE),-1.,1.)); vec3 ux=normalize(cross(AXE,vec3(0,0,1))),uz=cross(ux,AXE); float lon=atan(dot(m,ux),dot(m,uz)),cl=cos(lat);
+  float pas=PI/12.,dla=(abs(fract(lat/pas+.37)-.5)-.5)*pas*R*max(z,.25),dlo=(abs(fract(lon/pas+.42)-.5)-.5)*pas*R*cl*max(z,.25);
+  float gr=max(trait(dla,.00042,px),trait(dlo,.00042,px)); 
+  vec3 or=laiton(normalize(vec3(-.25,.35,.8)),.6+.4*sin(lon*9.+lat*7.));
+  c=mix(c,or*.95,gr*.62*(1.-F));
+  // \xE9toiles incrust\xE9es
+  for(int k=0;k<2;k++){ vec3 g=m*(k==0?9.:17.); ivec3 i=ivec3(floor(g)); vec3 h=h33(i+64*(k+1)); vec3 q=(vec3(i)+.3+.4*h)/(k==0?9.:17.); float ec=abs(length(q)-1.)*(k==0?9.:17.); if(ec>.17) continue; q=normalize(q); vec3 bo=abs(fract(g)-.5); float bd=smoothstep(.5,.36,max(bo.x,max(bo.y,bo.z))); vec2 d=(m-q).xy*R; float t=(k==0?.0062:.0030)*(.30+h.z*h.z*.9);
+    if(dot(m-q,m-q)<.01&&length(q.xy*R+GC)>.03){ float ct; float s=etoile4(d,t*1.6,t*.30,ct); c=mix(c,laiton(facette(d,t*1.6,t*.3,ct),.8)*1.25,plein(s,px)); c+=vec3(1.,.8,.45)*.09*bd*exp(-dot(d,d)/(t*t*3.)); } }
+  // constellations grav\xE9es, dont celle de la Plume, autour de l'\xE9toile vis\xE9e
+  for(int i=0;i<30;i++){ vec4 s=uC[i]; if(s.x>8.) break; float d=segm(G,s.xy,s.zw),w=i<13?.00052:.00036; c*=1.-.35*(1.-smoothstep(0.,.0022,d))*(1.-F); c=mix(c,or*(i<13?1.05:.85),trait(d,w,px)*(i<13?.95:.55)*(1.-F)); }
+  for(int i=0;i<14;i++){ vec4 s=uF[i]; if(s.z<=0.) break; vec2 d=G-s.xy; float ct,e4=etoile4(d,s.z,s.z*.24,ct),r=length(d); 
+    c=mix(c,or*1.1,trait(r-s.z*.62,s.z*.035,px)*.8); c=mix(c,laiton(facette(d,s.z,s.z*.24,ct),.9)*1.3,plein(e4,px)); c+=vec3(1.,.78,.40)*exp(-r*r/(s.z*s.z*1.3))*(.10+.07*sin(uT*1.4+s.x*90.)); }
+  // l'\xE9toile vis\xE9e : rosace guilloch\xE9e, bague gradu\xE9e, \xE9toile \xE0 huit branches en or, cabochon
+  float r=length(G);
+  if(r<.0175&&px<.0012){
+    float an=atan(G.y,G.x); vec2 rh=G/max(r,1e-7);
+    float cone=pow(abs(dot(rh,normalize(vec2(-.58,.81)))),7.);
+    vec3 plat=laiton(normalize(vec3(rh*.10,1.)),.45+.5*cone)*(.50+.75*cone); plat*=.93+.12*vn(vec2(r*52000.,an*3.))*vis(px,.00002)+.05;
+    vec3 K=mix(vec3(.018,.050,.125),vec3(.03,.085,.19),cone);
+    float ro=smoothstep(.0098,.00985,r)*smoothstep(.0150,.01495,r);
+    if(ro>0.){ float g=0.; for(int k=0;k<4;k++){ float v=(r-.0098)/.0052*5.+.95*sin(an*18.+float(k)*PI*.5)*sin((r-.0098)/.0052*PI); g=max(g,trait((abs(fract(v)-.5)-.5)*.00104,.000021,px)); } K=mix(K,laiton(normalize(vec3(rh*.35,.8)),.3+.6*cone)*(.62+.75*cone),g*ro); }
+    float disque=plein(r-.0154,px); c=mix(c,K,disque);
+    float e1=trait(r-.0152,.00016,px); c=mix(c,laiton(normalize(vec3(rh*clamp((r-.0152)/.00016,-1.,1.),.6)),cone),e1);
+    float gra=abs(fract(an/TAU*72.)-.5)-.5,maj=step(.5,abs(fract(an/TAU*12.+.5/6.)-.5)*2.-.667+.5);
+    float t1=trait(gra/72.*TAU*r,.000030,px)*step(.0086,r)*step(r,.0092); float gr2=abs(fract(an/TAU*24.)-.5)-.5; t1=max(t1,trait(gr2/24.*TAU*r,.000055,px)*step(.0086,r)*step(r,.0096)); c=mix(c,laiton(normalize(vec3(rh*.3,.8)),.6)*(.75+.6*cone),t1);
+    float b=(r-.0080)/.00034; c=mix(c,laiton(normalize(vec3(rh*clamp(b,-1.,1.),.65)),.5+.5*cone),plein(abs(r-.0080)-.00034,px));
+    // creux sous l'\xE9toile
+    float cr=plein(r-.0077,px); if(cr>0.){ vec3 em=mix(vec3(.010,.028,.085),vec3(.045,.125,.29),smoothstep(.0077,.001,r)); float ray=.5+.5*cos(an*64.); em*=.86+.22*ray*vis(px,r*.05); em*=smoothstep(.0079,.0066,r)*.5+.5; c=mix(c,em,cr);
+      float ct; vec2 D=rot(PI*.25)*G; float s2=etoile4(D,.0054,.00118,ct); vec2 om=vec2(.00022,-.00028); float so=min(etoile4(rot(PI*.25)*(G-om),.0054,.00118,ct),etoile4(G-om,.0074,.0014,ct)); c*=1.-.55*(1.-smoothstep(-.0002,.00055,so))*cr;
+      vec3 f2=facette(D,.0054,.00118,1.); f2.xy=rot(-PI*.25)*f2.xy+G*70.; f2=normalize(f2); vec3 f1=facette(G,.0074,.0014,1.); f1.xy+=G*55.*vec2(1.,1.)+vec2(.05,-.03)*(vn(G*420.)-.5); f1=normalize(f1); vec2 ax4=abs(G.x)>abs(G.y)?G:G.yx; float bro=vn(vec2(ax4.x*1500.,ax4.y*95000.)),br=.55+.16*bro*vis(px,.000011); c=mix(c,laiton(f2,br)*.92,plein(s2,px));
+      float s1=etoile4(G,.0074,.0014,ct); c=mix(c,vec3(.06,.03,.02),trait(s1,.00003,px)*.8); c=mix(c,laiton(f1,br)*(1.16+.10*bro*vis(px,.000011)),plein(s1,px));
+      vec2 ab=abs(G); c=mix(c,vec3(1.,.90,.66),trait(min(ab.x,ab.y),.000012,px)*plein(s1,px)*.7);
+    }
+    float bz=(r-.00153)/.00017; c=mix(c,vec3(.03,.02,.02),(1.-smoothstep(.0017,.0021,r))*.55); c=mix(c,laiton(normalize(vec3(rh*clamp(bz,-1.,1.),.55)),.6+.4*cone)*1.1,plein(abs(r-.00153)-.00017,px));
+    vec2 pe=vec2((fract(an/TAU*48.)-.5)/48.*TAU*r,r-.00186); float perle=length(pe)-.000078; vec2 pn=(rh*pe.y+vec2(-rh.y,rh.x)*pe.x)/.000078; c*=1.-.4*(1.-smoothstep(-.00002,.00005,perle+.00001)); c=mix(c,laiton(normalize(vec3(pn,sqrt(max(0.,1.05-dot(pn,pn))))),.7)*1.25,plein(perle,px));
+  }
+  c+=poussiere(G,px)*(1.-.85*F)*.8;
+  // lumi\xE8re de la sph\xE8re
+  vec3 l=normalize(vec3(-.45,.62,.64)); float d=clamp(dot(n,l),0.,1.); float li=.34+.86*d; c*=mix(li,1.08,smoothstep(3.,40.,uS));
+  float eff=1.-smoothstep(4.,26.,uS); vec3 hv=normalize(vec3(-.62,.56,.80)+vec3(0,0,.35)); c+=vec3(.75,.85,1.)*(pow(clamp(dot(n,hv),0.,1.),260.)*.30+pow(clamp(dot(n,hv),0.,1.),22.)*.055)*eff; c+=vec3(.12,.24,.52)*pow(1.-z,3.2)*.9; c*=mix(1.,smoothstep(0.,.32,z),.65);
+  return c;
+}
+vec4 horizon(vec2 P,bool avant,float px,inout vec3 c){
+  vec2 u=rot(PENTE)*P; if((u.y<0.)!=avant) return vec4(0); vec2 e=vec2(u.x,u.y/.20); float l=length(e),g=length(vec2(e.x,e.y/.20))/max(l,1e-5),w=(abs(l-R*1.27)-R*.085)/g;
+  if(avant) c*=1.-.45*(1.-smoothstep(0.,.03,(abs(length(vec2(u.x,(u.y+.022)/.20))-R*1.27)-R*.085)/g));
+  float ang=atan(e.y,e.x); vec3 h=laiton(normalize(vec3(.0,.35,.8)),.5+.5*sin(ang*3.))*(.72+.55*pow(abs(cos(ang+1.05)),8.)); float t=(abs(fract(ang/TAU*120.)-.5)-.5)/120.*TAU*l; h=mix(h,vec3(.09,.05,.03),trait(t,.0009,px)*step(R*1.28,l)*vis(px,.004)*.8);
+  h=mix(h,vec3(1.,.88,.6),(1.-smoothstep(0.,.0022,abs(w)))*.6); return vec4(h*(avant?1.:.55),plein(w,px)); }
+void main(){
+  vec2 q=(gl_FragCoord.xy*2.-uR)/uR.y/uBase; float pq=2./uR.y/uBase,px=pq/uS; vec2 L=q/uS+uOff,P=L-GC; vec3 c=vec3(0); float rg=length(P);
+  if(rg>R-.01||uS<2.){
+    c=fondCiel(q*pow(uS,.12),pq);
+    // roues dent\xE9es, de la plus lointaine \xE0 la plus proche
+    for(int i=0;i<8;i++){ vec4 g=uG[i],k=uGp[i]; float r=k.x; vec2 p=P-g.xy; if(length(p)>r*1.35+.1) continue;
+      float so=dRoue(p-vec2(.030,-.042)*k.z,g.z,r,g.w,k.y); c*=1.-.60*(1.-smoothstep(-.012,.030,so));
+      float d=dRoue(p,g.z,r,g.w,k.y); vec2 gd=vec2(dFdx(d),dFdy(d)); gd/=max(length(gd),1e-9); float bi=smoothstep(-.013,0.,d),rad=length(p); vec2 rh=p/max(rad,1e-5);
+      float rg1=smoothstep(.004,0.,abs(rad-.885*r))+smoothstep(.004,0.,abs(rad-.17*r)); float cone=pow(abs(dot(rh,normalize(vec2(-.5,.86)))),5.);
+      vec3 n=normalize(vec3(gd*bi*1.25+rh*rg1*.35,1.)); float gn=.5+.5*vn(vec2(rad*420.,atan(p.y,p.x)*2.)); vec3 m=laiton(n,mix(.5,gn,vis(px,.0024))*.75+.25*cone)*(.62+.62*cone*(1.-bi)+.25*bi);
+      float us=fbm(p*9.+float(i)*4.,4); m*=.72+.5*us; m=mix(m,m*vec3(.55,.75,.72),smoothstep(.60,.80,us)*.35);
+      float vi=length(p)-.145*r; m=mix(m,m*.35,trait(vi,.003,px)); 
+      m=mix(m,c+vec3(.02,.04,.09),k.w); c=mix(c,m,plein(d,px)); }
+    // balancier et son ressort spiral
+    { vec2 p=P-vec2(-.50,-.66); float b=sin(uT*3.1)*1.1,rad=length(p),an=atan(p.y,p.x); float d=abs(rad-.165)-.012; float bras=max(abs(dot(p,vec2(-sin(b),cos(b))))-.009,rad-.165); d=min(d,bras); d=min(d,rad-.022);
+      c*=1.-.5*(1.-smoothstep(-.01,.03,d+.004)); float sp=(abs(fract(rad/.0125*(1.+.10*sin(uT*3.1))-an/TAU)-.5)-.5)*.0125; float ar=trait(sp,.0013,px)*step(.022,rad)*step(rad,.118); c=mix(c,vec3(.36,.50,.78)*(.7+.6*pow(abs(cos(an+.9)),6.)),ar);
+      vec2 gd=vec2(dFdx(d),dFdy(d)); gd/=max(length(gd),1e-9); c=mix(c,laiton(normalize(vec3(gd*smoothstep(-.012,0.,d),.8)),.6)*1.1,plein(d,px)); 
+      for(int k=0;k<8;k++){ float t=b+float(k)*TAU/8.; vec2 v=p-vec2(cos(t),sin(t))*.180; c=mix(c,laiton(normalize(vec3(v/.010,.8)),.9),plein(length(v)-.009,px)); } }
+    float ro[4]=float[4](.62,.88,1.17,1.50); for(int i=0;i<4;i++) anneau(P,ro[i],false,px,c);
+    for(int i=0;i<5;i++) if(uP[i].w<0.){ float cv; vec2 p=P-uP[i].xy; vec3 k=planete(i,p,uP[i].z,cv,px); c=mix(c,k*.72,cv); }
+    { vec4 h=horizon(P,false,px,c); c=mix(c,h.rgb,h.a); }
+    c*=1.-.6*(1.-smoothstep(R*.98,R*1.28,length(P-vec2(.03,-.045))));
+    c+=vec3(.10,.17,.36)*exp(-max(rg-R,0.)*9.)*.45;
+  }
+  if(rg<R+px) c=mix(c,globe(L,P,px),plein(rg-R,px));
+  if(uS<9.){
+    // m\xE9ridien gradu\xE9, puis cercle d'horizon
+    float an=atan(P.y,P.x); vec2 rh=P/max(rg,1e-5); float a=abs(rg-R*1.105)-R*.052; c*=1.-.5*(1.-smoothstep(-.004,.022,abs(length(P-vec2(.010,-.014))-R*1.105)-R*.052))*step(0.,a);
+    vec2 gd=rh*sign(rg-R*1.105); float cone=pow(abs(dot(rh,normalize(vec2(-.58,.81)))),4.); vec3 m=laiton(normalize(vec3(gd*smoothstep(-.007,0.,a)*1.3,1.)),.4+.5*cone)*(.70+.7*cone);
+    float g1=(abs(fract(an/TAU*180.)-.5)-.5)/180.*TAU*rg,g2=(abs(fract(an/TAU*36.)-.5)-.5)/36.*TAU*rg; float en=max(trait(g1,.0006,px)*step(R*1.12,rg)*vis(px,.004),trait(g2,.0011,px)*step(R*1.085,rg)); m=mix(m,vec3(.10,.05,.03),en*.8); m=mix(m,vec3(.12,.06,.03),trait(rg-R*1.075,.0008,px)*.7);
+    c=mix(c,m,plein(a,px));
+    float ro[4]=float[4](.62,.88,1.17,1.50); 
+    { vec4 h=horizon(P,true,px,c); c=mix(c,h.rgb,h.a); }
+    for(int i=0;i<4;i++) anneau(P,ro[i],true,px,c);
+    for(int i=0;i<5;i++) if(uP[i].w>=0.){ float cv; vec2 p=P-uP[i].xy; float r=uP[i].z; c*=1.-.45*(1.-smoothstep(r*.8,r*1.5,length(p-vec2(.016,-.024)))); vec3 k=planete(i,p,r,cv,px); c=mix(c,k,cv);
+      if(i==2){ vec2 u=rot(-.42)*p; vec2 e=vec2(u.x,u.y/.24); float l=length(e); float w=(abs(l-r*1.72)-r*.24)*.35; float dv=.75+.35*sin(l/r*42.)*vis(px,r*.05); if(!(length(p)<r&&u.y>0.)) c=mix(c,vec3(.86,.68,.40)*dv,plein(w,px)*.92); } }
+  }
+  // l'\xE9clat de l'\xE9toile vis\xE9e, appel au clic puis phare pendant la plong\xE9e
+  vec2 s=(L)*uS; float rs=length(s),I=(.30+.12*sin(uT*2.2))*(1.-smoothstep(3.,60.,uS))+.55*smoothstep(30.,140.,uS)*(1.-smoothstep(420.,1500.,uS));
+  float lm=min(1.,uS/3.+.45); c+=vec3(1.,.80,.46)*I*(exp(-rs*16./lm)*.9+exp(-abs(s.x)*150.)*exp(-abs(s.y)*11.)*.7+exp(-abs(s.y)*150.)*exp(-abs(s.x)*11.)*.7);
+  // le cabochon : une fen\xEAtre ronde sur la carte
+  float rl=length(L),po=plein(rl-RP,px),al=1.; if(po>0.){ float e=rl/RP,ouv=smoothstep(.06,.42,RP*uS); vec3 v=vec3(1.,.78,.42)*(1.15-.35*e*e); float bord=smoothstep(.80,1.,e); vec2 u=L/RP; float ref=smoothstep(.10,.0,abs(length(u-vec2(.10,-.14))-.86))*smoothstep(-.1,.75,dot(normalize(u),normalize(vec2(-.6,.8)))); vec3 vr=mix(vec3(.16,.08,.03),vec3(1.,.95,.82),ref); float ar=max(1.-ouv,max(bord*.62,ref*.55)*(1.-smoothstep(.9,2.4,RP*uS))); c=mix(c,mix(vr,v,1.-ouv),po); al=mix(1.,ar,po); }
+  vec2 w=gl_FragCoord.xy/uR-.5; c*=1.-dot(w,w)*.85*mix(1.,.55,smoothstep(2.,20.,uS));
+  c+=(h3(ivec2(gl_FragCoord.xy),int(uT*24.)).x-.5)*.022;
+  O=vec4(max(c,0.)*al,al);
+}
+`;var me=`// \u2500\u2500 La carte que la plume dessine. W : la carte (sans fin) ; M : la feuille vue par la cam\xE9ra.
+uniform float uTb; uniform vec2 uPlume; uniform float uPan, uIncl;
+out vec4 O;
+const float AY=.40, OM=.80, VF=.050;
+mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,s,-s,c); }
+const float PER=3.4;
+vec2 rose(float k){ return vec2(-.86+k*PER,-.30+.22*sin(k*2.1)); }
+vec2 navire(float k){ return vec2(.02+k*PER,-.62+.16*sin(k*3.7+1.)); }
+float relief(vec2 W,int n){ vec2 g=vec2(vn(W*1.1+31.),vn(W*1.1+77.))-.5; float e=fbm(W*1.35+g*.9+vec2(5.3,2.1),n)-.485;
+  float k=floor((W.x+.86)/PER+.5); vec2 a=W-rose(k); e-=.30*exp(-dot(a,a)*22.); k=floor((W.x-.02)/PER+.5); a=W-navire(k); e-=.26*exp(-dot(a,a)*26.); return e; }
+vec3 encre(vec3 c,vec3 e,float a){ return mix(c,c*e,clamp(a,0.,1.)); }
+float dPlume(vec2 p,out vec2 uv,out float vane){ // p : le long de la plume (y) et en travers (x)
+  float u=p.y; const float LG=1.22; float x=p.x-.115*pow(clamp(u/LG,0.,1.2),2.2)*1.0; uv=vec2(x,u);
+  float ws=u<.060?mix(.0010,.0135,pow(clamp(u/.060,0.,1.),1.35)):mix(.0125,.0030,smoothstep(.20,LG,u)); float hampe=max(abs(x)-ws,max(-u,u-LG));
+  float t=clamp((u-.30)/(LG-.30),0.,1.),b=u-abs(x)*1.25,cote=step(0.,x); float prof=pow(sin(PI*pow(t,.62)),.62); float w=mix(.120,.185,cote)*prof*(1.-.25*t);
+  float f=vn(vec2(b*15.+cote*40.,3.)); w*=1.-.20*smoothstep(.62,.80,f)*smoothstep(.02,.2,t); w+=(vn(vec2(b*230.+cote*90.,1.))-.5)*.006*prof+(vn(vec2(b*52.+cote*9.,4.))-.5)*.010*prof;
+  vane=max(abs(x)-w,max(.30-u-abs(x)*.9,u-LG-.01)); return min(hampe,vane); }
+void main(){
+  vec2 q=(gl_FragCoord.xy*2.-uR)/uR.y/uBase; float pq=2./uR.y/uBase,px=pq/uS; vec2 M=q/uS,W=M+vec2(uPan,0.);
+  // la feuille
+  float n1=fbm(M*1.7+3.,5),n2=fbm(M*9.+8.,4),fib=vn(M*vec2(60.,9.)+n2*3.)*.5+vn(rot(1.1)*M*vec2(80.,12.))*.5;
+  vec3 pap=mix(vec3(.83,.73,.55),vec3(.96,.91,.79),smoothstep(.22,.72,n1)); pap*=.955+.07*n2; pap*=mix(1.,.965+.06*fib,vis(px,.006)); pap*=mix(1.,.97+.06*vn(M*340.),vis(px,.003));
+  pap=mix(pap,pap*vec3(.80,.64,.44),smoothstep(.70,.86,fbm(M*2.4+40.,4))*.55);
+  vec3 c=pap;
+  // le front d'avanc\xE9e : jusqu'o\xF9 la plume a dessin\xE9, \xE0 cette hauteur
+  float y=clamp(W.y,-AY,AY),ph=OM*uTb,as=asin(y/AY),d1=mod(ph-as,TAU),d2=mod(ph-(PI-as),TAU),rec=min(d1,d2)/OM,anc=max(d1,d2)/OM;
+  float dent=(fbm(vec2(W.y*3.2,7.),3)-.5)*.34*smoothstep(0.,.25,abs(W.y)),Fn=VF*(uTb-rec)+dent,Fa=VF*(uTb-anc)+dent;
+  float vu=max(smoothstep(.035,-.015,W.x-Fa),smoothstep(.030,-.010,W.x-Fn)*smoothstep(.0,.30,rec-max(Fn-W.x,0.)*1.1));
+  float Fo=VF*(uTb-rec-TAU/OM)+dent,sx=W.x+(n2-.5)*.25,sec=max(smoothstep(-.02,-.30,sx-Fo),smoothstep(-.02,-.30,sx-Fa)*smoothstep(.3,4.,rec));                       // la couleur vient apr\xE8s l'encre
+  // trac\xE9s pr\xE9paratoires, au crayon et \xE0 l'or
+  { float cr=0.; for(int k=0;k<2;k++){ float R1=k==0?.62:1.24; } vec2 g=abs(fract(W/.31+.5)-.5)*.31; cr=max(trait(g.x,.0006,px),trait(g.y,.0006,px))*.16; 
+    float k=floor((W.x+.86)/PER+.5); vec2 a=W-rose(k); float an=atan(a.y,a.x),r=length(a); float ry=(abs(fract(an/TAU*32.)-.5)-.5)/32.*TAU*r; float or=trait(ry,.0009,px)*smoothstep(.20,.24,r)*.55;
+    c=encre(c,vec3(.55,.50,.48),cr); c=mix(c,vec3(.70,.47,.16),or*.62); }
+  if(vu>0.){
+    vec3 D=pap; float e=relief(W,6),h=.006,ex=relief(W+vec2(h,0.),4),ey=relief(W+vec2(0.,h),4),e4=relief(W,4); vec2 gr=vec2(ex-e4,ey-e4)/h; float gl=max(length(gr),.25),d=e/gl;        // d : distance sign\xE9e \xE0 la c\xF4te
+    float lav=fbm(W*5.+60.,4);
+    // lavis : mer bleu ardoise qui se perd au large, terres ocre et sauge
+    D=mix(D,D*vec3(.46,.66,.77),smoothstep(-.17,.0,e)*step(d,0.)*(.62+.40*lav)*sec); D=mix(D,D*vec3(.76,.88,.93),step(d,0.)*.85*sec);
+    D=mix(D,D*vec3(.97,.92,.76),step(0.,d)*sec); D=mix(D,D*vec3(.82,.72,.50),(1.-smoothstep(0.,.055,d))*step(0.,d)*.8*sec); D=mix(D,D*vec3(.78,.87,.66),smoothstep(.45,.65,vn(W*3.1+90.))*step(0.,d)*.6*(.6+.6*lav)*sec);
+    vec3 en=vec3(.24,.15,.11);
+    // lignes d'eau parall\xE8les \xE0 la c\xF4te
+    if(d<.0){ for(int k=1;k<6;k++){ float f=float(k),o=.0085*f+.0016*f*f; D=encre(D,en*1.5,trait(d+o+(lav-.5)*.004,.0010-.00010*f,px)*(.82-.13*f)); }
+      vec2 g=W/vec2(.17,.10); g.x+=.5*mod(floor(g.y),2.); vec3 hh=h3(ivec2(floor(g)),5); vec2 v=(fract(g)-.5-.4*(hh.xy-.5))*vec2(.17,.10); float vg=trait(v.y-.0045*abs(sin(v.x*150.)),.0008,px)*step(abs(v.x),.021+.0*hh.z)*step(.45,hh.z)*step(d,-.075); D=encre(D,en*1.6,vg*.8); }
+    // rivi\xE8res
+    { float rv=vn(W*2.3+200.)+.35*vn(W*6.+20.)-.70,rx=vn((W+vec2(h,0.))*2.3+200.)+.35*vn((W+vec2(h,0.))*6.+20.)-.70,ry=vn((W+vec2(0.,h))*2.3+200.)+.35*vn((W+vec2(0.,h))*6.+20.)-.70; float dr=rv/max(length(vec2(rx-rv,ry-rv))/h,.6); float lr=.0034*(1.-smoothstep(.0,.16,e)); float dd=abs(dr)-lr*.8; D=mix(D,D*vec3(.62,.80,.90),sec*plein(dd,px)*step(0.,d)*step(e,.12)); D=encre(D,en*1.3,trait(dd,.0007,px)*step(.002,d)*step(e,.12)*.9); }
+    D=encre(D,en,trait(d,.0021+.0012*lav,px)); 
+    // for\xEAts, puis montagnes : de haut en bas, les plus proches recouvrent les autres
+    if(d>-.02){
+      { const float C=.031; vec2 b=floor(W/C); for(int j=1;j>=-1;j--) for(int i=-1;i<=1;i++){ vec2 k=b+vec2(i,j); vec3 hh=h3(ivec2(k),11); vec2 o=(k+.5+(hh.xy-.5)*.7)*C; float ec=relief(o,3); float bois=vn(o*4.2+300.); if(ec<.028||ec>.115||bois<.50) continue; float s=.0125*(.75+.5*hh.z); vec2 g=(W-o)/s; float a=length((g-vec2(0.,.75))*vec2(1.05,.86))-.62-.09*sin(atan(g.y-.75,g.x)*7.+hh.z*9.),pl=px/s; 
+          D=mix(D,pap*mix(vec3(1),mix(vec3(.62,.73,.52),vec3(.84,.89,.70),smoothstep(.4,-.5,g.x)),sec),plein(a,pl)); D=encre(D,en*1.1,max(trait(a,.075,pl),trait(g.x,.07,pl)*step(-.05,g.y)*step(g.y,.2))); float ha=trait((abs(fract((g.x+g.y*.5)*2.6)-.5)-.5)/2.6,.045,pl)*step(.05,g.x)*step(a,-.04); D=encre(D,en*1.5,ha*.7*vis(px,.004)); } }
+      { const float C=.092; vec2 b=floor(W/C); for(int j=1;j>=-1;j--) for(int i=-1;i<=1;i++){ vec2 k=b+vec2(i,j); vec3 hh=h3(ivec2(k),21); vec2 o=(k+.5+(hh.xy-.5)*.55)*C; float ec=relief(o,3); if(ec<.098) continue; float s=.040*(.75+.45*hh.z)*mix(.8,1.45,smoothstep(.1,.24,ec)); vec2 g=(W-o)/s; g.y+=.45; float pl=px/s;
+          float cre=(hh.x-.5)*.3,ax=g.x-cre*g.y; float som=1.22-abs(ax)*1.22-.16*(vn(vec2(g.x*4.+hh.y*30.,2.))-.5)-.10*(vn(vec2(g.x*11.+hh.y*30.,5.))-.5); float a=(g.y-som)*.62; float dans=plein(a,pl)*smoothstep(-.06,.05,g.y); if(dans<=0.&&a>.2) continue;
+          vec3 mo=pap*mix(vec3(.97,.94,.86),vec3(.66,.62,.60),smoothstep(-.02,.10,ax+(vn(g*5.+hh.x*9.)-.5)*.35)); mo=mix(mo,vec3(.98,.97,.93),smoothstep(.62,.80,g.y+(vn(g*6.)-.5)*.35)*smoothstep(.14,-.05,ax)); D=mix(D,mo,dans);
+          D=encre(D,en*.9,trait(a,.030,pl)*smoothstep(-.02,.08,g.y)); float ar=ax+.10*sin(g.y*9.+hh.y*6.)-.04; D=encre(D,en*1.2,trait(ar,.018,pl)*step(.25,g.y)*step(a,0.)*.8);
+          float ha=trait((abs(fract((g.y*.55+ax*1.5)*4.2)-.5)-.5)/6.7,.013+.012*g.y,pl)*smoothstep(.02,.07,ar)*step(a,-.02)*step(.06,g.y)*smoothstep(.62,.35,ar/(max(som,.02)+.2)); D=encre(D,en*1.25,ha*.85*vis(px,.004)); } }
+    }
+    // rose des vents
+    { float k=floor((W.x+.86)/PER+.5); vec2 a=W-rose(k); float r=length(a); if(r<.24){ float an=atan(a.y,a.x); D=mix(D,pap,plein(r-.185,px)*.55); vec3 br=vec3(.62,.40,.13);
+        D=mix(D,br*.75,trait(r-.158,.0014,px)); D=mix(D,br*.75,trait(r-.150,.0006,px)); D=encre(D,en,trait((abs(fract(an/TAU*64.)-.5)-.5)/64.*TAU*r,.0008,px)*step(.150,r)*step(r,.158));
+        for(int j=2;j>=0;j--){ vec2 p=j==0?a:j==1?rot(PI*.25)*a:rot(PI*.125)*a; if(j==2){ vec2 p2=rot(-PI*.125)*a; if(max(abs(p2.x),abs(p2.y))>max(abs(p.x),abs(p.y))) p=p2; } float l=j==0?.200:j==1?.140:.100,kk=j==0?.026:j==1?.022:.015; vec2 q1=abs(p); float ct=sign(p.x*p.y); if(q1.y>q1.x){ q1=q1.yx; ct=-ct; } vec2 A=vec2(l,0.),B=vec2(kk),nn=normalize(vec2(B.y-A.y,A.x-B.x)); float s=dot(q1-A,nn); vec3 cc=ct>0.?(j==0?vec3(.13,.20,.33):vec3(.45,.27,.10)):vec3(.96,.88,.70); D=mix(D,cc,plein(s,px)); D=encre(D,en*.8,trait(s,.0011,px)); D=encre(D,en*.8,max(trait(q1.y,.0006,px),trait(q1.x-q1.y,.0006,px))*plein(s,px)); }
+        D=mix(D,vec3(.75,.50,.17),plein(r-.013,px)); D=encre(D,en*.7,trait(r-.013,.0012,px)); vec2 f=(a-vec2(0.,.212)); float lys=min(length(f*vec2(2.2,1.))-.018,min(length((f-vec2(.011,-.004))*vec2(1.3,1.))-.009,length((f+vec2(.011,.004))*vec2(1.3,1.))-.009)); D=mix(D,vec3(.55,.13,.09),plein(lys,px)); } }
+    // un navire
+    { float k=floor((W.x-.02)/PER+.5); vec2 a=(W-navire(k))/.085; a=rot(-.05*sin(uTb*.9+k))*a; if(length(a)<1.6){ float pl=px/.085; vec3 oc=vec3(.98,.93,.80);
+        float co=max(a.y+.10-.16*a.x*a.x,-(a.y+.42-.32*a.x*a.x)); co=max(co,abs(a.x)-.62+.3*a.y); D=mix(D,vec3(.52,.33,.19),plein(co,pl)); D=encre(D,en*1.2,trait((abs(fract(a.y*14.-a.x*a.x*3.)-.5)-.5)/14.,.008,pl)*plein(co,pl)); D=encre(D,en*.8,trait(co,.020,pl)); D=encre(D,en*.8,max(trait(a.x+.02,.014,pl)*step(-.12,a.y)*step(a.y,1.02),trait(a.x-.38,.011,pl)*step(-.10,a.y)*step(a.y,.72)));
+        for(int j=0;j<3;j++){ vec2 o=j==0?vec2(-.02,.28):j==1?vec2(-.02,.70):vec2(.38,.32); vec2 t=j==0?vec2(.30,.19):j==1?vec2(.21,.14):vec2(.19,.15); vec2 v=a-o; v.x-=.10*(1.-v.y*v.y/(t.y*t.y))*step(abs(v.y),t.y); float s=max(abs(v.x)-t.x+.12*(v.y/t.y)*t.x,abs(v.y)-t.y+.03*v.x*v.x/t.x); D=mix(D,oc*(.86+.14*smoothstep(-.3,.2,v.x)),plein(s,pl)); D=encre(D,en*.85,trait(s,.015,pl)); D=encre(D,en*1.5,trait((abs(fract(v.x*11.)-.5)-.5)/11.,.004,pl)*plein(s,pl)*.6); if(j==0) D=mix(D,vec3(.62,.17,.12),plein(min(max(abs(v.x)-.016,abs(v.y)-.09),max(abs(v.y)-.016,abs(v.x)-.09)),pl)); }
+        float fl=max(abs(a.y-1.02-.03*sin(a.x*18.+uTb*4.))-.05*(1.-clamp((a.x+.02)/.26,0.,1.)),max(-a.x-.02,a.x-.24)); D=mix(D,vec3(.62,.17,.12),plein(fl,pl)); } }
+    // encre encore fra\xEEche derri\xE8re la plume
+    float fr=exp(-max(rec,0.)*.55)*smoothstep(.06,-.02,W.x-Fn)*step(Fa-.02,W.x); D=mix(D,D*D*1.02,fr*.55);
+    c=mix(c,D,vu);
+  }
+  // cadre gradu\xE9 et bord de la feuille
+  vec2 bo=abs(M)-vec2(3.55,2.10); float ds=max(bo.x,bo.y)+(fbm(M*4.,4)-.5)*.055; float cd=max(abs(M.x)-3.30,abs(M.y)-1.85);
+  if(cd>-.12){ c=mix(c,pap,smoothstep(-.001,.001,cd+.075)); c=encre(c,vec3(.25,.16,.12),max(trait(cd+.075,.0022,px),max(trait(cd+.05,.0012,px),trait(cd,.0040,px)))); vec2 am=abs(M)-vec2(3.30,1.85); float al=am.x>am.y?M.y:M.x; if(cd>-.05&&cd<0.) c=encre(c,vec3(.25,.16,.12),step(.5,fract(al*3.))*.9); }
+  c*=1.-.28*smoothstep(-.35,.0,ds);
+  // la plume et son ombre
+  vec2 rel=M-uPlume; float bal=uIncl; vec2 uv; float va; mat2 RR=rot(bal);
+  { vec2 p=RR*(rel-vec2(.030,-.034)*smoothstep(0.,.8,length(rel))*1.5-vec2(.004,-.005)); float d=dPlume(p,uv,va); float fl=.010+.055*clamp(p.y,0.,1.2); c*=1.-.46*(1.-smoothstep(-fl*.6,fl,d)); }
+  c=mix(vec3(.018,.030,.066)*(.7+.6*fbm(M*3.,4))+vec3(.05,.035,.02)*exp(-max(ds,0.)*2.2),c,plein(ds,px*1.5)); if(ds>0.) c*=mix(.35,1.,smoothstep(0.,.35,ds));
+  { vec2 p=RR*rel; float d=dPlume(p,uv,va); if(d<px){ float u=uv.y,x=uv.x,t=clamp((u-.30)/.92,0.,1.); 
+      if(va<px){ float w=.17,b=u-abs(x)*1.25; float fi=.5+.5*sin(b*880.+vn(vec2(b*60.,x*30.))*3.),gf=vn(vec2(b*130.,step(0.,x)*9.)); vec3 v=mix(vec3(.030,.070,.170),vec3(.16,.31,.52),smoothstep(.1,.95,gf*.55+.45*(1.-abs(x)/w)));
+        v=mix(v,vec3(.62,.72,.80),smoothstep(.20,.0,t)*.55); v*=mix(1.,.80+.34*fi,vis(px,.0035)); v+=vec3(.20,.30,.42)*pow(clamp(.5-x*6.+.2*gf,0.,1.),4.)*.55; 
+        vec2 g=uv*22.; vec3 hh=h3(ivec2(floor(g)),77); vec2 o=fract(g)-.25-.5*hh.xy; float ct=length(o)/22.; v=mix(v,vec3(1.,.80,.42),(1.-smoothstep(.0,.0030*(.4+hh.z),ct))*step(.45,hh.z)); 
+        v=mix(v,vec3(.92,.68,.32),(1.-smoothstep(0.,.006,-va))*.40*vis(px,.004)); c=mix(c,v,plein(va,px)); }
+      float ws=u<.060?mix(.0010,.0135,pow(clamp(u/.060,0.,1.),1.35)):mix(.0125,.0030,smoothstep(.20,1.22,u)); float ha=max(abs(x)-ws,max(-u,u-1.22)); if(ha<px){ float k=clamp(x/ws,-1.,1.); vec3 n=normalize(vec3(rot(-bal)*vec2(k,0.),sqrt(1.-k*k)+.25)); vec3 m=laiton(n,.7)*1.25; vec3 ivo=mix(vec3(.55,.45,.33),vec3(.99,.94,.82),clamp(.55-k*.55,0.,1.)); vec3 s=mix(m,ivo,smoothstep(.070,.078,u)*(1.-smoothstep(.30,.7,u)*.35)); s=mix(s,vec3(.05,.03,.03),trait(x,.0007,px)*step(u,.050)); s=mix(s,vec3(.05,.03,.03),plein(length(uv-vec2(0.,.052))-.0030,px)); s=mix(s,vec3(.07,.05,.06),smoothstep(.024,.012,u)*.9); c=mix(c,s,plein(ha,px)); } }
+    float r=length(rel); vec2 g=rel-vec2(.0006,.0012); float go=length(g)-.0030; c=mix(c,vec3(.08,.05,.06),plein(go,px)); c+=vec3(1.,.9,.7)*plein(length(g-vec2(-.0009,.0010))-.0008,px); }
+  // lumi\xE8re d'une bougie hors champ, puis la nuit qui revient par les bords
+  float vac=1.+.018*sin(uT*7.3)+.014*sin(uT*11.9+1.); float lu=exp(-dot(q-vec2(-.35,.45),q-vec2(-.35,.45))*.17); c*=mix(vec3(.56,.56,.68),vec3(1.09,1.03,.93),lu)*vac; 
+  vec2 w=gl_FragCoord.xy/uR-.5; float vg=dot(w,w); c=mix(c,c*vec3(.20,.24,.42),smoothstep(.16,.62,vg));
+  c+=vec3(1.,.72,.34)*.38*exp(-length(q)*2.4)*(1.-smoothstep(.25,.9,uS)); c+=(h3(ivec2(gl_FragCoord.xy),int(uT*24.)).x-.5)*.020; O=vec4(max(c,0.),1.);
+}
+`;var b=e=>document.querySelector(e),T=(e,t=0,a=1)=>Math.max(t,Math.min(a,e)),Y=(e,t,a)=>e+(t-e)*a,F=e=>(e=T(e),e*e*(3-2*e)),ce=matchMedia("(pointer: coarse)").matches,Ge=matchMedia("(prefers-reduced-motion: reduce)").matches,y=b("#toile"),r=y.getContext("webgl2",{alpha:!1,antialias:!1,powerPreference:"high-performance",preserveDrawingBuffer:!1}),C=1.2,Te=5600,Se=Math.log(Te/C),Le=Ge?2:17,W=[.118,-.126],Fe=Math.PI*2;function ue(e){let t=r.createProgram(),a=r.createShader(r.VERTEX_SHADER),o=r.createShader(r.FRAGMENT_SHADER);return r.shaderSource(a,`#version 300 es
+void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2.-1.,0.,1.); }`),r.shaderSource(o,fe+e),r.compileShader(a),r.compileShader(o),r.attachShader(t,a),r.attachShader(t,o),r.linkProgram(t),{p:t,f:o,u:{},pret:!1}}var z,A,Q=null;function xe(e){if(e.pret)return!0;if(Q&&!r.getProgramParameter(e.p,Q.COMPLETION_STATUS_KHR))return!1;if(!r.getProgramParameter(e.p,r.LINK_STATUS)){let a=r.getShaderInfoLog(e.f)||r.getProgramInfoLog(e.p);throw console.error(a),I("La carte graphique n'a pas accept\xE9 le programme de dessin."),new Error(a)}let t=r.getProgramParameter(e.p,r.ACTIVE_UNIFORMS);for(let a=0;a<t;a++){let o=r.getActiveUniform(e.p,a).name;e.u[o.replace("[0]","")]=r.getUniformLocation(e.p,o)}return e.pret=!0}function I(e){b("#etat").textContent=e}var Ce=.0112,j=[{x:.02,y:.02,n:84,ns:8,ombre:1.6,loin:.62,v:.05},{x:-.98,y:.12,n:50,ns:6,ombre:1.1,loin:0,v:-.13},{mene:1,ang:1.02,n:22,ns:5,ombre:.8,loin:0},{mene:1,ang:-1.45,n:30,ns:5,ombre:.8,loin:0},{mene:2,ang:.1,n:34,ns:6,ombre:.7,loin:.18},{x:1.04,y:-.2,n:44,ns:6,ombre:1.1,loin:0,v:.15},{mene:5,ang:1.75,n:24,ns:5,ombre:.8,loin:0},{mene:5,ang:-2.25,n:20,ns:5,ombre:.8,loin:0}];for(let e of j)if(e.r=e.n*Ce/2*1,e.mene!==void 0){let t=j[e.mene],a=t.r+e.r;e.x=t.x+Math.cos(e.ang)*a,e.y=t.y+Math.sin(e.ang)*a}function We(e){let t=[],a=[];return j.forEach(o=>{if(o.mene===void 0)o.th=e*o.v;else{let i=j[o.mene],s=i.n/o.n;o.th=-i.th*s+o.ang*(1+s)+Math.PI+Math.PI/o.n}t.push(o.x,o.y,o.n,o.th%Fe),a.push(o.r,o.ns,o.ombre,o.loin)}),[new Float32Array(t),new Float32Array(a)]}var ke=[[.62,.42,.9,.06,1244.5],[.88,.3,3.7,.082,1046.5],[1.17,.21,5.6,.108,932.33],[1.5,.15,2.6,.076,783.99],[1.5,.15,5.35,.056,622.25]];function we(e){let t=[];for(let[a,o,i,s]of ke){let x=i+e*o,m=Math.cos(x)*a,p=Math.sin(x)*a*.3,v=Math.cos(-.17),u=Math.sin(-.17),h=-Math.sin(x);t.push(m*v+p*u,-m*u+p*v,s*(1+.14*h),h)}return new Float32Array(t)}var _=[[0,0],[.022,.034],[.043,.07],[.06,.108],[.072,.148],[.018,.074],[.026,.118],[.044,.15],[.072,.066],[.093,.098],[.1,.134]],Ie=[[0,1],[1,2],[2,3],[3,4],[1,5],[5,6],[6,7],[7,4],[1,8],[8,9],[9,10],[10,4],[2,9]],he=[[[-.1,-.02],[-.135,-.07],[-.1,-.115],[-.045,-.1],[-.03,-.055]],[[.2,.02],[.245,.055],[.29,.03],[.31,-.03],[.265,-.06]],[[.1,-.33],[.14,-.29],[.19,-.3],[.225,-.345],[.29,-.33]],[[-.1,-.29],[-.06,-.24],[0,-.25]]],Z=new Float32Array(120).fill(9),$=new Float32Array(56);{let e=0;for(let[a,o]of Ie)Z.set([..._[a],..._[o]],4*e++);for(let a of he)for(let o=1;o<a.length&&e<30;o++)Z.set([...a[o-1],...a[o]],4*e++);let t=0;_.slice(1).forEach((a,o)=>$.set([...a,[.0062,.0078,.0056,.007,.0048,.006,.0046,.005,.0066,.005][o],0],4*t++));for(let a of he)t<14&&$.set([...a[1],.0066,0],4*t++)}var R=600,U=[0];{let e=(o,i,s,x)=>1-x*Math.exp(-(((o-i)/s)**2)),t=0,a=[0];for(;t<1&&a.length<2e4;){let o=(.1+.9*F(t/.1))*(.07+.93*F((1-t)/.16))*e(t,.215,.05,.45)*e(t,.555,.055,.62);t+=o*4e-4,a.push(t)}for(let o=1;o<=R;o++)U[o]=T(a[Math.round(o/R*(a.length-1))]);U[R]=1}var ge=e=>{let t=T(e)*R,a=Math.min(R-1,Math.floor(t));return Y(U[a],U[a+1],t-a)},n={phase:"attente",t0:0,z:0,zv:0,tb:0,sens:1,ang:0},O=()=>performance.now()/1e3,q=0,M=0,P=ce?1:Math.min(1.5,devicePixelRatio||1),E=1;function ne(){q=innerWidth,M=innerHeight,y.width=Math.max(2,Math.round(q*P)),y.height=Math.max(2,Math.round(M*P)),E=T(q/M/1.25,.56,1)}var je=.4,de=.8,Ue=.05;function J(e){let t=je*Math.sin(de*e),a=F(e/1.2),o=Math.sin(e*9.1)*.03+Math.sin(e*5.7+1)*.02-.012;return{x:a*o,y:t+a*Math.sin(e*12.3)*.006,pan:Ue*e,incl:.62+a*(Math.sin(e*9.1-.6)*.022+Math.cos(de*e)*.045)-0}}function Oe(e){let t=C*Math.exp(n.z*Se),a=Math.pow(t/Te,.45),o=.0014*t*E;r.viewport(0,0,y.width,y.height),r.disable(r.BLEND);let i=(s,x)=>{r.useProgram(s.p),r.uniform2f(s.u.uR,y.width,y.height),r.uniform1f(s.u.uS,x),r.uniform1f(s.u.uT,e%3600),r.uniform1f(s.u.uBase,E)};if(o>.01){i(A,a);let s=J(n.tb);r.uniform1f(A.u.uTb,n.tb),r.uniform2f(A.u.uPlume,s.x,s.y),r.uniform1f(A.u.uPan,s.pan),r.uniform1f(A.u.uIncl,s.incl),r.drawArrays(r.TRIANGLES,0,3)}if(o<Math.hypot(q/M,1)*1.02){o>.01&&(r.enable(r.BLEND),r.blendFunc(r.ONE,r.ONE_MINUS_SRC_ALPHA)),i(z,t);let s=Math.pow(t/C,-1.55);r.uniform2f(z.u.uOff,W[0]*s,(W[1]+.03)*s),r.uniform1f(z.u.uAng,n.ang);let[x,m]=We(e);r.uniform4fv(z.u.uG,x),r.uniform4fv(z.u.uGp,m),r.uniform4fv(z.u.uP,we(e)),r.uniform4fv(z.u.uC,Z),r.uniform4fv(z.u.uF,$),r.drawArrays(r.TRIANGLES,0,3)}}var l={osc:null,g:null,p:0};function Be(){if(!c.ctx||l.osc)return;l.g=c.ctx.createGain(),l.g.gain.value=0,l.g.connect(c.sortie),l.g.connect(c.reverb),l.osc=Array.from({length:14},()=>{let o=c.ctx.createOscillator(),i=c.ctx.createGain();return i.gain.value=0,o.connect(i),i.connect(l.g),o.start(),{o,g:i}});let e=c.ctx.createBufferSource();e.buffer=c.bruit,e.loop=!0,l.f=c.ctx.createBiquadFilter(),l.f.type="bandpass",l.f.Q.value=.9,l.v=c.ctx.createGain(),l.v.gain.value=0,e.connect(l.f),l.f.connect(l.v),l.v.connect(c.sortie),l.v.connect(c.reverb),e.start();let t=c.ctx.createBufferSource();t.buffer=c.bruit,t.loop=!0;let a=c.ctx.createBiquadFilter();a.type="bandpass",a.frequency.value=3400,a.Q.value=1.6,l.gr=c.ctx.createGain(),l.gr.gain.value=0,t.connect(a),a.connect(l.gr),l.gr.connect(c.sortie),t.start(),l.f2=a}var X=0,H=!1,be={},ye=0,Ne=[[.215,[622.25,783.99,932.33,1244.5,1568]],[.555,[466.16,622.25,932.33,1244.5]],[.8,[311.13,466.16,622.25,783.99]]];function Ve(e,t){if(!c.ctx||!c.g)return;Be();let a=c.ctx.currentTime,o=Math.abs(n.zv);l.p+=n.zv*t*7;let i=T(o/.075);l.osc.forEach((v,u)=>{let h=((u/2+l.p)%7+7)%7;v.o.frequency.setTargetAtTime(38.9*Math.pow(2,h)*(u%2?1.4983:1),a,.01),v.g.gain.setTargetAtTime(Math.exp(-(((h-2.8)/1.35)**2))*.05,a,.02)}),l.g.gain.setTargetAtTime(i*.55,a,.25),l.v.gain.setTargetAtTime(i*.055,a,.3),l.f.frequency.setTargetAtTime(350+1500*n.z+500*i,a,.2);let s=1-T(n.z/.5);if(X-=t,X<=0&&s>.02&&(ve(a,{f:(H?3600:2700)*Y(.35,1,s),q:9,g:.075*s,d:.025+.05*(1-s)}),H=!H,X=Y(1.5,.42,s)),n.z<.02){let v=we(e);ke.forEach((u,h)=>{let w=v[h*4+3]>.985;w&&!be[h]&&S(a,u[4],.045),be[h]=w})}for(let[v,u]of Ne)(ye-v)*(n.z-v)<0&&u.forEach((h,w)=>S(a+w*.09,h,.05));ye=n.z;let x=J(n.tb),m=J(n.tb+.02),p=Math.hypot(m.x-x.x+.4*(m.y-x.y),m.y-x.y)/.02;l.gr.gain.setTargetAtTime(n.phase==="carte"?T(p*.11,0,.055)*F(n.tb):0,a,.03),l.f2.frequency.setTargetAtTime(2600+2600*T(p),a,.03)}function re(e,t){let a=b("#legende");if(!e){a.classList.remove("vu");return}a.textContent=e,a.classList.toggle("sombre",!!t),requestAnimationFrame(()=>a.classList.add("vu"))}function De(e){let t=b("#indice");t.classList.toggle("vu",!!e),e&&(t.textContent=e)}var ee=null;function ie(e,t){ee=e,c.ctx&&c.g&&c.filtre&&G(e,t)}var te=[],ae=(e,t)=>te.push(setTimeout(e,t*1e3)),Ae=()=>{te.forEach(clearTimeout),te=[]};function Me(){Ae(),n.phase="mecanisme",n.t0=O(),n.z=0,n.zv=0,n.tb=0,b("#suite").classList.remove("vu"),y.style.cursor="default",ae(()=>re("Comprendre comment \xE7a marche, pour ne pas le subir."),.8),ae(()=>De(ce?"Touchez l'\xE9toile du globe":"Cliquez sur l'\xE9toile du globe"),5),ie({nappe:.48,filtre:1300,scint:.6,cloches:.4,densite:1.3},3)}function se(e){Ae(),n.sens=e,e<0&&(n.ang=0),n.phase="zoom",n.t0=O(),n.u0=e>0?0:1,re(""),De(""),b("#suite").classList.remove("vu"),y.style.cursor="default",ie(e>0?{nappe:.6,filtre:1700,scint:.95,cloches:.25,densite:1.6}:{nappe:.55,filtre:1300,scint:.8,cloches:.3,densite:1.4},5)}function _e(){n.phase="carte",n.z=1,n.zv=0,n.tb=n.tb||0,re("Que ceux qui cr\xE9ent cr\xE9ent librement.",!0),ae(()=>b("#suite").classList.add("vu"),5),ie({nappe:.66,filtre:1050,scint:.35,cloches:.55,densite:1.5},4)}var ze=O(),L=0,K=0;window.__e=n;function oe(){let e=O(),t=e-ze,a=Math.min(.05,t);if(ze=e,!xe(z)|!xe(A)){requestAnimationFrame(oe);return}if(n.phase==="attente"){let o=b("#commencer");o.disabled&&(o.disabled=!1,o.textContent="Commencer",I(""))}if(!n.fige&&document.visibilityState==="visible"&&t<1&&(L+=t,K++,L>1.2)){let o=K/L;n.ips=Math.round(o),o<40&&P>.5&&(P=Math.max(.5,P*(o<20?.7:.84)),ne()),L=0,K=0}if((n.phase==="mecanisme"||n.phase==="attente")&&(n.ang=.1*Math.sin(e*.21)),n.phase==="zoom"){let o=T((e-n.t0)/Le),i=n.sens>0?ge(o):1-ge(o);n.zv=(i-n.z)/Math.max(a,.001),n.z=i,n.ang*=Math.exp(-a*5),(Math.abs(n.ang)<2e-4||n.z>.1)&&(n.ang=0),o>=1&&(n.sens>0?_e():Me())}n.phase==="carte"&&(n.tb+=a),n.fige||Ve(e,a),Oe(n.fige?n.tf||0:e),requestAnimationFrame(oe)}var Xe=()=>{let e=M/2*E*C;return[q/2-W[0]*e,M/2+(W[1]+.03)*e]},Re=(e,t)=>{let[a,o]=Xe();return Math.hypot(e-a,t-o)<Math.max(48,M*.2*E)};y.addEventListener("click",e=>{n.phase==="mecanisme"&&(ce||Re(e.clientX,e.clientY))&&se(1)});y.addEventListener("pointermove",e=>{n.phase==="mecanisme"&&(y.style.cursor=Re(e.clientX,e.clientY)?"pointer":"default")});addEventListener("keydown",e=>{(e.key==="Enter"||e.key===" ")&&n.phase==="mecanisme"&&e.target===document.body&&(e.preventDefault(),se(1))});b("#commencer").addEventListener("click",async e=>{e.currentTarget.blur(),le().then(()=>{ee&&c.g&&G(ee,2)}).catch(()=>{}),b("#entree").classList.add("parti"),Me()});b("#remonter").addEventListener("click",e=>{e.currentTarget.blur(),se(-1)});b("#son").addEventListener("click",()=>{c.muet=!c.muet;let e=b("#son");e.textContent=c.muet?"\u{1F507}":"\u{1F50A}",e.setAttribute("aria-label",c.muet?"Remettre le son":"Couper le son"),c.maitre&&D(c.maitre.gain,c.muet?0:1,c.ctx.currentTime,.2)});document.addEventListener("visibilitychange",()=>{c.ctx&&(document.hidden?c.ctx.suspend():c.ctx.resume())});addEventListener("resize",ne);r?(Q=r.getExtension("KHR_parallel_shader_compile"),ne(),z=ue(pe),A=ue(me),y.addEventListener("webglcontextlost",e=>{e.preventDefault(),I("L'affichage s'est interrompu. Rechargez la page."),b("#entree").classList.remove("parti")}),requestAnimationFrame(oe)):I("Ce navigateur ne sait pas afficher cet essai (WebGL 2 est n\xE9cessaire).");})();
+</script>
