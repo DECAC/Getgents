@@ -1416,7 +1416,18 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   donc précision entière à toutes les échelles ; le cabochon de l'étoile est
   une fenêtre sur la carte, qui grossit moins vite. Construire :
   `MODULES=<node_modules avec esbuild> node construire.mjs`. Vérifié en rendu
-  logiciel seulement : fluidité et son à juger sur une vraie machine.
+  logiciel seulement : fluidité et son à juger sur une vraie machine. `grand-huit/` (22/12,
+  « La grande descente ») : temps 5 et 6 refaits en VRAIE 3D (three.js, tout
+  en code, aucune image, 634 Ko) après la demande d'un niveau professionnel,
+  d'aventure et d'un personnage : voyageur en luge sur un grand huit entre
+  les outils, puis la carte devient un pays en relief derrière la plume, sans
+  fin (pays périodique 400 × 200 calculé une fois dans une texture). Le tracé
+  (`parcours.js`) donne les heures `Q` sur lesquelles tout se cale (marteau,
+  compas, caméra, musique). Contrôle : `window.__pose(phase, t)` fige une
+  image. Pièges payés : `LatheGeometry` veut un profil de bas en haut (sinon
+  pièce retournée, `tour` le corrige) ; changer la caméra d'ombre exige
+  `updateProjectionMatrix` ; les deux mondes sont compilés AVANT le départ,
+  sinon à-coup au moment de l'éclat.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail

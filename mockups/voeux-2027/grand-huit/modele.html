@@ -1,0 +1,26 @@
+<title>La grande descente</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@500;600&display=swap">
+<style>
+/* Plein écran : la scène 3D ; une phrase en bas, l'indice dessous, l'entrée par-dessus la scène déjà vivante. */
+:root { color-scheme: dark; --nuit: #060b1c; --neige: #f3efe6; --gris: #c0c8dc; --or: #f0bd62; --f-conte: "IM Fell English", "Iowan Old Style", Georgia, serif; --f-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html, body { height: 100%; } body { margin: 0; background: var(--nuit); color: var(--neige); font-family: var(--f-ui); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#scene { position: fixed; inset: 0; } #toile { display: block; width: 100%; height: 100%; touch-action: manipulation; outline: none; }
+.marge { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+#entree { position: absolute; inset: 0; z-index: 40; display: grid; align-items: end; justify-items: center; text-align: center; background: linear-gradient(180deg, rgba(6,11,28,.15), rgba(6,11,28,.20) 45%, rgba(6,11,28,.86)); transition: opacity .8s ease, visibility 0s .8s; } #entree.parti { opacity: 0; visibility: hidden; pointer-events: none; }
+.bloc { display: grid; gap: 14px; justify-items: center; max-width: 36rem; margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 9vh); }
+h1 { font: 400 clamp(38px, 6.6vw, 76px)/1 var(--f-conte); margin: 0; text-wrap: balance; text-shadow: 0 2px 30px rgba(0,4,20,.8); } .bloc p { margin: 0; color: var(--gris); font-size: 15px; line-height: 1.5; min-height: 1.5em; }
+.bt { font: 600 16px var(--f-ui); min-height: 48px; border-radius: 6px; padding: 0 28px; cursor: pointer; border: 0; background: var(--or); color: #241404; } .bt:hover { background: #ffd384; } .bt:disabled { background: rgba(240,189,98,.28); color: var(--neige); cursor: progress; } button:focus-visible { outline: 2px solid var(--neige); outline-offset: 3px; }
+#legende { position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 11vh); margin: 0; text-align: center; font: italic 400 clamp(24px, 3.4vw, 42px)/1.15 var(--f-conte); text-shadow: 0 2px 18px rgba(0,4,20,.95), 0 0 5px rgba(0,4,20,.85); opacity: 0; transition: opacity 1.1s ease; pointer-events: none; text-wrap: balance; } #legende.vu { opacity: 1; }
+#indice { position: absolute; z-index: 21; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5vh); margin: 0; text-align: center; font: 500 15px var(--f-ui); text-shadow: 0 1px 8px rgba(0,4,20,1), 0 0 3px rgba(0,4,20,1); opacity: 0; transition: opacity .8s ease; pointer-events: none; } #indice.vu { opacity: 1; }
+#suite { position: absolute; z-index: 22; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 3.2vh); display: flex; justify-content: center; opacity: 0; visibility: hidden; transition: opacity 1s ease; pointer-events: none; } #suite.vu { opacity: 1; visibility: visible; } #suite .bt { pointer-events: auto; }
+.rond { position: absolute; z-index: 45; top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(14px, env(safe-area-inset-right, 0px)); width: 44px; height: 44px; border-radius: 6px; border: 0; background: rgba(6,11,28,.6); color: var(--neige); cursor: pointer; font-size: 17px; }
+</style>
+<div id="scene">
+  <canvas id="toile" tabindex="-1" role="img" aria-label="Un voyageur en luge dévale un grand huit à travers un mécanisme d'horlogerie géant, puis glisse sur une carte que dessine une plume"></canvas>
+  <p id="legende" class="marge" aria-live="polite"></p><p id="indice" class="marge" aria-live="polite"></p>
+  <div id="suite" class="marge"><button class="bt" id="rejouer" type="button">Refaire la descente</button></div>
+  <button class="rond" id="son" type="button" aria-label="Couper le son">🔊</button>
+  <section id="entree" class="marge"><div class="bloc"><h1>La grande descente</h1><p id="etat" role="status">Préparation…</p><button class="bt" id="commencer" type="button" disabled>Préparation…</button><p id="conseil">Plein écran, son activé. Bougez la souris pour regarder autour de vous.</p></div></section>
+</div>
+<script>/*BUNDLE*/</script>
