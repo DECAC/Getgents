@@ -1437,7 +1437,20 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   `#hiver`, `#descente`, `#carte`, `#fin`. Vérifié en rendu logiciel, parcours
   accéléré par sauts d'horloge : fluidité, difficulté et son à juger sur une
   vraie machine. Le voile blanc qui suit un éclat traîne en rendu logiciel
-  (temps par image plafonné) : ce n'est pas un défaut de couleur.
+  (temps par image plafonné) : ce n'est pas un défaut de couleur. **Second lot (23/12)**,
+  après « pas encore au top, pixelisé, musique synthétique » : la page baissait
+  sa résolution jusqu'à 60 % au premier ralentissement et ne la remontait
+  JAMAIS — désormais médiane sur ~1 s, et remontée (`regler`, `main.js`).
+  Chaîne d'image maison (`rendu.js` : halo, rayons découpés par le décor,
+  mise au point, SMAA, agrandissement net) à la place d'EffectComposer ; un
+  objet transparent qui doit rester NET devant le fond a besoin d'un jumeau
+  qui n'écrit que sa profondeur (signature, mots). Aurore peinte dans une
+  petite toile à part (le tramage par pixel se voyait). Musique
+  ENREGISTRÉE (`musique/*.mp3`, Lyria, ré majeur, quatre morceaux calés sur
+  `Q` et `TF`, `musique.js`) ; le synthétiseur ne fait plus que les bruitages.
+  La page pèse 4,3 Mo : au-delà des 2 Mo d'une page Getgents, les sons
+  devront devenir des fichiers joints au moment de la mise en ligne. Phrase
+  finale « Et si on se voyait pour de vrai ? » retirée à sa demande.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail

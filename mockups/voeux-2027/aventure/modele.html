@@ -29,7 +29,6 @@ h1 { font: 400 clamp(38px, 5.2vw, 78px)/1 var(--f-conte); margin: 0; text-wrap: 
 #legende { position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(var(--bas) + 11.5vh); margin: 0; text-align: center; font: italic 400 clamp(25px, 3.5vw, 46px)/1.12 var(--f-conte); text-shadow: 0 2px 18px rgba(0,4,20,.95), 0 0 5px rgba(0,4,20,.85); opacity: 0; transition: opacity .9s ease; pointer-events: none; text-wrap: balance; }
 #legende.vu { opacity: 1; }
 #legende.haut { bottom: calc(var(--bas) + 23vh); }
-#legende.final { bottom: calc(var(--bas) + 10.5vh); font-size: clamp(24px, 3vw, 40px); }
 #indice { position: absolute; z-index: 21; left: 0; right: 0; bottom: calc(var(--bas) + 5.5vh); margin: 0; text-align: center; font: 500 16px var(--f-ui); text-shadow: 0 1px 8px rgba(0,4,20,1), 0 0 3px rgba(0,4,20,1); opacity: 0; transition: opacity .6s ease; pointer-events: none; }
 #indice.vu { opacity: 1; }
 #mot { position: absolute; z-index: 22; left: 0; right: 0; top: calc(var(--haut) + 13vh); text-align: center; opacity: 0; transform: translateY(14px); transition: opacity .35s ease, transform .5s ease; pointer-events: none; text-shadow: 0 2px 22px rgba(0,4,20,.9); }
@@ -69,8 +68,7 @@ kbd.la { transform: translateY(4px); box-shadow: 0 1px 0 #8a5a1c; background: #f
   #entree { align-items: end; background: linear-gradient(180deg, rgba(6,11,28,0), rgba(6,11,28,.9) 62%); }
   .bloc { max-width: 31rem; margin: 0 0 calc(var(--bas) + 5vh); }
   #touches { gap: 12px; width: 100%; justify-content: center; flex-wrap: wrap; } #touches kbd { width: 44px; height: 44px; } #partir { margin: 6px 0 0; width: calc(100% - 40px); }
-  #legende.haut { bottom: calc(var(--bas) + 28vh); } #legende.final { bottom: calc(var(--bas) + 18.5vh); }
-  #matieres button { padding: 0 9px; font-size: 14px; } #matieres .fin { margin: 0; }
+  #legende.haut { bottom: calc(var(--bas) + 28vh); }   #matieres button { padding: 0 9px; font-size: 14px; } #matieres .fin { margin: 0; }
   #alerte { font-size: 20px; }
 }
 </style>

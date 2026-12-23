@@ -25,7 +25,7 @@ function distances(cv) {
   const a = passe(true), b = passe(false), o = new Float32Array(w * h); for (let i = 0; i < w * h; i++) o[i] = Math.sqrt(a[i]) - Math.sqrt(b[i]); return o;
 }
 function lettres(lignes, W, H, famille) {
-  const w = 1024, h = Math.round(w * H / W), cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d", { willReadFrequently: true }), k = w / W; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; c.fillStyle = c.strokeStyle = "#fff";
+  const w = finesse, h = Math.round(w * H / W), cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d", { willReadFrequently: true }), k = w / W; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round"; c.fillStyle = c.strokeStyle = "#fff";
   for (const [texte, large, y] of lignes) { c.font = `100px ${famille}`; const t = 100 * large * k / c.measureText(texte).width; c.font = `${t}px ${famille}`; c.lineWidth = 0.10 * k; c.strokeText(texte, w / 2, y * k); c.fillText(texte, w / 2, y * k); }
   const d = distances(cv), o = new Uint16Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = clamp(x + i, 0, w - 1), Y = clamp(y + j, 0, h - 1); s += d[Y * w + X]; n++; } o[(h - 1 - y) * w + x] = THREE.DataUtils.toHalfFloat(s / n / k); }
   const t = new THREE.DataTexture(o, w, h, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
@@ -38,7 +38,9 @@ vec3 ciel(vec3 d,float r){ float h=d.y; float s=pow(max(dot(normalize(vec3(d.x,0
   vec3 a=normalize(vec3(-.55,.62,.56)),b=normalize(vec3(.80,.22,.55)); c+=vec3(1.,.86,.66)*7.*smoothstep(.90-r*.4,.965+r*.03,dot(d,a))*(1.-r*.75); c+=vec3(.45,.65,1.)*3.4*smoothstep(.955-r*.3,.985+r*.01,dot(d,b))*(1.-r*.7);
   c+=vec3(1.,.93,.82)*3.*smoothstep(.055+r*.1,.0,abs(d.x*.92+d.y*.38-.30))*step(.0,d.z)*smoothstep(-.3,.2,d.y)*(1.-r); return c; }`;
 
+let finesse = 1536;
 export function substance(renderer, leger) {
+  if (leger) finesse = 1024;
   const G = new THREE.Group(), quad = new FullScreenQuad(), sw = leger ? 160 : 256;
   const rt = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
   let A = rt(), B = rt(), W = 36, H = 18;
@@ -49,7 +51,7 @@ export function substance(renderer, leger) {
       vec2 p=(u-.5)*L; V-=D*k*dt; V*=exp(-fr*dt); vec2 q=p-a; V+=mv*exp(-dot(q,q)/2.6); q=p-imp.xy; float r=length(q); V+=q/(r+.35)*imp.z*exp(-r*r/(imp.w*imp.w));
       V+=souf*dt*vec2(sin(p.y*1.7+T*2.1+sin(p.x*1.1)),1.2+sin(p.x*2.3-T*1.7)); float l=length(V); V*=min(1.,30./(l+1e-4)); l=length(D); D*=min(1.,7./(l+1e-4)); vec2 b=smoothstep(vec2(.5),vec2(.46),abs(u-.5)); gl_FragColor=vec4(D,V)*b.x*b.y; }` });
   const U = { tS: { value: null }, tD: { value: null }, L: taille, T, cam: { value: new THREE.Vector3() }, ne: { value: 0 }, de: { value: 0 }, vers: { value: 0 }, onde: { value: new THREE.Vector3(0, 0, 999) }, ecl: { value: 0 } };
-  const pas = leger ? 30 : 44;
+  const pas = leger ? 30 : 56;
   const mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, uniforms: U, vertexShader: "varying vec3 o; void main(){ o=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
     fragmentShader: `precision highp float; varying vec3 o; uniform sampler2D tS,tD; uniform vec2 L; uniform vec3 cam,onde; uniform float T,ne,de,vers,ecl; uniform mat4 projectionMatrix,modelViewMatrix; ${BRUIT3} ${CIEL}
     const float R=.66;
@@ -81,8 +83,9 @@ export function substance(renderer, leger) {
 export function signature(texte, famille, large = 17) {
   const w = 1536, h = 400, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d", { willReadFrequently: true }); c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = c.strokeStyle = "#fff"; c.font = `100px ${famille}`; const t = Math.min(230, 100 * w * 0.86 / c.measureText(texte).width); c.font = `${t}px ${famille}`; c.lineWidth = 3; c.strokeText(texte, w / 2, h * 0.66); c.fillText(texte, w / 2, h * 0.66);
   const px = c.getImageData(0, 0, w, h).data, N = 192, ys = []; let dernier = 0.5, x0 = 1, x1 = 0; for (let i = 0; i < N; i++) { let s = 0, m = 0; for (let x = Math.floor(i * w / N); x < (i + 1) * w / N; x += 2) for (let y = 0; y < h; y += 2) { const a = px[(y * w + x) * 4 + 3]; s += a; m += a * y; } if (s > 900) { dernier = m / s / h; x0 = Math.min(x0, i / N); x1 = Math.max(x1, (i + 1) / N); } ys.push(dernier); } for (let k = 0; k < 2; k++) for (let i = 1; i < N - 1; i++) ys[i] = (ys[i - 1] + ys[i] * 2 + ys[i + 1]) / 4;
-  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 8; const u = { m: { value: tex }, x: { value: 0 }, t: { value: 0 } }, H = large * h / w;
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 16; const u = { m: { value: tex }, x: { value: 0 }, t: { value: 0 } }, H = large * h / w;
   const o = new THREE.Mesh(new THREE.PlaneGeometry(large, H), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 v; uniform sampler2D m; uniform float x,t; void main(){ float a=texture2D(m,v).a,f=smoothstep(x+.004,x-.004,v.x); float c=exp(-max(x-v.x,0.)*14.); float o=texture2D(m,v+vec2(-.0016,.007)).a; float re=pow(.5+.5*sin(v.x*22.-t*1.4+v.y*5.),8.); vec3 or=mix(vec3(1.,.60,.17),vec3(1.,.86,.52),a-o*.4+re*.6)*(1.35+re*.9); float omb=0.; for(int k=0;k<10;k++){ float g=float(k)*.628; omb+=texture2D(m,v+vec2(cos(g)*.006,sin(g)*.022+.010)).a; } omb=min(omb*.13,.8); vec3 col=mix(vec3(.05,.02,.08),or+vec3(3.,1.4,.4)*c*step(x,.985),a); gl_FragColor=vec4(col/max(max(a,omb),.001)*max(a,omb),max(a,omb)*f); }" })); o.frustumCulled = false;
+  { const z = new THREE.Mesh(o.geometry, new THREE.ShaderMaterial({ colorWrite: false, uniforms: u, vertexShader: o.material.vertexShader, fragmentShader: "varying vec2 v; uniform sampler2D m; uniform float x; void main(){ if(texture2D(m,v).a<.3||v.x>x) discard; gl_FragColor=vec4(1.); }", transparent: true })); z.renderOrder = 9; z.frustumCulled = false; o.add(z); } // sa profondeur : la mise au point la garde nette
   return { o, u, ecrire(k) { const x = lerp(x0, x1, k); u.x.value = k >= 1 ? 1.1 : x; const i = clamp(x * N, 0, N - 1.01), j = Math.floor(i), y = lerp(ys[j], ys[j + 1], i - j); return new THREE.Vector3((x - 0.5) * large, (0.5 - y) * H, 0.15); } };
 }
 
