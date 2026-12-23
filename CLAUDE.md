@@ -1427,7 +1427,17 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   image. Pièges payés : `LatheGeometry` veut un profil de bas en haut (sinon
   pièce retournée, `tour` le corrige) ; changer la caméra d'ombre exige
   `updateProjectionMatrix` ; les deux mondes sont compilés AVANT le départ,
-  sinon à-coup au moment de l'éclat.
+  sinon à-coup au moment de l'éclat. `aventure/` (23/12) : LE FILM
+  COMPLET et jouable, tout dans le style de la grande descente (post → courbe →
+  sablier → hiver → compas → descente → carte → « Bonne année 2027 »).
+  Descente et carte se jouent au clavier (flèches ou ZQSD, espace) ou au
+  balayage ; un choc coûte 5 étoiles, on ne perd jamais. Final : lettres
+  pétries à la souris, cinq matières (`substance.js`), signature de l'éditeur
+  (demandée par lui ; hors `app/`, `components/`, `public/`). Raccourcis
+  `#hiver`, `#descente`, `#carte`, `#fin`. Vérifié en rendu logiciel, parcours
+  accéléré par sauts d'horloge : fluidité, difficulté et son à juger sur une
+  vraie machine. Le voile blanc qui suit un éclat traîne en rendu logiciel
+  (temps par image plafonné) : ce n'est pas un défaut de couleur.
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail

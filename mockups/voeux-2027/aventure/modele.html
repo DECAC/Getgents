@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Briser le sort du fil</title>
+<meta name="claude:search" content="Une carte de vœux 2027 en 3D, jouable. On brise un sablier au sommet de la courbe du temps passé en ligne, on traverse une nuit d'hiver, puis on dévale un grand huit d'horlogerie en évitant au clavier des morceaux de fil d'actualité. L'aventure finit par un grand « Bonne année 2027 » en or, glace, encre, braise ou neige, que l'on pétrit à la souris.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Une carte de vœux à jouer, sur grand écran et avec le son.">
+<style>
+/*POLICES*/
+:root { color-scheme: dark; --nuit: #060b1c; --neige: #f3efe6; --gris: #c0c8dc; --or: #f0bd62; --f-conte: "IM Fell English", "Iowan Old Style", Georgia, serif; --f-ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; --bas: env(safe-area-inset-bottom, 0px); --haut: env(safe-area-inset-top, 0px); }
+html, body { height: 100%; }
+body { margin: 0; background: var(--nuit); color: var(--neige); font-family: var(--f-ui); overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+#scene { position: fixed; inset: 0; }
+#toile { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+.marge { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+button { font: 600 16px var(--f-ui); color: inherit; }
+button:focus-visible { outline: 2px solid var(--neige); outline-offset: 3px; }
+.bt { min-height: 48px; border-radius: 4px; padding: 0 28px; cursor: pointer; border: 0; background: var(--or); color: #241404; }
+.bt:hover { background: #ffd384; }
+.bt:disabled { background: rgba(240,189,98,.28); color: var(--neige); cursor: progress; }
+
+#entree { position: absolute; inset: 0; z-index: 40; display: grid; align-items: center; text-align: left; background: linear-gradient(90deg, rgba(6,11,28,.94), rgba(6,11,28,.72) 38%, rgba(6,11,28,0) 68%); transition: opacity .8s ease, visibility 0s .8s; }
+#entree.parti { opacity: 0; visibility: hidden; pointer-events: none; }
+.bloc { display: grid; gap: 18px; justify-items: start; max-width: min(31rem, 40vw); margin-left: clamp(0px, 5vw, 90px); }
+h1 { font: 400 clamp(38px, 5.2vw, 78px)/1 var(--f-conte); margin: 0; text-wrap: balance; text-shadow: 0 2px 30px rgba(0,4,20,.8); }
+.bloc p { margin: 0; color: var(--gris); font-size: 16px; line-height: 1.5; }
+
+#legende { position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(var(--bas) + 11.5vh); margin: 0; text-align: center; font: italic 400 clamp(25px, 3.5vw, 46px)/1.12 var(--f-conte); text-shadow: 0 2px 18px rgba(0,4,20,.95), 0 0 5px rgba(0,4,20,.85); opacity: 0; transition: opacity .9s ease; pointer-events: none; text-wrap: balance; }
+#legende.vu { opacity: 1; }
+#legende.haut { bottom: calc(var(--bas) + 23vh); }
+#legende.final { bottom: calc(var(--bas) + 10.5vh); font-size: clamp(24px, 3vw, 40px); }
+#indice { position: absolute; z-index: 21; left: 0; right: 0; bottom: calc(var(--bas) + 5.5vh); margin: 0; text-align: center; font: 500 16px var(--f-ui); text-shadow: 0 1px 8px rgba(0,4,20,1), 0 0 3px rgba(0,4,20,1); opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+#indice.vu { opacity: 1; }
+#mot { position: absolute; z-index: 22; left: 0; right: 0; top: calc(var(--haut) + 13vh); text-align: center; opacity: 0; transform: translateY(14px); transition: opacity .35s ease, transform .5s ease; pointer-events: none; text-shadow: 0 2px 22px rgba(0,4,20,.9); }
+#mot.vu { opacity: 1; transform: none; }
+#mot b { display: block; font: 400 clamp(44px, 7.4vw, 104px)/1 var(--f-conte); color: #ffdc94; }
+#mot span { font: italic 400 clamp(20px, 2.3vw, 31px)/1.3 var(--f-conte); }
+
+#touches { position: absolute; z-index: 23; left: 50%; bottom: calc(var(--bas) + 3.5vh); transform: translateX(-50%); display: flex; gap: 22px; align-items: end; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s .6s; }
+#touches.vu { opacity: 1; visibility: visible; transition: opacity .6s ease; }
+.fait { display: grid; gap: 7px; justify-items: center; }
+.fait div { display: flex; gap: 6px; }
+.fait span { font: 500 14px var(--f-ui); color: var(--neige); text-shadow: 0 1px 6px rgba(0,4,20,1); }
+kbd { display: grid; place-items: center; width: 50px; height: 48px; border-radius: 6px; font: 600 21px var(--f-ui); background: #f3efe6; color: #1b2340; box-shadow: 0 5px 0 #9a8f78; cursor: pointer; transition: transform .08s, box-shadow .08s, background .2s; }
+kbd.su { background: var(--or); box-shadow: 0 5px 0 #8a5a1c; }
+kbd.la { transform: translateY(4px); box-shadow: 0 1px 0 #8a5a1c; background: #ffd98f; }
+#partir { margin-left: 10px; }
+#alerte { position: absolute; z-index: 22; left: 50%; top: 24vh; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; opacity: 0; transition: opacity .16s; pointer-events: none; font: 600 24px var(--f-ui); text-shadow: 0 1px 10px rgba(0,4,20,1); white-space: nowrap; }
+#alerte.vu { opacity: 1; }
+#marque { position: absolute; z-index: 24; top: calc(var(--haut) + 14px); left: max(18px, env(safe-area-inset-left, 0px)); font: 600 26px/1.3 var(--f-ui); color: #ffdc94; opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 1px 10px rgba(0,4,20,.9); font-variant-numeric: tabular-nums; }
+#marque.vu { opacity: 1; }
+#marque small { font: 500 14px var(--f-ui); color: var(--neige); margin-left: 6px; }
+#marque.moins { color: #ff8f86; }
+#froid { position: absolute; inset: 0; z-index: 15; pointer-events: none; opacity: 0; box-shadow: inset 0 0 22vmin rgba(255,40,50,.75); }
+
+#matieres { position: absolute; z-index: 26; left: 0; right: 0; bottom: calc(var(--bas) + 2.6vh); display: flex; justify-content: center; align-items: center; gap: 4px; flex-wrap: wrap; opacity: 0; visibility: hidden; transition: opacity 1s ease; }
+#matieres.vu { opacity: 1; visibility: visible; }
+#matieres button { background: none; border: 0; border-radius: 4px; min-height: 46px; padding: 0 13px; display: flex; align-items: center; gap: 9px; cursor: pointer; text-shadow: 0 1px 6px rgba(0,4,20,1); }
+#matieres button i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff, var(--c) 45%, color-mix(in srgb, var(--c), #000 55%)); }
+#matieres button[aria-pressed="true"] { background: rgba(6,11,28,.62); }
+#matieres button:hover { background: rgba(6,11,28,.45); }
+#matieres .fin { margin-left: 12px; color: var(--gris); font-weight: 500; }
+.rond { position: absolute; z-index: 45; top: calc(var(--haut) + 12px); right: max(14px, env(safe-area-inset-right, 0px)); width: 44px; height: 44px; border-radius: 4px; border: 0; background: rgba(6,11,28,.55); cursor: pointer; display: grid; place-items: center; }
+.rond svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rond[aria-pressed="true"] .ondes { display: none; } .rond:not([aria-pressed="true"]) .croix { display: none; }
+#fondu { position: absolute; inset: 0; z-index: 14; background: #f4f8ff; opacity: 0; pointer-events: none; }
+@media (max-width: 700px) {
+  #entree { align-items: end; background: linear-gradient(180deg, rgba(6,11,28,0), rgba(6,11,28,.9) 62%); }
+  .bloc { max-width: 31rem; margin: 0 0 calc(var(--bas) + 5vh); }
+  #touches { gap: 12px; width: 100%; justify-content: center; flex-wrap: wrap; } #touches kbd { width: 44px; height: 44px; } #partir { margin: 6px 0 0; width: calc(100% - 40px); }
+  #legende.haut { bottom: calc(var(--bas) + 28vh); } #legende.final { bottom: calc(var(--bas) + 18.5vh); }
+  #matieres button { padding: 0 9px; font-size: 14px; } #matieres .fin { margin: 0; }
+  #alerte { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+<div id="scene">
+  <canvas id="toile" tabindex="-1" role="img" aria-label="Une carte de vœux en trois dimensions : un voyageur en luge quitte un fil d'actualité, dévale un grand huit d'horlogerie et arrive devant un grand « Bonne année 2027 » signé Charles de Cassan"></canvas>
+  <div id="fondu"></div><div id="froid"></div>
+  <div id="marque" aria-live="off"></div>
+  <div id="mot" aria-live="polite"><b></b><span></span></div>
+  <div id="alerte" aria-hidden="true"><kbd></kbd><span></span></div>
+  <p id="legende" class="marge" aria-live="polite"></p>
+  <p id="indice" class="marge" aria-live="polite"></p>
+  <div id="touches">
+    <div class="fait"><div><kbd data-k="gauche">←</kbd><kbd data-k="droite">→</kbd></div><span>changer de rail</span></div>
+    <div class="fait"><div><kbd data-k="haut">↑</kbd></div><span>sauter</span></div>
+    <div class="fait"><div><kbd data-k="bas">↓</kbd></div><span>se baisser</span></div>
+    <button class="bt" id="partir" type="button">C'est parti</button>
+  </div>
+  <div id="matieres" class="marge" role="group" aria-label="Changer la matière des lettres"></div>
+  <button class="rond" id="son" type="button" aria-label="Couper le son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondes" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="croix" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+  <section id="entree" class="marge"><div class="bloc"><h1>Une carte de vœux pas comme les autres</h1><p id="conseil">Elle se joue au clavier et à la souris, sur grand écran, avec le son. Environ trois minutes.</p><button class="bt" id="commencer" type="button" disabled>Préparation…</button><p id="etat" role="status">Préparation…</p></div></section>
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
