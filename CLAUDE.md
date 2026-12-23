@@ -1450,7 +1450,18 @@ l'utilisateur qui joue le scénario et colle les journaux Vercel.
   `Q` et `TF`, `musique.js`) ; le synthétiseur ne fait plus que les bruitages.
   La page pèse 4,3 Mo : au-delà des 2 Mo d'une page Getgents, les sons
   devront devenir des fichiers joints au moment de la mise en ligne. Phrase
-  finale « Et si on se voyait pour de vrai ? » retirée à sa demande.
+  finale « Et si on se voyait pour de vrai ? » retirée à sa demande. `crepuscule/` (23/12) : ESSAI de
+  descente quasi réaliste demandé après la vue d'un jeu de skate en 3D (« un
+  rendu presque réel ») ; ~40 s de piste, PAS encore les cinq mots, le post
+  qui se brise ni « Bonne année 2027 ». Tout en code (three.js, 3 Mo, aucune
+  image) : ciel et nuages calculés, relief érodé avec ombres cuites, 65 000
+  sapins (mailles proches, vues cuites au loin), trois cascades d'ombres,
+  voyageur sculpté par champs de distance (`outils/sculpter.mjs` →
+  `src/corps.bin`), écharpe simulée, flou de mouvement par reprojection.
+  Contrôle : `?essai` puis `window.__image({z, n, cam, vers})` ; `?leger`
+  force la version téléphone. Le visage n'a pas de traits (jamais vu de face).
+  `aventure/` reste la version complète de REPLI. Fluidité, son et téléphone
+  réel NON vérifiés (l'agent n'a pas de carte graphique).
 - **Formes des boutons, À TRANCHER PLUS TARD** (27/11, l'éditeur « n'en peut
   plus » des pilules et du crème) : maquette de quatre pistes sur la fiche
   d'une page — A coupe franche (recommandée : angles droits, encre, corail
